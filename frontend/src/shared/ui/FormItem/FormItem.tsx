@@ -1,4 +1,4 @@
-import React, { cloneElement, isValidElement, useId } from 'react';
+import React, { cloneElement, forwardRef, isValidElement, useId, type HTMLAttributes } from 'react';
 import { BiInfoCircle } from 'react-icons/bi';
 import { Divider } from '../Divider';
 import { Form } from '../Form';
@@ -14,13 +14,22 @@ interface FormItemProps extends React.ComponentProps<typeof Form.Item> {
   children?: React.ReactNode;
 }
 
-function ItemHintTrigger() {
-  return (
-    <span className="form-item-tooltip-trigger" aria-label="Подсказка" tabIndex={0}>
-      <BiInfoCircle size={16} className="form-item-tooltip-icon" aria-hidden />
-    </span>
-  );
-}
+/** Триггер для Tooltip/Popover: пробрасывает события и ref (FAQ Ant Design). */
+const ItemHintTrigger = forwardRef<HTMLSpanElement, HTMLAttributes<HTMLSpanElement>>(
+  function ItemHintTrigger(props, ref) {
+    return (
+      <span
+        ref={ref}
+        className="form-item-tooltip-trigger"
+        aria-label="Подсказка"
+        tabIndex={0}
+        {...props}
+      >
+        <BiInfoCircle size={16} className="form-item-tooltip-icon" aria-hidden />
+      </span>
+    );
+  }
+);
 
 const FormItem = ({
   title,

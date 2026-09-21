@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { forwardRef, useId, type HTMLAttributes, type ReactNode } from 'react';
 import { BiInfoCircle } from 'react-icons/bi';
 import { Popover } from '../Popover';
 import { Tooltip } from '../Tooltip';
@@ -19,13 +19,22 @@ interface FormFieldProps {
   children: (fieldId: string, labelId: string) => ReactNode;
 }
 
-function FieldHintTrigger() {
-  return (
-    <span className="form-field-tooltip-trigger" aria-label="Подсказка" tabIndex={0}>
-      <BiInfoCircle size={16} className="form-field-tooltip-icon" aria-hidden />
-    </span>
-  );
-}
+/** Триггер для Tooltip/Popover: пробрасывает события и ref (FAQ Ant Design). */
+const FieldHintTrigger = forwardRef<HTMLSpanElement, HTMLAttributes<HTMLSpanElement>>(
+  function FieldHintTrigger(props, ref) {
+    return (
+      <span
+        ref={ref}
+        className="form-field-tooltip-trigger"
+        aria-label="Подсказка"
+        tabIndex={0}
+        {...props}
+      >
+        <BiInfoCircle size={16} className="form-field-tooltip-icon" aria-hidden />
+      </span>
+    );
+  }
+);
 
 /** Поле формы с связанным label (htmlFor или aria-labelledby). */
 export function FormField({

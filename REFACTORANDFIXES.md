@@ -1287,6 +1287,16 @@ Verify: `npm run lint` OK.
 - A2: у метода исследования поле «Тип пробы» заполняется из каталога объектов испытаний (`useTestObjectSampleTypeOptions`) — `source="test_objects"` корректен, не страница «Типы проб».
 - A5: порядок импортов в затронутых файлах — по решению пользователя не трогать.
 
+#### §136. Popover у подсказок FormField/FormItem не открывался (21.09.2026)
+
+**Причина:** `FieldHintTrigger` / `ItemHintTrigger` не пробрасывали `onMouseEnter` / `onMouseLeave` / `ref` на DOM — по FAQ Ant Design кастомный child у `Popover`/`Tooltip` не открывается.
+
+**Исправление:** `forwardRef` + spread props на `<span>` в `FormField` и `FormItem`.
+
+#### §137. Тёмный Popover подсказок (21.09.2026)
+
+**Сделано:** у `shared/ui/Popover` по умолчанию `color={token.colorBgSpotlight}` — тот же тёмный фон, что у Tooltip (токен Ant Design); текст `colorTextLightSolid`; `placement="right"` как у Tooltip; у `DictionarySourceHint` — белый текст (ссылки уже светлые).
+
 ---
 
 ## Не входило / ждёт решения
