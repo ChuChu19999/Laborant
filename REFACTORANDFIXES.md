@@ -1,6 +1,4 @@
-# Журнал рефакторинга
-
-Хронология по дате. Внутри даты: сначала **Backend**, затем **Frontend**; пункты в каждом слое — по возрастанию номера §. Нумерация §1–§116 сохранена для ссылок из чата и аудита.
+# Журнал рефакторинга и исправлений
 
 ---
 
@@ -1253,6 +1251,41 @@ Verify: `npm run lint` OK.
 - RolePermissionsPanel: CRUD `sample_types` / `test_purposes`; `SAMPLING_LOCATION_OPTIONAL_FIELDS` (телефон); merge `sampling_locations.visible_fields`.
 - BranchFormFields `showPhone`; gating на местах отбора; admin-терминология `ADMIN_SAMPLING_TERMINOLOGY_LABEL`.
 - `keepPrevious=false` при смене филиала в SamplingLocationsPanelQueries; z-index sidebar / role-nav; Help 1.0.6 и README.
+
+---
+
+## 18.09.2026
+
+### Backend / Frontend
+
+#### §134. Филиалы — ACL как у мест отбора; права роли UI (18.09.2026)
+
+**Сделано (фикс):**
+
+- `api/branch.py`: create/update/delete проверяют `enforce_crud_access(..., "sampling_locations", ...)`, а не `enforce_lab_management_access` — иначе лаборант с CRUD мест отбора получал 403 на `/api/branches/`.
+- `RolePermissionsPanel`: у протоколов и мест отбора сначала поля (`visible_fields`), потом действия; при снятии вкладки связанные CRUD и `visible_fields` сбрасываются.
+- README: Sample/Branch/права с учётом переноса `customer_activity_place` и сброса прав при отключении вкладки.
+
+**Связанные фичи той же волны (детали в FEATURES.md):** `indicators_count` в `visible_fields` (дефолт вкл.); `customer_activity_place` на филиал + миграция `f6a7b8c9d0e1`; колонки таблицы проб по `visible_fields`; подсказки справочников.
+
+---
+
+## 21.09.2026
+
+### Frontend
+
+#### §135. Аудит подсказок: Popover, FSD, мёртвый API (21.09.2026)
+
+**Сделано:**
+
+- A1: `DictionarySourceHint` со ссылкой — через `shared/ui/Popover` (документация Ant Design: Tooltip без operations; Popover — для ссылок). `FormField` / `FormItem`: строка → Tooltip, ReactNode → Popover; то же в `ResearchMethodFormFields`.
+- A3: `DICTIONARY_PAGE_HINTS` / `getSamplingLocationsPageHint` перенесены из `shared/lib` в `entities/Role/lib/dictionaryPageHints.ts`; виджеты импортируют через public API Role.
+- A4: убраны неиспользуемые реэкспорты `DICTIONARY_SOURCES` / `buildDictionarySourcePath` / `canAccessDictionarySource` из `Role/index`; из `Role/@x/Laboratory` убран `DictionarySourceHint`.
+
+**WONT_FIX / не нарушение:**
+
+- A2: у метода исследования поле «Тип пробы» заполняется из каталога объектов испытаний (`useTestObjectSampleTypeOptions`) — `source="test_objects"` корректен, не страница «Типы проб».
+- A5: порядок импортов в затронутых файлах — по решению пользователя не трогать.
 
 ---
 

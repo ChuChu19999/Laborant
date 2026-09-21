@@ -1,3 +1,4 @@
+import { BiInfoCircle } from 'react-icons/bi';
 import {
   CalculationPanel,
   RegistrationNumberPicker,
@@ -91,6 +92,14 @@ const AdminWorkspaceRightPanel = ({
             >
               Показать
             </Button>
+            <Tooltip
+              title="Проверка расчёта: по регистрационному номеру пробы подставляет в форму входные данные сохранённого расчёта по выбранному методу."
+              mouseLeaveDelay={0.4}
+            >
+              <span className="admin-page-load-hint" aria-label="Подсказка" tabIndex={0}>
+                <BiInfoCircle size={16} className="admin-page-load-hint-icon" aria-hidden />
+              </span>
+            </Tooltip>
           </div>
         )}
         <Tooltip title="Приборы по умолчанию" placement="top">

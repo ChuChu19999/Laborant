@@ -16,6 +16,8 @@ type ResearchMethodSingleFormProps = {
   setFormData: Dispatch<SetStateAction<ResearchMethodFormData>>;
   sampleTypeOptions: SampleTypeOption[];
   sampleTypesLoading: boolean;
+  laboratoryId?: number;
+  departmentId?: number;
   formulaEditor: FormulaFieldEditor;
   onSampleTypeChange: (checkedValues: string[]) => void;
   onInputChange: (e: ChangeEvent<HTMLInputElement>) => void;
@@ -42,6 +44,8 @@ export const ResearchMethodSingleForm = ({
   setFormData,
   sampleTypeOptions,
   sampleTypesLoading,
+  laboratoryId,
+  departmentId,
   formulaEditor,
   onSampleTypeChange,
   onInputChange,
@@ -78,6 +82,8 @@ export const ResearchMethodSingleForm = ({
       }}
       sampleTypeOptions={sampleTypeOptions}
       sampleTypesLoading={sampleTypesLoading}
+      laboratoryId={laboratoryId}
+      departmentId={departmentId}
     />
 
     <InputDataFieldsSection

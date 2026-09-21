@@ -33,6 +33,7 @@ interface SamplesTableSectionProps {
   onEdit: (sampleId: number) => void;
   onDelete: (sampleId: number) => void;
   onFillCalculations: (sampleId: number) => void;
+  visibleFields: ReadonlySet<string> | 'all';
 }
 
 const SamplesTableSection = ({
@@ -61,6 +62,7 @@ const SamplesTableSection = ({
   onEdit,
   onDelete,
   onFillCalculations,
+  visibleFields,
 }: SamplesTableSectionProps) => {
   return (
     <div className="samples-page-container">
@@ -112,6 +114,7 @@ const SamplesTableSection = ({
           canDelete={canDelete}
           canFillCalculations={canFillCalculations}
           canCreate
+          visibleFields={visibleFields}
         />
       </div>
     </div>

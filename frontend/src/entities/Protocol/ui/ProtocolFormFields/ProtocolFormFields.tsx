@@ -86,7 +86,11 @@ const ProtocolFormFields = ({
 
   return (
     <div className="protocol-form">
-      <FormField label="Номер протокола испытаний" itemClassName="protocol-form-group">
+      <FormField
+        label="Номер протокола испытаний"
+        itemClassName="protocol-form-group"
+        tooltip="Вводите только номер, без суффиксов вроде /07/дк."
+      >
         {fieldId => (
           <Input
             id={fieldId}
@@ -153,7 +157,11 @@ const ProtocolFormFields = ({
       ) : null}
 
       {canShow('sampling_request_number') ? (
-        <FormField label="Номер заявки на отбор пробы" itemClassName="protocol-form-group">
+        <FormField
+          label="Номер заявки на отбор пробы"
+          itemClassName="protocol-form-group"
+          tooltip="Вводите только номер заявки, без символа №."
+        >
           {fieldId => (
             <Input
               id={fieldId}

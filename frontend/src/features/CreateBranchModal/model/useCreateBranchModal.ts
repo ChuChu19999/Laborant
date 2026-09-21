@@ -3,7 +3,7 @@ import { useCreateBranch, type BranchFormValues } from '@/entities/Branch';
 import { extractAxiosFieldError, extractErrorMessage } from '@/shared/lib/errors';
 import { notify } from '@/shared/lib/notify';
 
-const EMPTY_FORM: BranchFormValues = { name: '', phone: '' };
+const EMPTY_FORM: BranchFormValues = { name: '', phone: '', customer_activity_place: '' };
 const NAME_REQUIRED = 'Название филиала обязательно';
 
 export type UseCreateBranchModalParams = {
@@ -11,6 +11,7 @@ export type UseCreateBranchModalParams = {
   laboratoryId: number;
   departmentId?: number;
   showPhone: boolean;
+  showCustomerActivityPlace: boolean;
   onClose: () => void;
   onSuccess?: () => void;
 };
@@ -21,6 +22,7 @@ export const useCreateBranchModal = ({
   laboratoryId,
   departmentId,
   showPhone,
+  showCustomerActivityPlace,
   onClose,
   onSuccess,
 }: UseCreateBranchModalParams) => {
@@ -62,6 +64,9 @@ export const useCreateBranchModal = ({
       await createBranchMutation.mutateAsync({
         name: formData.name.trim(),
         phone: showPhone ? formData.phone.trim() || undefined : undefined,
+        customer_activity_place: showCustomerActivityPlace
+          ? formData.customer_activity_place.trim() || undefined
+          : undefined,
         laboratory_id: laboratoryId,
         department_id: departmentId,
       });

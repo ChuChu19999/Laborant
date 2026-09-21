@@ -48,6 +48,7 @@ interface SamplesTableProps {
   canDelete?: boolean;
   canFillCalculations?: boolean;
   canCreate?: boolean;
+  visibleFields?: ReadonlySet<string> | 'all';
 }
 
 const SamplesTable = ({
@@ -72,6 +73,7 @@ const SamplesTable = ({
   canDelete = true,
   canFillCalculations = true,
   canCreate = false,
+  visibleFields = 'all',
 }: SamplesTableProps) => {
   const [internalSorting, setInternalSorting] = React.useState<SortingState>(externalSorting || []);
 
@@ -124,8 +126,18 @@ const SamplesTable = ({
         onDelete,
         onEdit,
         onFillCalculations,
+        visibleFields,
       }),
-    [onEdit, onDelete, onFillCalculations, canUpdate, canDelete, canFillCalculations, employeesMap]
+    [
+      onEdit,
+      onDelete,
+      onFillCalculations,
+      canUpdate,
+      canDelete,
+      canFillCalculations,
+      employeesMap,
+      visibleFields,
+    ]
   );
 
   const handleColumnFiltersChange = React.useCallback(

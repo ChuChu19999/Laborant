@@ -68,6 +68,7 @@ async def create_branch(db: AsyncSession, branch_data: BranchCreate) -> Branch:
     branch = Branch(
         name=branch_data.name,
         phone=branch_data.phone,
+        customer_activity_place=branch_data.customer_activity_place,
         laboratory_id=branch_data.laboratory_id,
         department_id=branch_data.department_id,
     )
@@ -77,10 +78,9 @@ async def create_branch(db: AsyncSession, branch_data: BranchCreate) -> Branch:
 
 async def update_branch(db: AsyncSession, branch: Branch, branch_data: BranchUpdate) -> Branch:
     """Обновить филиал."""
-    if branch_data.name is not None:
-        branch.name = branch_data.name
-    if branch_data.phone is not None:
-        branch.phone = branch_data.phone
+    update_data = branch_data.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(branch, key, value)
 
     await flush_entity(db)
     return await require_branch_by_id(db, branch.id)

@@ -1,4 +1,5 @@
 import { UserPicker, type Employee } from '@/entities/Employee/@x/Sample';
+import { DictionarySourceHint } from '@/entities/Role/@x/Sample';
 import {
   SelectionConditionsForm,
   type SelectionConditionsField,
@@ -22,7 +23,6 @@ export interface SampleFormValues {
   well: string;
   mode: string | undefined;
   indicators_count: number | undefined;
-  customer_activity_place: string;
   test_object_nd: string;
   test_purpose: string | undefined;
 }
@@ -51,6 +51,8 @@ interface SampleFormFieldsProps {
   onAddedByChange?: (employee: Employee | null) => void;
   addedByDisabled?: boolean;
   laboratoryName?: string;
+  laboratoryId?: number;
+  departmentId?: number;
   selectionConditionsFields?: SelectionConditionsField[];
   selectionConditions?: Record<string, string>;
   onSelectionConditionChange?: (field: string, value: string) => void;
@@ -75,12 +77,14 @@ const SampleFormFields = ({
   onAddedByChange,
   addedByDisabled = false,
   laboratoryName = '',
+  laboratoryId,
+  departmentId,
   selectionConditionsFields = [],
   selectionConditions = {},
   onSelectionConditionChange,
 }: SampleFormFieldsProps) => {
   const handleInputChange =
-    (field: 'registration_number' | 'well' | 'customer_activity_place' | 'test_object_nd') =>
+    (field: 'registration_number' | 'well' | 'test_object_nd') =>
     (event: ChangeEvent<HTMLInputElement>) => {
       onChange({ [field]: event.target.value });
     };
@@ -134,14 +138,24 @@ const SampleFormFields = ({
             id={fieldId}
             value={value.registration_number}
             onChange={handleInputChange('registration_number')}
-            placeholder="Введите регистрационный номер"
+            placeholder="Введите регистрационный номер пробы"
             status={errors.registration_number ? 'error' : ''}
           />
         )}
       </FormField>
 
       {canShow('sample_type') ? (
-        <FormField label="Тип пробы" itemClassName="sample-form-group">
+        <FormField
+          label="Тип пробы"
+          itemClassName="sample-form-group"
+          tooltip={
+            <DictionarySourceHint
+              source="sample_types"
+              laboratoryId={laboratoryId}
+              departmentId={departmentId}
+            />
+          }
+        >
           {fieldId => (
             <Select
               id={fieldId}
@@ -169,6 +183,13 @@ const SampleFormFields = ({
           </>
         }
         itemClassName="sample-form-group"
+        tooltip={
+          <DictionarySourceHint
+            source="test_objects"
+            laboratoryId={laboratoryId}
+            departmentId={departmentId}
+          />
+        }
       >
         {fieldId => (
           <Select
@@ -206,7 +227,17 @@ const SampleFormFields = ({
       ) : null}
 
       {canShow('test_purpose') ? (
-        <FormField label="Цель испытаний" itemClassName="sample-form-group">
+        <FormField
+          label="Цель испытаний"
+          itemClassName="sample-form-group"
+          tooltip={
+            <DictionarySourceHint
+              source="test_purposes"
+              laboratoryId={laboratoryId}
+              departmentId={departmentId}
+            />
+          }
+        >
           {fieldId => (
             <Select
               id={fieldId}
@@ -227,30 +258,39 @@ const SampleFormFields = ({
         </FormField>
       ) : null}
 
-      <FormField
-        label={
-          <>
-            Количество показателей <span className="sample-form-required">*</span>
-          </>
-        }
-        itemClassName="sample-form-group"
-      >
-        {fieldId => (
-          <Input
-            id={fieldId}
-            type="number"
-            min={0}
-            step={1}
-            value={value.indicators_count ?? ''}
-            onChange={handleIndicatorsCountChange}
-            placeholder="Введите количество показателей"
-            status={errors.indicators_count ? 'error' : ''}
-          />
-        )}
-      </FormField>
+      {canShow('indicators_count') ? (
+        <FormField
+          label="Количество показателей"
+          itemClassName="sample-form-group"
+          tooltip="Сколько показателей планируется определить по этой пробе. Учитывается в отчётах лаборатории."
+        >
+          {fieldId => (
+            <Input
+              id={fieldId}
+              type="number"
+              min={0}
+              step={1}
+              value={value.indicators_count ?? ''}
+              onChange={handleIndicatorsCountChange}
+              placeholder="Введите количество показателей"
+              status={errors.indicators_count ? 'error' : ''}
+            />
+          )}
+        </FormField>
+      ) : null}
 
       {canShow('branch') ? (
-        <FormField label="Филиал" itemClassName="sample-form-group">
+        <FormField
+          label="Филиал"
+          itemClassName="sample-form-group"
+          tooltip={
+            <DictionarySourceHint
+              source="sampling_locations"
+              laboratoryId={laboratoryId}
+              departmentId={departmentId}
+            />
+          }
+        >
           {fieldId => (
             <Select
               id={fieldId}
@@ -272,24 +312,18 @@ const SampleFormFields = ({
         </FormField>
       ) : null}
 
-      {canShow('customer_activity_place') ? (
-        <FormField
-          label="Место осуществления деятельности заказчика"
-          itemClassName="sample-form-group"
-        >
-          {fieldId => (
-            <Input
-              id={fieldId}
-              value={value.customer_activity_place}
-              onChange={handleInputChange('customer_activity_place')}
-              placeholder="Введите место осуществления деятельности заказчика"
-            />
-          )}
-        </FormField>
-      ) : null}
-
       {canShow('sampling_location') ? (
-        <FormField label="Место отбора" itemClassName="sample-form-group">
+        <FormField
+          label="Место отбора"
+          itemClassName="sample-form-group"
+          tooltip={
+            <DictionarySourceHint
+              source="sampling_locations"
+              laboratoryId={laboratoryId}
+              departmentId={departmentId}
+            />
+          }
+        >
           {fieldId => (
             <Select
               id={fieldId}
@@ -313,7 +347,11 @@ const SampleFormFields = ({
       ) : null}
 
       {canShow('well') ? (
-        <FormField label="Скважина" itemClassName="sample-form-group">
+        <FormField
+          label="Скважина"
+          itemClassName="sample-form-group"
+          tooltip="Вводите только номер скважины, без символа №."
+        >
           {fieldId => (
             <Input
               id={fieldId}
@@ -326,7 +364,17 @@ const SampleFormFields = ({
       ) : null}
 
       {canShow('well_mode') ? (
-        <FormField label={terminologyLabel} itemClassName="sample-form-group">
+        <FormField
+          label={terminologyLabel}
+          itemClassName="sample-form-group"
+          tooltip={
+            <DictionarySourceHint
+              source="sampling_locations"
+              laboratoryId={laboratoryId}
+              departmentId={departmentId}
+            />
+          }
+        >
           {fieldId => (
             <Select
               id={fieldId}

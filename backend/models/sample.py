@@ -48,11 +48,8 @@ class Sample(BaseModel):
     )
     well: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="Название скважины")
     mode: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="Режим работы скважины")
-    indicators_count: Mapped[int] = mapped_column(Integer, nullable=False, comment="Количество показателей")
+    indicators_count: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="Количество показателей")
     phone: Mapped[str | None] = mapped_column(String(50), nullable=True, comment="Номер телефона филиала")
-    customer_activity_place: Mapped[str | None] = mapped_column(
-        String(255), nullable=True, comment="Место осуществления деятельности заказчика"
-    )
     test_object_nd: Mapped[str | None] = mapped_column(
         String(255), nullable=True, comment="Нормативный документ на объект испытаний"
     )

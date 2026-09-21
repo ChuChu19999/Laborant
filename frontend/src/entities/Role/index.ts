@@ -47,3 +47,7 @@ export {
   useScopeAccess,
 } from './lib/permissions';
 export type { PermissionsContextValue } from './lib/permissions';
+export { default as DictionarySourceHint } from './ui/DictionarySourceHint/DictionarySourceHint';
+export type { DictionarySourceKey } from './lib/dictionarySourceHint';
+export { DICTIONARY_PAGE_HINTS, getSamplingLocationsPageHint } from './lib/dictionaryPageHints';
+export type { DictionaryPageHintKey } from './lib/dictionaryPageHints';

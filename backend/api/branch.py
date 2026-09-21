@@ -2,7 +2,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 from core.deps import BranchListFiltersDep, DbSession, UserPermissions
 from schemas.branch import BranchCreate, BranchResponse, BranchUpdate
-from services.access_control import enforce_lab_management_access
+from services.access_control import enforce_crud_access
 from services.branch import (
     create_branch as create_branch_service,
     delete_branch_by_id,
@@ -57,7 +57,13 @@ async def create_branch(
     db: DbSession,
     effective: UserPermissions,
 ):
-    enforce_lab_management_access(effective, branch_data.laboratory_id, branch_data.department_id)
+    enforce_crud_access(
+        effective,
+        "sampling_locations",
+        "create",
+        branch_data.laboratory_id,
+        branch_data.department_id,
+    )
     return await create_branch_service(db, branch_data)
 
 
@@ -80,7 +86,13 @@ async def update_branch(
     effective: UserPermissions,
 ):
     branch = await require_branch_by_id(db, branch_id)
-    enforce_lab_management_access(effective, branch.laboratory_id, branch.department_id)
+    enforce_crud_access(
+        effective,
+        "sampling_locations",
+        "update",
+        branch.laboratory_id,
+        branch.department_id,
+    )
     return await update_branch_service(db, branch, branch_data)
 
 
@@ -102,5 +114,11 @@ async def delete_branch(
     effective: UserPermissions,
 ) -> None:
     branch = await require_branch_by_id(db, branch_id, load_sampling_locations=True)
-    enforce_lab_management_access(effective, branch.laboratory_id, branch.department_id)
+    enforce_crud_access(
+        effective,
+        "sampling_locations",
+        "delete",
+        branch.laboratory_id,
+        branch.department_id,
+    )
     await delete_branch_by_id(db, branch_id, branch=branch)

@@ -1,7 +1,10 @@
 .refraction-tables-panel-laboratories,
-.refraction-tables-panel-departments,
-.refraction-tables-panel-content {
+.refraction-tables-panel-departments {
   padding: 84px 20px 20px 20px;
+}
+
+.refraction-tables-panel-content {
+  padding: 80px 20px 20px 20px;
 }
 
 .refraction-tables-panel-laboratories-grid,

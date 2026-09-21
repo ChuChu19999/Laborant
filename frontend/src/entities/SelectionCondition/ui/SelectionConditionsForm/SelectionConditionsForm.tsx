@@ -103,7 +103,12 @@ const SelectionConditionsForm = ({
 
   return (
     <div ref={containerRef} className="selection-conditions-form">
-      <FormField label="Условия отбора" labelMode="group" itemClassName="form-group">
+      <FormField
+        label="Условия отбора"
+        labelMode="group"
+        itemClassName="form-group"
+        tooltip="Состав полей условий отбора настраивает администратор системы. Если нужно изменить набор полей — обратитесь к администратору."
+      >
         {(_fieldId, labelId) => (
           <div className="conditions-grid" aria-labelledby={labelId}>
             {conditions.map(condition => (

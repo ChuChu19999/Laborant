@@ -9,7 +9,7 @@ export const SAMPLE_OPTIONAL_FIELDS = [
   'well_mode',
   'sampling_date',
   'receipt_date',
-  'customer_activity_place',
+  'indicators_count',
   'test_object_nd',
 ] as const;
 
@@ -24,7 +24,7 @@ export const SAMPLE_OPTIONAL_FIELD_LABELS: Record<SampleOptionalField, string> =
   well_mode: 'Режим скважины / Точка отбора',
   sampling_date: 'Дата отбора пробы',
   receipt_date: 'Дата получения пробы',
-  customer_activity_place: 'Место осуществления деятельности заказчика',
+  indicators_count: 'Количество показателей',
   test_object_nd: 'Нормативный документ на объект испытаний',
 };
 
@@ -46,14 +46,9 @@ export const PROTOCOL_OPTIONAL_FIELD_LABELS: Record<ProtocolOptionalField, strin
   sampling_act_date: 'Дата акта отбора',
 };
 
-export const SAMPLE_REQUIRED_FIELDS = [
-  'registration_number',
-  'test_object',
-  'indicators_count',
-  'added_by',
-] as const;
+export const SAMPLE_REQUIRED_FIELDS = ['registration_number', 'test_object', 'added_by'] as const;
 
-export const SAMPLING_LOCATION_OPTIONAL_FIELDS = ['phone'] as const;
+export const SAMPLING_LOCATION_OPTIONAL_FIELDS = ['phone', 'customer_activity_place'] as const;
 
 export type SamplingLocationOptionalField = (typeof SAMPLING_LOCATION_OPTIONAL_FIELDS)[number];
 
@@ -62,6 +57,7 @@ export const SAMPLING_LOCATION_OPTIONAL_FIELD_LABELS: Record<
   string
 > = {
   phone: 'Номер телефона филиала',
+  customer_activity_place: 'Место осуществления деятельности заказчика',
 };
 
 export const NAVIGATION_KEYS = [
@@ -197,7 +193,7 @@ export const defaultRolePermissions = (): RolePermissions => ({
   },
   laboratory_management: { access: false },
   samples: {
-    visible_fields: [],
+    visible_fields: ['indicators_count'],
     update: false,
     delete: false,
   },

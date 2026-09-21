@@ -1,12 +1,14 @@
 import { CreateTestObjectModal } from '@/features/CreateTestObjectModal';
 import { DeleteTestObjectModal } from '@/features/DeleteTestObjectModal';
 import { EditTestObjectModal } from '@/features/EditTestObjectModal';
+import { DICTIONARY_PAGE_HINTS } from '@/entities/Role';
 import { TestObjectsTable } from '@/entities/TestObject';
 import { Button } from '@/shared/ui/Button';
 import { PlusOutlined } from '@/shared/ui/icons';
 import { Layout } from '@/shared/ui/Layout';
 import { LoadingCard } from '@/shared/ui/LoadingCard';
 import { NavigationBar } from '@/shared/ui/NavigationBar';
+import { PageHint } from '@/shared/ui/PageHint';
 import { ResetFiltersButton } from '@/shared/ui/ResetFiltersButton';
 import { useTestObjectsPanel } from '../model/useTestObjectsPanel';
 import './TestObjectsPanel.css';
@@ -21,6 +23,7 @@ const TestObjectsPanel = () => {
       <LoadingCard loading={testObjects.isLoading} />
 
       <div className="test-objects-page-container">
+        <PageHint>{DICTIONARY_PAGE_HINTS.test_objects}</PageHint>
         <div className="test-objects-page-header">
           <div className="test-objects-page-header-left">
             <Button type="primary" icon={<PlusOutlined />} onClick={modals.openCreateModal}>

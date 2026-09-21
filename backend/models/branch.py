@@ -20,6 +20,11 @@ class Branch(BaseModel):
 
     name: Mapped[str] = mapped_column(String(255), nullable=False, comment="Название филиала")
     phone: Mapped[str | None] = mapped_column(String(20), nullable=True, comment="Номер телефона филиала")
+    customer_activity_place: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Место осуществления деятельности заказчика",
+    )
     laboratory_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey(f"{get_database_schema()}.laboratories.id", ondelete="CASCADE"),

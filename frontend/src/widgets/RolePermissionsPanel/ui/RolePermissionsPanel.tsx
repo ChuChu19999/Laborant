@@ -167,8 +167,8 @@ const RolePermissionsPanel = () => {
               <section className="role-permissions-section">
                 <h2>Поступление проб</h2>
                 <p className="role-permissions-hint">
-                  Обязательные поля всегда видимы: регистрационный номер, объект испытаний,
-                  количество показателей, добавил пробу.
+                  Обязательные поля всегда видимы: регистрационный номер, объект испытаний, добавил
+                  пробу.
                 </p>
                 <div className="role-permissions-grid">
                   {SAMPLE_OPTIONAL_FIELDS.map(field => (
@@ -210,26 +210,6 @@ const RolePermissionsPanel = () => {
               {CRUD_SECTIONS.map(section => (
                 <section key={section.key} className="role-permissions-section">
                   <h2>{section.title}</h2>
-                  <div className="role-permissions-grid">
-                    {CRUD_ACTIONS.map(action => (
-                      <Checkbox
-                        key={action}
-                        checked={permissions[section.key][action]}
-                        disabled={!permissions.navigation[section.navigationKey]}
-                        onChange={event =>
-                          panel.updateActivePermissions(prev => ({
-                            ...prev,
-                            [section.key]: {
-                              ...prev[section.key],
-                              [action]: event.target.checked,
-                            },
-                          }))
-                        }
-                      >
-                        {CRUD_ACTION_LABELS[action]}
-                      </Checkbox>
-                    ))}
-                  </div>
                   {section.key === 'protocols' ? (
                     <div className="role-permissions-grid">
                       {PROTOCOL_OPTIONAL_FIELDS.map(field => (
@@ -260,6 +240,26 @@ const RolePermissionsPanel = () => {
                       ))}
                     </div>
                   ) : null}
+                  <div className="role-permissions-grid">
+                    {CRUD_ACTIONS.map(action => (
+                      <Checkbox
+                        key={action}
+                        checked={permissions[section.key][action]}
+                        disabled={!permissions.navigation[section.navigationKey]}
+                        onChange={event =>
+                          panel.updateActivePermissions(prev => ({
+                            ...prev,
+                            [section.key]: {
+                              ...prev[section.key],
+                              [action]: event.target.checked,
+                            },
+                          }))
+                        }
+                      >
+                        {CRUD_ACTION_LABELS[action]}
+                      </Checkbox>
+                    ))}
+                  </div>
                 </section>
               ))}
 

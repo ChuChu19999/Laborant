@@ -1,4 +1,5 @@
 import { UserPicker } from '@/entities/Employee';
+import { DictionarySourceHint } from '@/entities/Role';
 import { FormField } from '@/shared/ui/FormField';
 import { Select } from '@/shared/ui/FormItems';
 import { Modal } from '@/shared/ui/Modal';
@@ -153,6 +154,13 @@ const SaveCalculationModal = ({
               labelClassName="save-calculation-modal-label"
               itemClassName="save-calculation-modal-field"
               labelMode="group"
+              tooltip={
+                <DictionarySourceHint
+                  source="equipment"
+                  laboratoryId={laboratoryId}
+                  departmentId={departmentId}
+                />
+              }
             >
               {(_fieldId, labelId) => (
                 <div aria-labelledby={labelId}>

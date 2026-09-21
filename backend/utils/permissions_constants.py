@@ -13,7 +13,7 @@ SAMPLE_OPTIONAL_FIELDS = (
     "well_mode",
     "sampling_date",
     "receipt_date",
-    "customer_activity_place",
+    "indicators_count",
     "test_object_nd",
 )
 
@@ -25,7 +25,7 @@ PROTOCOL_OPTIONAL_FIELDS = (
     "sampling_act_date",
 )
 
-SAMPLING_LOCATION_OPTIONAL_FIELDS = ("phone",)
+SAMPLING_LOCATION_OPTIONAL_FIELDS = ("phone", "customer_activity_place")
 
 NAVIGATION_KEYS = (
     "home",
@@ -132,7 +132,7 @@ def default_role_permissions() -> dict[str, Any]:
         },
         "laboratory_management": {"access": False},
         "samples": {
-            "visible_fields": [],
+            "visible_fields": ["indicators_count"],
             "update": False,
             "delete": False,
         },

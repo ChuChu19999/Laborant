@@ -11,6 +11,13 @@
   margin-bottom: 16px;
 }
 
+.equipment-default-modal-form-item label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+  color: #333;
+}
+
 .equipment-default-modal-spin-container {
   text-align: center;
   padding: 20px;

@@ -3,6 +3,21 @@
   padding: 84px 20px 20px 20px;
 }
 
+.sampling-locations-workspace-top {
+  margin-top: 64px;
+  margin-bottom: 10px;
+  padding: 15px 20px 0 5px;
+  flex-shrink: 0;
+}
+
+.sampling-locations-workspace-top + .three-panel {
+  margin-top: 8px;
+  height: auto;
+  flex: 1 1 0;
+  min-height: 0;
+  border-top: 1px solid rgba(44, 82, 130, 0.1);
+}
+
 .sampling-locations-laboratories-grid,
 .sampling-locations-departments-grid {
   display: grid;
@@ -18,17 +33,18 @@
 
 .sampling-locations-branches-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: 0px;
-  padding: 6px 12px 0 12px;
+  margin-bottom: 6px;
+  padding: 6px 12px;
   position: sticky;
   top: 0;
   background: linear-gradient(180deg, #f8faff 0%, #f0f5ff 100%);
   z-index: 1;
-  min-height: 48px;
+  min-height: 60px;
   border-bottom: 1px solid rgba(44, 82, 130, 0.1);
   box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 .sampling-locations-branches-title {
@@ -39,7 +55,6 @@
   color: transparent;
   -webkit-text-fill-color: transparent;
   margin: 0;
-  padding-top: 10px;
   display: flex;
   align-items: center;
   line-height: 1;
@@ -50,7 +65,6 @@
 .sampling-locations-branches-add-button {
   background-color: rgba(44, 82, 130, 0.1) !important;
   padding: 4px !important;
-  margin-top: 4.5px !important;
 }
 
 .sampling-locations-branches-add-button:hover {
@@ -162,7 +176,25 @@
   font-size: 14px;
   color: #2c5282;
   font-weight: 400;
-  display: block;
+}
+
+.sampling-locations-branch-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sampling-locations-branch-place-icon {
+  font-size: 14px;
+  color: #718096;
+  flex-shrink: 0;
+  cursor: help;
+}
+
+.sampling-locations-list-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .sampling-locations-branch-item--active .sampling-locations-branch-name {

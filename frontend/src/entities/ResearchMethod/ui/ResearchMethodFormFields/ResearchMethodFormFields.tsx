@@ -1,7 +1,10 @@
 import { useId, type ChangeEvent } from 'react';
+import { BiInfoCircle } from 'react-icons/bi';
+import { DictionarySourceHint } from '@/entities/Role/@x/ResearchMethod';
 import { Checkbox } from '@/shared/ui/Checkbox';
 import { FormField } from '@/shared/ui/FormField';
 import { Input } from '@/shared/ui/FormItems';
+import { Popover } from '@/shared/ui/Popover';
 import { Spin } from '@/shared/ui/Spin';
 import './ResearchMethodFormFields.css';
 
@@ -21,6 +24,8 @@ interface ResearchMethodFormFieldsProps {
   sampleTypesLoading?: boolean;
   sections?: ('name' | 'catalog' | 'sample_type')[];
   errors?: Partial<Record<keyof ResearchMethodIdentityFormValues, boolean>>;
+  laboratoryId?: number;
+  departmentId?: number;
 }
 
 /** Базовые поля карточки метода исследования (без редактора формул). */
@@ -31,6 +36,8 @@ const ResearchMethodFormFields = ({
   sampleTypesLoading = false,
   sections = ['name', 'catalog', 'sample_type'],
   errors = {},
+  laboratoryId,
+  departmentId,
 }: ResearchMethodFormFieldsProps) => {
   const showName = sections.includes('name');
   const showCatalog = sections.includes('catalog');
@@ -168,6 +175,23 @@ const ResearchMethodFormFields = ({
           <div className="research-method-form-sample-types-header">
             <span id={sampleTypesLabelId} className="research-method-form-sample-types-label">
               Тип пробы <span className="research-method-form-required">*</span>
+              <Popover
+                content={
+                  <DictionarySourceHint
+                    source="test_objects"
+                    laboratoryId={laboratoryId}
+                    departmentId={departmentId}
+                  />
+                }
+              >
+                <span
+                  className="research-method-form-hint-trigger"
+                  aria-label="Подсказка"
+                  tabIndex={0}
+                >
+                  <BiInfoCircle size={16} className="research-method-form-hint-icon" aria-hidden />
+                </span>
+              </Popover>
             </span>
             {!sampleTypesLoading && sampleTypeOptions.length > 0 ? (
               <span className="research-method-form-sample-types-actions">

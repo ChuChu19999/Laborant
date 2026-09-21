@@ -5,11 +5,13 @@ import { EditEquipmentModal } from '@/features/EditEquipmentModal';
 import { DepartmentCard } from '@/entities/Department';
 import { EquipmentTable } from '@/entities/Equipment';
 import { LaboratoryCard } from '@/entities/Laboratory';
+import { DICTIONARY_PAGE_HINTS } from '@/entities/Role';
 import { Button } from '@/shared/ui/Button';
 import { PlusOutlined } from '@/shared/ui/icons';
 import { Layout } from '@/shared/ui/Layout';
 import { LoadingCard } from '@/shared/ui/LoadingCard';
 import { NavigationBar } from '@/shared/ui/NavigationBar';
+import { PageHint } from '@/shared/ui/PageHint';
 import { ResetFiltersButton } from '@/shared/ui/ResetFiltersButton';
 import { useEquipmentPanel } from '../model/useEquipmentPanel';
 import './EquipmentPanel.css';
@@ -86,6 +88,7 @@ const EquipmentPanel = () => {
       <NavigationBar breadcrumbs={table.breadcrumbs} onBack={table.handleBack} showBack={true} />
       <LoadingCard loading={equipment.isLoading} />
       <div className="equipment-page-container">
+        <PageHint>{DICTIONARY_PAGE_HINTS.equipment}</PageHint>
         <div className="equipment-page-header">
           <div className="equipment-page-header-left">
             {canCreateEquipment && (

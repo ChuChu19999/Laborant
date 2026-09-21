@@ -61,6 +61,8 @@ const EditSampleModal = ({
         wellModesLoading={modal.wellModesLoading}
         addedBy={modal.addedByEmployee}
         addedByDisabled
+        laboratoryId={laboratoryId}
+        departmentId={departmentId}
         selectionConditionsFields={modal.selectionConditionsFields}
         selectionConditions={modal.selectionConditions}
         onSelectionConditionChange={modal.handleSelectionConditionChange}

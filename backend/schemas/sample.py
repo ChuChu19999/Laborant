@@ -29,11 +29,8 @@ class SampleBase(BaseModel):
     sampling_location_id: int | None = Field(None, description="ID места отбора пробы")
     well: str | None = Field(None, max_length=255, description="Название скважины")
     mode: str | None = Field(None, max_length=255, description="Режим работы скважины")
-    indicators_count: int = Field(..., ge=0, description="Количество показателей")
+    indicators_count: int | None = Field(None, ge=0, description="Количество показателей")
     phone: str | None = Field(None, max_length=50, description="Номер телефона филиала")
-    customer_activity_place: str | None = Field(
-        None, max_length=255, description="Место осуществления деятельности заказчика"
-    )
     test_object_nd: str | None = Field(None, max_length=255, description="Нормативный документ на объект испытаний")
     test_purpose: str | None = Field(None, max_length=255, description="Цель испытаний")
     selection_conditions: dict[str, Any] | None = Field(None, description="JSON с условиями отбора и их значениями")
@@ -61,7 +58,6 @@ class SampleUpdate(BaseModel):
     mode: str | None = Field(None, max_length=255)
     indicators_count: int | None = Field(None, ge=0, description="Количество показателей")
     phone: str | None = Field(None, max_length=50)
-    customer_activity_place: str | None = Field(None, max_length=255)
     test_object_nd: str | None = Field(None, max_length=255)
     test_purpose: str | None = Field(None, max_length=255)
     selection_conditions: dict[str, Any] | None = None

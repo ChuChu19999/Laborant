@@ -86,6 +86,13 @@ const HelpPage = () => {
           <section className="help-guide-section">
             <p className="title">Новости обновлений</p>
             <div>
+              <p className="version-title">Версия 1.0.7:</p>
+              <ul className="list">
+                <li className="list-item">
+                  Добавлены подсказки: откуда задаются значения в списках форм, как заполнять поля
+                  ввода, и кратко о назначении страниц справочников
+                </li>
+              </ul>
               <p className="version-title">Версия 1.0.6:</p>
               <ul className="list">
                 <li className="list-item">

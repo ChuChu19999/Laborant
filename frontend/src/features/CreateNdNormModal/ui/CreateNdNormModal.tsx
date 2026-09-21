@@ -53,6 +53,8 @@ const CreateNdNormModal = ({
         testObjectOptions={modal.testObjectOptions}
         methods={methods}
         methodsLoading={isLoadingMethods}
+        laboratoryId={laboratoryId}
+        departmentId={departmentId}
       />
     </Modal>
   );

@@ -13,6 +13,15 @@ interface CreateSamplesTableColumnsParams {
   onDelete: (sampleId: number) => void;
   onEdit: (sampleId: number) => void;
   onFillCalculations?: (sampleId: number) => void;
+  visibleFields: ReadonlySet<string> | 'all';
+}
+
+/** Проверить, нужно ли показывать колонку по правам на поля формы. */
+function isFieldVisible(visibleFields: ReadonlySet<string> | 'all', ...fields: string[]): boolean {
+  if (visibleFields === 'all') {
+    return true;
+  }
+  return fields.some(field => visibleFields.has(field));
 }
 
 /** Собирает текст места отбора из названия, скважины и режима. */
@@ -51,8 +60,9 @@ export function createSamplesTableColumns({
   onDelete,
   onEdit,
   onFillCalculations,
+  visibleFields,
 }: CreateSamplesTableColumnsParams): ColumnDef<Sample>[] {
-  return [
+  const columns: ColumnDef<Sample>[] = [
     {
       accessorKey: 'registration_number',
       header: '№ пробы',
@@ -61,23 +71,30 @@ export function createSamplesTableColumns({
       enableColumnFilter: true,
       size: 120,
     },
-    {
+  ];
+
+  if (isFieldVisible(visibleFields, 'sample_type')) {
+    columns.push({
       accessorKey: 'sample_type',
       header: 'Тип пробы',
       cell: ({ row }) => row.original.sample_type || '-',
       enableSorting: true,
       enableColumnFilter: true,
       size: 160,
-    },
-    {
-      accessorKey: 'test_object',
-      header: 'Объект испытания',
-      cell: ({ row }) => row.original.test_object || '-',
-      enableSorting: true,
-      enableColumnFilter: true,
-      size: 160,
-    },
-    {
+    });
+  }
+
+  columns.push({
+    accessorKey: 'test_object',
+    header: 'Объект испытания',
+    cell: ({ row }) => row.original.test_object || '-',
+    enableSorting: true,
+    enableColumnFilter: true,
+    size: 160,
+  });
+
+  if (isFieldVisible(visibleFields, 'sampling_location', 'well', 'well_mode')) {
+    columns.push({
       id: 'sampling_location',
       header: 'Место отбора',
       accessorFn: row => formatSamplingLocation(row),
@@ -85,8 +102,11 @@ export function createSamplesTableColumns({
       enableSorting: true,
       enableColumnFilter: true,
       size: 160,
-    },
-    {
+    });
+  }
+
+  if (isFieldVisible(visibleFields, 'sampling_date')) {
+    columns.push({
       accessorKey: 'sampling_date',
       header: 'Дата отбора',
       cell: ({ row }) => formatDate(row.original.sampling_date),
@@ -95,8 +115,11 @@ export function createSamplesTableColumns({
       size: 180,
       filterFn: (row, _id, filterValue) =>
         matchesDateRange(row.original.sampling_date, filterValue),
-    },
-    {
+    });
+  }
+
+  if (isFieldVisible(visibleFields, 'receipt_date')) {
+    columns.push({
       accessorKey: 'receiving_date',
       header: 'Дата получения',
       cell: ({ row }) => formatDate(row.original.receiving_date),
@@ -105,7 +128,10 @@ export function createSamplesTableColumns({
       size: 180,
       filterFn: (row, _id, filterValue) =>
         matchesDateRange(row.original.receiving_date, filterValue),
-    },
+    });
+  }
+
+  columns.push(
     {
       id: 'protocols',
       header: 'Протоколы',
@@ -192,6 +218,8 @@ export function createSamplesTableColumns({
       enableColumnFilter: false,
       size: 200,
       enableResizing: false,
-    },
-  ];
+    }
+  );
+
+  return columns;
 }

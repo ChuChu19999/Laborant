@@ -49,6 +49,8 @@ const EditNdNormModal = ({
         testObjectOptions={modal.testObjectOptions}
         methods={methods}
         methodsLoading={isLoadingMethods}
+        laboratoryId={ndNorm.laboratory_id}
+        departmentId={ndNorm.department_id ?? undefined}
       />
     </Modal>
   );

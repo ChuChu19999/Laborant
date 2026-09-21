@@ -12,6 +12,9 @@ class BranchBase(BaseModel):
 
     name: BranchName = Field(..., description="Название филиала")
     phone: OptionalNonEmptyStr = Field(None, max_length=20, description="Номер телефона филиала")
+    customer_activity_place: OptionalNonEmptyStr = Field(
+        None, max_length=255, description="Место осуществления деятельности заказчика"
+    )
 
 
 class BranchCreate(BranchBase):
@@ -26,6 +29,7 @@ class BranchUpdate(BaseModel):
 
     name: OptionalNonEmptyStr = Field(None, max_length=255)
     phone: OptionalNonEmptyStr = Field(None, max_length=20)
+    customer_activity_place: OptionalNonEmptyStr = Field(None, max_length=255)
 
 
 class BranchResponse(BranchBase):

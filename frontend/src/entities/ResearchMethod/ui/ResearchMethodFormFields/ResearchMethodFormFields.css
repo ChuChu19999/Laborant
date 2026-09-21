@@ -39,9 +39,26 @@
 }
 
 .research-method-form-sample-types-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: #333333;
   font-weight: 500;
   font-size: 14px;
+  line-height: 1.4;
+}
+
+.research-method-form-hint-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+.research-method-form-hint-icon {
+  display: block;
+  color: rgba(0, 0, 0, 0.45);
 }
 
 .research-method-form-sample-types-actions {

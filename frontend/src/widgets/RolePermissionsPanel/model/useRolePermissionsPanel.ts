@@ -181,10 +181,75 @@ export const useRolePermissionsPanel = () => {
   }, [role, scopes, updateMutation, navigate]);
 
   const toggleNav = (key: NavigationKey, checked: boolean) => {
-    updateActivePermissions(prev => ({
-      ...prev,
-      navigation: { ...prev.navigation, home: true, [key]: checked },
-    }));
+    updateActivePermissions(prev => {
+      let next: RolePermissions = {
+        ...prev,
+        navigation: { ...prev.navigation, home: true, [key]: checked },
+      };
+      if (checked) {
+        return next;
+      }
+
+      if (key === 'samples') {
+        next = { ...next, samples: { visible_fields: [], update: false, delete: false } };
+      }
+      if (key === 'protocols') {
+        next = {
+          ...next,
+          protocols: {
+            read: false,
+            create: false,
+            update: false,
+            delete: false,
+            visible_fields: [],
+          },
+        };
+      }
+      if (key === 'equipment') {
+        next = {
+          ...next,
+          equipment: { read: false, create: false, update: false, delete: false },
+        };
+      }
+      if (key === 'sampling_locations') {
+        next = {
+          ...next,
+          sampling_locations: {
+            read: false,
+            create: false,
+            update: false,
+            delete: false,
+            visible_fields: [],
+          },
+        };
+      }
+      if (key === 'sample_types') {
+        next = {
+          ...next,
+          sample_types: { read: false, create: false, update: false, delete: false },
+        };
+      }
+      if (key === 'test_purposes') {
+        next = {
+          ...next,
+          test_purposes: { read: false, create: false, update: false, delete: false },
+        };
+      }
+      if (key === 'nd_norms') {
+        next = {
+          ...next,
+          nd_norms: { read: false, create: false, update: false, delete: false },
+        };
+      }
+      if (key === 'refraction_tables') {
+        next = {
+          ...next,
+          refraction_tables: { read: false, create: false, update: false, delete: false },
+        };
+      }
+
+      return next;
+    });
   };
 
   const toggleSampleField = (field: string, checked: boolean) => {

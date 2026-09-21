@@ -1,9 +1,11 @@
 import { MassFractionOilRefractionDirectoryModal } from '@/features/MassFractionOilRefractionDirectoryModal';
 import { DepartmentCard } from '@/entities/Department';
 import { LaboratoryCard } from '@/entities/Laboratory';
+import { DICTIONARY_PAGE_HINTS } from '@/entities/Role';
 import { Layout } from '@/shared/ui/Layout';
 import { LoadingCard } from '@/shared/ui/LoadingCard';
 import { NavigationBar } from '@/shared/ui/NavigationBar';
+import { PageHint } from '@/shared/ui/PageHint';
 import {
   REFRACTION_SECTION_TITLE,
   useRefractionTablesPanel,
@@ -90,6 +92,7 @@ const RefractionTablesPanel = () => {
     <Layout title={title}>
       <NavigationBar breadcrumbs={breadcrumbs} onBack={handleBack} showBack={true} />
       <div className="refraction-tables-panel-content">
+        <PageHint>{DICTIONARY_PAGE_HINTS.refraction_tables}</PageHint>
         {methodsLoading ? (
           <LoadingCard loading />
         ) : refractionMethods.length === 0 ? (

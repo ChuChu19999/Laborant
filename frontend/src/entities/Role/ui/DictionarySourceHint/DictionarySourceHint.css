@@ -1,0 +1,12 @@
+.dictionary-source-hint {
+  display: inline;
+}
+
+.dictionary-source-hint__link {
+  color: #91caff;
+  text-decoration: underline;
+}
+
+.dictionary-source-hint__link:hover {
+  color: #bae0ff;
+}

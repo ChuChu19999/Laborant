@@ -44,8 +44,7 @@ const toFormValues = (sample: Sample): SampleFormValues => ({
   sampling_location_id: sample.sampling_location_id,
   well: sample.well || '',
   mode: sample.mode || undefined,
-  indicators_count: sample.indicators_count,
-  customer_activity_place: sample.customer_activity_place || '',
+  indicators_count: sample.indicators_count ?? undefined,
   test_object_nd: sample.test_object_nd || '',
   test_purpose: sample.test_purpose ?? undefined,
 });
@@ -218,7 +217,10 @@ export const useEditSampleModal = ({
     if (!formData.test_object) {
       newErrors.test_object = true;
     }
-    if (formData.indicators_count === undefined || formData.indicators_count === null) {
+    if (
+      canShow('indicators_count') &&
+      (formData.indicators_count === undefined || formData.indicators_count === null)
+    ) {
       newErrors.indicators_count = true;
     }
 
@@ -245,11 +247,6 @@ export const useEditSampleModal = ({
       }
     });
 
-    const indicatorsCount = formData.indicators_count;
-    if (indicatorsCount == null) {
-      return;
-    }
-
     const sampleData: SampleUpdate = {
       registration_number: formData.registration_number,
       sample_type: formData.sample_type ?? null,
@@ -265,8 +262,9 @@ export const useEditSampleModal = ({
       sampling_location_id: formData.sampling_location_id || undefined,
       well: formData.well || undefined,
       mode: formData.mode || undefined,
-      indicators_count: indicatorsCount,
-      customer_activity_place: optionalText(formData.customer_activity_place),
+      indicators_count: canShow('indicators_count')
+        ? (formData.indicators_count ?? null)
+        : undefined,
       test_object_nd: optionalText(formData.test_object_nd),
       selection_conditions:
         Object.keys(processedSelectionConditions).length > 0

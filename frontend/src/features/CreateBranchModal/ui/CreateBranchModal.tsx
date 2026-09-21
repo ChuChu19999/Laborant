@@ -7,6 +7,7 @@ interface CreateBranchModalProps {
   laboratoryId: number;
   departmentId?: number;
   showPhone: boolean;
+  showCustomerActivityPlace: boolean;
   onClose: () => void;
   onSuccess?: () => void;
 }
@@ -16,6 +17,7 @@ const CreateBranchModal = ({
   laboratoryId,
   departmentId,
   showPhone,
+  showCustomerActivityPlace,
   onClose,
   onSuccess,
 }: CreateBranchModalProps) => {
@@ -24,6 +26,7 @@ const CreateBranchModal = ({
     laboratoryId,
     departmentId,
     showPhone,
+    showCustomerActivityPlace,
     onClose,
     onSuccess,
   });
@@ -48,6 +51,7 @@ const CreateBranchModal = ({
         onChange={modal.handleFieldChange}
         errors={modal.errors}
         showPhone={showPhone}
+        showCustomerActivityPlace={showCustomerActivityPlace}
       />
     </Modal>
   );

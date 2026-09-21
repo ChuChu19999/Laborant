@@ -4,6 +4,7 @@ export interface Branch {
   id: number;
   name: string;
   phone?: string;
+  customer_activity_place?: string | null;
   laboratory_id: number;
   department_id?: number;
   created_at: string;
@@ -15,6 +16,7 @@ export interface Branch {
 export interface BranchCreate {
   name: string;
   phone?: string;
+  customer_activity_place?: string | null;
   laboratory_id: number;
   department_id?: number;
 }
@@ -22,7 +24,8 @@ export interface BranchCreate {
 /** Данные для обновления филиала. */
 export interface BranchUpdate {
   name?: string;
-  phone?: string;
+  phone?: string | null;
+  customer_activity_place?: string | null;
 }
 
 /** API филиалов. */

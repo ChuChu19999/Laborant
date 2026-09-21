@@ -1,0 +1,25 @@
+.page-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 121, 194, 0.18);
+  border-left: 4px solid #0079c2;
+  background: linear-gradient(135deg, #f0f7fc 0%, #f8fbfe 100%);
+  box-sizing: border-box;
+}
+
+.page-hint-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #0079c2;
+}
+
+.page-hint-text {
+  margin: 0;
+  color: #3d4f5f;
+  font-size: 14px;
+  line-height: 1.45;
+}

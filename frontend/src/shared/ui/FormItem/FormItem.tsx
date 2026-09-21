@@ -2,15 +2,24 @@ import React, { cloneElement, isValidElement, useId } from 'react';
 import { BiInfoCircle } from 'react-icons/bi';
 import { Divider } from '../Divider';
 import { Form } from '../Form';
+import { Popover } from '../Popover';
 import { Tooltip } from '../Tooltip';
 import './FormItem.css';
 
 interface FormItemProps extends React.ComponentProps<typeof Form.Item> {
   title?: React.ReactNode;
   divider?: boolean;
-  tooltip?: string;
+  tooltip?: React.ReactNode;
   controlId?: string;
   children?: React.ReactNode;
+}
+
+function ItemHintTrigger() {
+  return (
+    <span className="form-item-tooltip-trigger" aria-label="Подсказка" tabIndex={0}>
+      <BiInfoCircle size={16} className="form-item-tooltip-icon" aria-hidden />
+    </span>
+  );
 }
 
 const FormItem = ({
@@ -27,17 +36,27 @@ const FormItem = ({
     ? cloneElement(children as React.ReactElement<{ id?: string }>, { id: controlId })
     : children;
 
+  let hint: React.ReactNode = null;
+  if (tooltip) {
+    hint =
+      typeof tooltip === 'string' ? (
+        <Tooltip title={tooltip}>
+          <ItemHintTrigger />
+        </Tooltip>
+      ) : (
+        <Popover content={tooltip}>
+          <ItemHintTrigger />
+        </Popover>
+      );
+  }
+
   return (
     <>
       <div className="form-item-container">
         {title ? (
           <label className="form-item-label" htmlFor={controlId}>
             {title}
-            {tooltip ? (
-              <Tooltip title={tooltip}>
-                <BiInfoCircle size={16} />
-              </Tooltip>
-            ) : null}
+            {hint}
           </label>
         ) : null}
 

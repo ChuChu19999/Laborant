@@ -1,10 +1,16 @@
+import { useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { CreateSampleModal } from '@/features/CreateSampleModal';
 import { DeleteSampleModal } from '@/features/DeleteSampleModal';
 import { EditSampleModal } from '@/features/EditSampleModal';
 import { FillCalculationsModal } from '@/features/FillCalculationsModal';
 import { GenerateReportModal } from '@/features/GenerateReportModal';
-import { useCan, useScopeAccess } from '@/entities/Role';
+import {
+  resolvePermissionsForScope,
+  useCan,
+  usePermissionsContext,
+  useScopeAccess,
+} from '@/entities/Role';
 import { Layout } from '@/shared/ui/Layout';
 import { LoadingCard } from '@/shared/ui/LoadingCard';
 import { NavigationBar } from '@/shared/ui/NavigationBar';
@@ -25,9 +31,21 @@ const SamplesPanel = () => {
   const labId = laboratoryId ? parseInt(laboratoryId, 10) : undefined;
   const deptId = departmentId ? parseInt(departmentId, 10) : undefined;
   const { canAccessFeature } = useScopeAccess();
+  const { isAdmin, permissionsData } = usePermissionsContext();
   const canUpdateSample = useCan('samples', 'update', labId, deptId);
   const canDeleteSample = useCan('samples', 'delete', labId, deptId);
   const canExecuteCalculations = useCan('calculations', 'execute', labId, deptId);
+
+  const isFullAccess = isAdmin || permissionsData.is_admin;
+  const visibleFields = useMemo((): ReadonlySet<string> | 'all' => {
+    if (isFullAccess) {
+      return 'all';
+    }
+    const scoped =
+      resolvePermissionsForScope(permissionsData.scopes, labId, deptId) ||
+      permissionsData.permissions;
+    return new Set(scoped.samples.visible_fields || []);
+  }, [isFullAccess, permissionsData, labId, deptId]);
 
   const { searchParams } = useSamplesPanelQuerySync(labId, deptId);
   const { laboratories, laboratory, departments, samples, isIlninmLaboratory } =
@@ -90,6 +108,7 @@ const SamplesPanel = () => {
         canUpdate={canUpdateSample}
         canDelete={canDeleteSample}
         canFillCalculations={canExecuteCalculations}
+        visibleFields={visibleFields}
         onCreate={modals.openCreateModal}
         onGenerateReport={modals.openGenerateReportModal}
         onExportTable={() => {

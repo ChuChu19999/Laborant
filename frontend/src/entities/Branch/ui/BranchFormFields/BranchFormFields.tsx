@@ -6,6 +6,7 @@ import type { ChangeEvent } from 'react';
 export interface BranchFormValues {
   name: string;
   phone: string;
+  customer_activity_place: string;
 }
 
 interface BranchFormFieldsProps {
@@ -13,9 +14,16 @@ interface BranchFormFieldsProps {
   onChange: (field: keyof BranchFormValues, value: string) => void;
   errors?: Partial<Record<keyof BranchFormValues | 'general', string>>;
   showPhone: boolean;
+  showCustomerActivityPlace: boolean;
 }
 
-const BranchFormFields = ({ value, onChange, errors = {}, showPhone }: BranchFormFieldsProps) => {
+const BranchFormFields = ({
+  value,
+  onChange,
+  errors = {},
+  showPhone,
+  showCustomerActivityPlace,
+}: BranchFormFieldsProps) => {
   const handleChange =
     (field: keyof BranchFormValues) => (event: ChangeEvent<HTMLInputElement>) => {
       onChange(field, event.target.value);
@@ -57,6 +65,22 @@ const BranchFormFields = ({ value, onChange, errors = {}, showPhone }: BranchFor
               value={value.phone}
               onChange={handleChange('phone')}
               placeholder="Введите номер телефона (необязательно)"
+            />
+          )}
+        </FormField>
+      ) : null}
+      {showCustomerActivityPlace ? (
+        <FormField
+          label="Место осуществления деятельности заказчика"
+          labelClassName="branch-form-label"
+          itemClassName="branch-form-item"
+        >
+          {fieldId => (
+            <Input
+              id={fieldId}
+              value={value.customer_activity_place}
+              onChange={handleChange('customer_activity_place')}
+              placeholder="Введите место осуществления деятельности заказчика (необязательно)"
             />
           )}
         </FormField>

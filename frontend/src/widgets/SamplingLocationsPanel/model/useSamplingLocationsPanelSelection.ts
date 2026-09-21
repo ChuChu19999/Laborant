@@ -5,7 +5,6 @@ import type { Branch } from '@/entities/Branch';
 
 const BRANCH_ID_PARAM = 'branchId';
 
-/** Эффекты автовыбора филиала, sync с URL и сброс selection после удаления. */
 export const useSamplingLocationsPanelSelection = (
   labId: number | undefined,
   deptId: number | undefined,
@@ -14,90 +13,220 @@ export const useSamplingLocationsPanelSelection = (
   setSelectedBranch: Dispatch<SetStateAction<Branch | null>>
 ) => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const previousLabIdRef = useRef<number | undefined>(undefined);
-  const previousDeptIdRef = useRef<number | undefined>(undefined);
-  const isScopeInitializedRef = useRef(false);
 
+  const previousLabIdRef = useRef<number | undefined>(labId);
+  const previousDeptIdRef = useRef<number | undefined>(deptId);
+
+  const initializedRef = useRef(false);
+
+  /**
+   * true означает:
+   * selectedBranch сейчас будет изменён в результате
+   * синхронизации из URL.
+   *
+   * Следующий effect selectedBranch -> URL должен
+   * пропустить этот запуск.
+   */
+  const syncingFromUrlRef = useRef(false);
+
+  /**
+   * ============================================================
+   * 1. laboratory / department -> сброс branch
+   * ============================================================
+   */
   useEffect(() => {
-    if (!isScopeInitializedRef.current) {
-      isScopeInitializedRef.current = true;
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+
       previousLabIdRef.current = labId;
       previousDeptIdRef.current = deptId;
+
       return;
     }
 
-    if (labId !== previousLabIdRef.current || deptId !== previousDeptIdRef.current) {
-      setSelectedBranch(null);
-      if (searchParams.get(BRANCH_ID_PARAM)) {
-        const newParams = updateUrlParams(searchParams, { [BRANCH_ID_PARAM]: undefined });
-        setSearchParams(newParams, { replace: true });
-      }
+    const scopeChanged = previousLabIdRef.current !== labId || previousDeptIdRef.current !== deptId;
+
+    if (!scopeChanged) {
+      return;
     }
+
     previousLabIdRef.current = labId;
     previousDeptIdRef.current = deptId;
-  }, [labId, deptId, searchParams, setSearchParams, setSelectedBranch]);
 
-  useEffect(() => {
-    if (branchesList.length === 0) {
-      if (selectedBranch !== null) {
-        setSelectedBranch(null);
-      }
-      return;
-    }
+    syncingFromUrlRef.current = false;
 
-    const urlBranchIdRaw = searchParams.get(BRANCH_ID_PARAM);
-    const urlBranchId = urlBranchIdRaw ? parseInt(urlBranchIdRaw, 10) : Number.NaN;
+    setSelectedBranch(null);
 
-    if (!Number.isNaN(urlBranchId)) {
-      const fromUrl = branchesList.find(branch => branch.id === urlBranchId);
-      if (fromUrl) {
-        if (selectedBranch?.id !== fromUrl.id) {
-          setSelectedBranch(fromUrl);
-        }
-        return;
-      }
-    }
-
-    const selectedInList = selectedBranch
-      ? branchesList.find(branch => branch.id === selectedBranch.id)
-      : undefined;
-
-    if (!selectedInList) {
-      const firstBranch = branchesList[0];
-      if (firstBranch) {
-        setSelectedBranch(firstBranch);
-      }
-      return;
-    }
-
-    if (selectedInList !== selectedBranch) {
-      setSelectedBranch(selectedInList);
-    }
-  }, [branchesList, selectedBranch, setSelectedBranch, searchParams]);
-
-  useEffect(() => {
-    const currentUrlId = searchParams.get(BRANCH_ID_PARAM);
-    const nextId = selectedBranch?.id;
-    const nextUrlValue = nextId !== undefined ? String(nextId) : null;
-
-    if ((currentUrlId ?? null) === nextUrlValue) {
-      return;
-    }
-    if (nextId === undefined && !currentUrlId) {
+    if (!searchParams.has(BRANCH_ID_PARAM)) {
       return;
     }
 
     const newParams = updateUrlParams(searchParams, {
-      [BRANCH_ID_PARAM]: nextId ?? undefined,
+      [BRANCH_ID_PARAM]: undefined,
     });
-    if (newParams.toString() !== searchParams.toString()) {
-      setSearchParams(newParams, { replace: true });
+
+    if (newParams.toString() === searchParams.toString()) {
+      return;
     }
+
+    setSearchParams(newParams, {
+      replace: true,
+    });
+  }, [labId, deptId, searchParams, setSearchParams, setSelectedBranch]);
+
+  /**
+   * ============================================================
+   * 2. URL -> selectedBranch
+   * ============================================================
+   *
+   * ВАЖНО:
+   *
+   * Здесь НЕТ selectedBranch в dependency array.
+   *
+   * Этот effect должен реагировать только на:
+   *
+   * - изменение URL;
+   * - загрузку / изменение branchesList.
+   *
+   * Изменение selectedBranch пользователем не должно
+   * возвращать branch из URL.
+   */
+  useEffect(() => {
+    if (branchesList.length === 0) {
+      return;
+    }
+
+    const rawBranchId = searchParams.get(BRANCH_ID_PARAM);
+
+    /**
+     * ----------------------------------------------------------
+     * В URL нет branchId
+     * ----------------------------------------------------------
+     */
+    if (rawBranchId === null) {
+      /**
+       * Используем functional update, поэтому нам не нужен
+       * selectedBranch в dependencies.
+       */
+      setSelectedBranch(current => {
+        /**
+         * Текущий branch всё ещё существует —
+         * ничего не меняем.
+         */
+        if (current !== null && branchesList.some(branch => branch.id === current.id)) {
+          return current;
+        }
+
+        /**
+         * Текущий branch отсутствует —
+         * выбираем первый.
+         */
+        return branchesList[0] ?? null;
+      });
+
+      return;
+    }
+
+    const urlBranchId = Number(rawBranchId);
+
+    /**
+     * Некорректный branchId.
+     */
+    if (!Number.isInteger(urlBranchId)) {
+      return;
+    }
+
+    const branchFromUrl = branchesList.find(branch => branch.id === urlBranchId);
+
+    /**
+     * Branch ещё не загрузился.
+     *
+     * Не переключаемся на первый.
+     */
+    if (!branchFromUrl) {
+      return;
+    }
+
+    /**
+     * Запоминаем, что следующий selectedBranch change
+     * будет вызван URL.
+     */
+    syncingFromUrlRef.current = true;
+
+    setSelectedBranch(current => {
+      /**
+       * Уже выбран нужный branch.
+       */
+      if (current?.id === branchFromUrl.id) {
+        syncingFromUrlRef.current = false;
+        return current;
+      }
+
+      return branchFromUrl;
+    });
+  }, [branchesList, searchParams, setSelectedBranch]);
+
+  /**
+   * ============================================================
+   * 3. selectedBranch -> URL
+   * ============================================================
+   */
+  useEffect(() => {
+    /**
+     * selectedBranch был изменён эффектом URL -> selectedBranch.
+     *
+     * URL уже содержит правильное значение.
+     */
+    if (syncingFromUrlRef.current) {
+      syncingFromUrlRef.current = false;
+      return;
+    }
+
+    const selectedId = selectedBranch?.id ?? null;
+
+    const currentUrlId = searchParams.get(BRANCH_ID_PARAM);
+
+    const nextUrlId = selectedId === null ? null : String(selectedId);
+
+    /**
+     * Уже синхронизировано.
+     */
+    if (currentUrlId === nextUrlId) {
+      return;
+    }
+
+    const newParams = updateUrlParams(searchParams, {
+      [BRANCH_ID_PARAM]: selectedId === null ? undefined : String(selectedId),
+    });
+
+    /**
+     * Дополнительная защита.
+     */
+    if (newParams.toString() === searchParams.toString()) {
+      return;
+    }
+
+    setSearchParams(newParams, {
+      replace: true,
+    });
   }, [selectedBranch, searchParams, setSearchParams]);
 
+  /**
+   * ============================================================
+   * 4. Branch удалён
+   * ============================================================
+   */
   const reselectAfterBranchRemoved = (removedBranchId: number) => {
-    setSelectedBranch(current => (current?.id === removedBranchId ? null : current));
+    setSelectedBranch(current => {
+      if (current?.id !== removedBranchId) {
+        return current;
+      }
+
+      return null;
+    });
   };
 
-  return { reselectAfterBranchRemoved };
+  return {
+    reselectAfterBranchRemoved,
+  };
 };

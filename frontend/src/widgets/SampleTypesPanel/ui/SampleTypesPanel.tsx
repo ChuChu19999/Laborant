@@ -4,11 +4,13 @@ import { DeleteSampleTypeModal } from '@/features/DeleteSampleTypeModal';
 import { EditSampleTypeModal } from '@/features/EditSampleTypeModal';
 import { DepartmentCard } from '@/entities/Department';
 import { LaboratoryCard } from '@/entities/Laboratory';
+import { DICTIONARY_PAGE_HINTS } from '@/entities/Role';
 import { Button } from '@/shared/ui/Button';
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@/shared/ui/icons';
 import { Layout } from '@/shared/ui/Layout';
 import { LoadingCard } from '@/shared/ui/LoadingCard';
 import { NavigationBar } from '@/shared/ui/NavigationBar';
+import { PageHint } from '@/shared/ui/PageHint';
 import { TableEmptyState } from '@/shared/ui/TableEmptyState';
 import { useSampleTypesPanel } from '../model/useSampleTypesPanel';
 import './SampleTypesPanel.css';
@@ -72,6 +74,7 @@ const SampleTypesPanel = () => {
       <LoadingCard loading={panel.isLoading} />
 
       <div className="sample-types-page-container">
+        <PageHint>{DICTIONARY_PAGE_HINTS.sample_types}</PageHint>
         <div className="sample-types-page-header">
           <div className="sample-types-page-header-left">
             {panel.canCreate ? (

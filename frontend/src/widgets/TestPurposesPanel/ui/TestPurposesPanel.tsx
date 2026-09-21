@@ -4,11 +4,13 @@ import { DeleteTestPurposeModal } from '@/features/DeleteTestPurposeModal';
 import { EditTestPurposeModal } from '@/features/EditTestPurposeModal';
 import { DepartmentCard } from '@/entities/Department';
 import { LaboratoryCard } from '@/entities/Laboratory';
+import { DICTIONARY_PAGE_HINTS } from '@/entities/Role';
 import { Button } from '@/shared/ui/Button';
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@/shared/ui/icons';
 import { Layout } from '@/shared/ui/Layout';
 import { LoadingCard } from '@/shared/ui/LoadingCard';
 import { NavigationBar } from '@/shared/ui/NavigationBar';
+import { PageHint } from '@/shared/ui/PageHint';
 import { TableEmptyState } from '@/shared/ui/TableEmptyState';
 import { useTestPurposesPanel } from '../model/useTestPurposesPanel';
 import './TestPurposesPanel.css';
@@ -72,6 +74,7 @@ const TestPurposesPanel = () => {
       <LoadingCard loading={panel.isLoading} />
 
       <div className="test-purposes-page-container">
+        <PageHint>{DICTIONARY_PAGE_HINTS.test_purposes}</PageHint>
         <div className="test-purposes-page-header">
           <div className="test-purposes-page-header-left">
             {panel.canCreate ? (

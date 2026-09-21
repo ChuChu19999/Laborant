@@ -1,7 +1,7 @@
 import { VisibilityScopeForm } from '@/entities/Laboratory/@x/TestObject';
+import { DictionarySourceHint, type VisibilityScope } from '@/entities/Role/@x/TestObject';
 import { FormField } from '@/shared/ui/FormField';
 import { Input } from '@/shared/ui/FormItems';
-import type { VisibilityScope } from '@/entities/Role/@x/TestObject';
 import type { ChangeEvent } from 'react';
 import './TestObjectFormFields.css';
 
@@ -76,7 +76,12 @@ const TestObjectFormFields = ({ value, onChange, errors = {} }: TestObjectFormFi
         )}
       </FormField>
 
-      <FormField label="Область видимости" itemClassName="test-object-form-group" labelMode="group">
+      <FormField
+        label="Область видимости"
+        itemClassName="test-object-form-group"
+        labelMode="group"
+        tooltip={<DictionarySourceHint source="laboratory_management" />}
+      >
         {(_fieldId, labelId) => (
           <div aria-labelledby={labelId}>
             <VisibilityScopeForm

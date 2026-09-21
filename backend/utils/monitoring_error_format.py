@@ -70,7 +70,7 @@ def truncate_text(text: str, max_length: int) -> str:
 
 def normalize_path(path: str | None) -> str | None:
     """Нормализовать путь: числовые сегменты заменить на :id."""
-    if not path:
+    if not isinstance(path, str) or not path:
         return None
     segments: list[str] = []
     for segment in path.split("/"):
@@ -81,7 +81,8 @@ def normalize_path(path: str | None) -> str | None:
             segments.append(":id")
         else:
             segments.append(segment)
-    return "/".join(segments)
+    normalized = "/".join(segments)
+    return truncate_text(normalized, 500) if normalized else None
 
 
 def _normalize_fs_path(path: str) -> str:

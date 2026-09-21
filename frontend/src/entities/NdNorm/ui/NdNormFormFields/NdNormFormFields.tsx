@@ -1,3 +1,4 @@
+import { DictionarySourceHint } from '@/entities/Role/@x/NdNorm';
 import { FormField } from '@/shared/ui/FormField';
 import { InputText, Select } from '@/shared/ui/FormItems';
 import { PrimarySpinIndicator, Spin } from '@/shared/ui/Spin';
@@ -20,6 +21,8 @@ interface NdNormFormFieldsProps {
   testObjectOptions: string[];
   methods: ResearchMethodDisplayItem[];
   methodsLoading?: boolean;
+  laboratoryId?: number;
+  departmentId?: number;
 }
 
 const NdNormFormFields = ({
@@ -29,6 +32,8 @@ const NdNormFormFields = ({
   testObjectOptions,
   methods,
   methodsLoading = false,
+  laboratoryId,
+  departmentId,
 }: NdNormFormFieldsProps) => {
   const spinnerIndicator = <PrimarySpinIndicator />;
 
@@ -78,6 +83,13 @@ const NdNormFormFields = ({
           </>
         }
         itemClassName="nd-norm-form-group"
+        tooltip={
+          <DictionarySourceHint
+            source="test_objects"
+            laboratoryId={laboratoryId}
+            departmentId={departmentId}
+          />
+        }
       >
         {fieldId => (
           <Select

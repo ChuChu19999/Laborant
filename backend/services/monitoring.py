@@ -105,7 +105,7 @@ async def record_monitoring_error(
         message=message,
         stack_trace=stack_trace,
     )
-    normalized_path = normalize_path(path)
+    stored_path = normalize_path(path if isinstance(path, str) else None)
     fingerprint = compute_error_fingerprint(
         source=source,
         severity=severity,
@@ -119,8 +119,8 @@ async def record_monitoring_error(
         existing.occurrence_count += 1
         existing.updated_at = now
         existing.summary = summary
-        if normalized_path:
-            existing.path = normalized_path
+        if stored_path is not None:
+            existing.path = stored_path
         if existing.resolved_at is not None:
             existing.resolved_at = None
             existing.resolved_by_name = None
@@ -144,7 +144,7 @@ async def record_monitoring_error(
         message=trimmed_message,
         summary=summary,
         stack_trace=trimmed_stack,
-        path=normalized_path,
+        path=stored_path,
         exception_type=exception_type,
         occurrence_count=1,
         reporter_name=reporter_name,
@@ -215,12 +215,13 @@ async def touch_user_presence(
         return
 
     category = resolve_presence_category(is_admin=is_admin, role_types=role_types)
+    presence_path = normalize_path(current_path) if isinstance(current_path, str) and current_path else None
     presence = UserPresence(
         hsnils=hsnils,
         full_name=full_name or "",
         presence_category=category,
         last_seen_at=pendulum.now("UTC"),
-        current_path=normalize_path(current_path) if current_path else None,
+        current_path=presence_path,
     )
     await monitoring_repo.upsert_user_presence(db, presence)
 

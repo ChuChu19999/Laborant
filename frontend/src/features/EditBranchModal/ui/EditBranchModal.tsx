@@ -7,12 +7,27 @@ interface EditBranchModalProps {
   open: boolean;
   branch: Branch | null;
   showPhone: boolean;
+  showCustomerActivityPlace: boolean;
   onClose: () => void;
   onSuccess?: () => void;
 }
 
-const EditBranchModal = ({ open, branch, showPhone, onClose, onSuccess }: EditBranchModalProps) => {
-  const modal = useEditBranchModal({ open, branch, showPhone, onClose, onSuccess });
+const EditBranchModal = ({
+  open,
+  branch,
+  showPhone,
+  showCustomerActivityPlace,
+  onClose,
+  onSuccess,
+}: EditBranchModalProps) => {
+  const modal = useEditBranchModal({
+    open,
+    branch,
+    showPhone,
+    showCustomerActivityPlace,
+    onClose,
+    onSuccess,
+  });
 
   if (!open || !branch) {
     return null;
@@ -34,6 +49,7 @@ const EditBranchModal = ({ open, branch, showPhone, onClose, onSuccess }: EditBr
         onChange={modal.handleFieldChange}
         errors={modal.errors}
         showPhone={showPhone}
+        showCustomerActivityPlace={showCustomerActivityPlace}
       />
     </Modal>
   );

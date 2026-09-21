@@ -3,13 +3,14 @@ import { useUpdateBranch, type Branch, type BranchFormValues } from '@/entities/
 import { extractAxiosFieldError, extractErrorMessage } from '@/shared/lib/errors';
 import { notify } from '@/shared/lib/notify';
 
-const EMPTY_FORM: BranchFormValues = { name: '', phone: '' };
+const EMPTY_FORM: BranchFormValues = { name: '', phone: '', customer_activity_place: '' };
 const NAME_REQUIRED = 'Название филиала обязательно';
 
 export type UseEditBranchModalParams = {
   open: boolean;
   branch: Branch | null;
   showPhone: boolean;
+  showCustomerActivityPlace: boolean;
   onClose: () => void;
   onSuccess?: () => void;
 };
@@ -19,6 +20,7 @@ export const useEditBranchModal = ({
   open,
   branch,
   showPhone,
+  showCustomerActivityPlace,
   onClose,
   onSuccess,
 }: UseEditBranchModalParams) => {
@@ -32,6 +34,7 @@ export const useEditBranchModal = ({
       setFormData({
         name: branch.name || '',
         phone: branch.phone || '',
+        customer_activity_place: branch.customer_activity_place || '',
       });
       setErrors({});
     }
@@ -60,12 +63,22 @@ export const useEditBranchModal = ({
 
     try {
       setLoading(true);
-      const updateData: { name?: string; phone?: string } = {};
+      const updateData: {
+        name?: string;
+        phone?: string | null;
+        customer_activity_place?: string | null;
+      } = {};
       if (formData.name.trim() !== branch.name) {
         updateData.name = formData.name.trim();
       }
       if (showPhone && formData.phone.trim() !== (branch.phone || '')) {
-        updateData.phone = formData.phone.trim() || undefined;
+        updateData.phone = formData.phone.trim() || null;
+      }
+      if (
+        showCustomerActivityPlace &&
+        formData.customer_activity_place.trim() !== (branch.customer_activity_place || '')
+      ) {
+        updateData.customer_activity_place = formData.customer_activity_place.trim() || null;
       }
 
       if (Object.keys(updateData).length > 0) {

@@ -7,6 +7,7 @@ import { DeleteWellModeModal } from '@/features/DeleteWellModeModal';
 import { EditBranchModal } from '@/features/EditBranchModal';
 import { EditSamplingLocationModal } from '@/features/EditSamplingLocationModal';
 import { EditWellModeModal } from '@/features/EditWellModeModal';
+import { getSamplingLocationsPageHint } from '@/entities/Role';
 import { Button } from '@/shared/ui/Button';
 import {
   PlusOutlined,
@@ -19,7 +20,9 @@ import {
 import { Layout } from '@/shared/ui/Layout';
 import { LoadingCard } from '@/shared/ui/LoadingCard';
 import { NavigationBar } from '@/shared/ui/NavigationBar';
+import { PageHint } from '@/shared/ui/PageHint';
 import { ThreePanel } from '@/shared/ui/ThreePanel';
+import { Tooltip } from '@/shared/ui/Tooltip';
 import type { SamplingLocationsPanelModalsApi } from '../model/useSamplingLocationsPanelModals';
 import type { Branch } from '@/entities/Branch';
 import type { SamplingLocation } from '@/entities/SamplingLocation';
@@ -38,6 +41,7 @@ interface SamplingLocationsWorkspaceViewProps {
   canUpdate: boolean;
   canDelete: boolean;
   canShowPhone: boolean;
+  canShowCustomerActivityPlace: boolean;
   selectedBranch: Branch | null;
   onSelectBranch: (branch: Branch) => void;
   branches: Branch[];
@@ -61,6 +65,7 @@ const SamplingLocationsWorkspaceView = ({
   canUpdate,
   canDelete,
   canShowPhone,
+  canShowCustomerActivityPlace,
   selectedBranch,
   onSelectBranch,
   branches,
@@ -75,6 +80,9 @@ const SamplingLocationsWorkspaceView = ({
   return (
     <Layout title={title}>
       <NavigationBar breadcrumbs={breadcrumbs} onBack={onBack} showBack={true} />
+      <div className="sampling-locations-workspace-top">
+        <PageHint>{getSamplingLocationsPageHint(terminologyLabel)}</PageHint>
+      </div>
 
       <ThreePanel
         leftPanel={
@@ -122,7 +130,14 @@ const SamplingLocationsWorkspaceView = ({
                             <BankOutlined />
                           </div>
                           <div>
-                            <span className="sampling-locations-branch-name">{branch.name}</span>
+                            <span className="sampling-locations-branch-name-row">
+                              <span className="sampling-locations-branch-name">{branch.name}</span>
+                              {canShowCustomerActivityPlace && branch.customer_activity_place ? (
+                                <Tooltip title={branch.customer_activity_place} placement="top">
+                                  <EnvironmentOutlined className="sampling-locations-branch-place-icon" />
+                                </Tooltip>
+                              ) : null}
+                            </span>
                             {canShowPhone && branch.phone ? (
                               <span className="sampling-locations-branch-phone">
                                 {branch.phone}
@@ -175,7 +190,16 @@ const SamplingLocationsWorkspaceView = ({
               <div className="sampling-locations-list-wrapper">
                 <div className="sampling-locations-list-header">
                   <div>
-                    <h3 className="sampling-locations-list-title">{selectedBranch.name}</h3>
+                    <h3 className="sampling-locations-list-title">
+                      <span className="sampling-locations-list-title-row">
+                        {selectedBranch.name}
+                        {canShowCustomerActivityPlace && selectedBranch.customer_activity_place ? (
+                          <Tooltip title={selectedBranch.customer_activity_place} placement="top">
+                            <EnvironmentOutlined className="sampling-locations-branch-place-icon" />
+                          </Tooltip>
+                        ) : null}
+                      </span>
+                    </h3>
                     {canShowPhone && selectedBranch.phone ? (
                       <p className="sampling-locations-list-subtitle">
                         Телефон: {selectedBranch.phone}
@@ -336,6 +360,7 @@ const SamplingLocationsWorkspaceView = ({
         laboratoryId={labId}
         departmentId={deptId}
         showPhone={canShowPhone}
+        showCustomerActivityPlace={canShowCustomerActivityPlace}
         onClose={modals.closeCreateBranchModal}
         onSuccess={modals.handleCreateBranchSuccess}
       />
@@ -344,6 +369,7 @@ const SamplingLocationsWorkspaceView = ({
         open={modals.isEditBranchModalOpen}
         branch={modals.branchForModal}
         showPhone={canShowPhone}
+        showCustomerActivityPlace={canShowCustomerActivityPlace}
         onClose={modals.closeEditBranchModal}
         onSuccess={modals.handleEditBranchSuccess}
       />

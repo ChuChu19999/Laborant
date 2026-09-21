@@ -214,6 +214,20 @@
   white-space: nowrap;
 }
 
+.admin-page-load-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex-shrink: 0;
+  cursor: help;
+}
+
+.admin-page-load-hint-icon {
+  display: block;
+  color: rgba(0, 0, 0, 0.45);
+}
+
 .admin-page-select {
   margin-bottom: 12px;
 }

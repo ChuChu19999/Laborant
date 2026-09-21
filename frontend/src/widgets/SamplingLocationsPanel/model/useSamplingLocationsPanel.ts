@@ -36,6 +36,9 @@ export const useSamplingLocationsPanel = (
     : SAMPLING_TERMINOLOGY_LABELS[scopedPermissions.sampling_terminology || 'well_mode'];
   const canShowPhone =
     isFullAccess || scopedPermissions.sampling_locations.visible_fields.includes('phone');
+  const canShowCustomerActivityPlace =
+    isFullAccess ||
+    scopedPermissions.sampling_locations.visible_fields.includes('customer_activity_place');
 
   // selectedBranch живет здесь, чтобы queries могли зависеть от id до фильтрации списка
   const [selectedBranch, setSelectedBranch] = useState<Branch | null>(null);
@@ -117,6 +120,7 @@ export const useSamplingLocationsPanel = (
     canUpdate,
     canDelete,
     canShowPhone,
+    canShowCustomerActivityPlace,
     canAccessFeature,
     terminologyLabel,
     selectedBranch,

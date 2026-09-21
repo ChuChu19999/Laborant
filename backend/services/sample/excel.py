@@ -142,7 +142,7 @@ def _build_sample_row(
         added_by_name,
         _format_selection_conditions(sample.selection_conditions),
         format_sample_calculations_column(calculations),
-        sample.indicators_count,
+        sample.indicators_count or 0,
     ]
 
 

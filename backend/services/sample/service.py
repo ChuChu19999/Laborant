@@ -178,7 +178,6 @@ async def create_sample(db: AsyncSession, sample_data: SampleCreate) -> Sample:
         mode=sample_data.mode,
         indicators_count=sample_data.indicators_count,
         phone=sample_data.phone,
-        customer_activity_place=sample_data.customer_activity_place,
         test_object_nd=sample_data.test_object_nd,
         test_purpose=sample_data.test_purpose,
         selection_conditions=sample_data.selection_conditions,

@@ -34,7 +34,6 @@ const EMPTY_FORM: SampleFormValues = {
   well: '',
   mode: undefined,
   indicators_count: undefined,
-  customer_activity_place: '',
   test_object_nd: '',
   test_purpose: undefined,
 };
@@ -190,7 +189,10 @@ export const useCreateSampleModal = ({
     if (!formData.test_object) {
       newErrors.test_object = true;
     }
-    if (formData.indicators_count === undefined || formData.indicators_count === null) {
+    if (
+      canShow('indicators_count') &&
+      (formData.indicators_count === undefined || formData.indicators_count === null)
+    ) {
       newErrors.indicators_count = true;
     }
     if (!addedBy) {
@@ -213,8 +215,7 @@ export const useCreateSampleModal = ({
     }
 
     const testObject = formData.test_object;
-    const indicatorsCount = formData.indicators_count;
-    if (testObject == null || indicatorsCount == null || laboratoryId == null) {
+    if (testObject == null || laboratoryId == null) {
       return;
     }
 
@@ -241,8 +242,9 @@ export const useCreateSampleModal = ({
       sampling_location_id: formData.sampling_location_id || undefined,
       well: formData.well || undefined,
       mode: formData.mode || undefined,
-      indicators_count: indicatorsCount,
-      customer_activity_place: optionalText(formData.customer_activity_place),
+      indicators_count: canShow('indicators_count')
+        ? (formData.indicators_count ?? null)
+        : undefined,
       test_object_nd: optionalText(formData.test_object_nd),
       selection_conditions:
         Object.keys(processedSelectionConditions).length > 0

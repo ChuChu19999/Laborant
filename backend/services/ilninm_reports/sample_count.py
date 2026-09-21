@@ -90,7 +90,7 @@ def sample_report_date_sort_key(s: Sample) -> pendulum.Date:
 
 def _sample_indicators_count(s: Sample) -> int:
     """Вернуть количество показателей из поля пробы."""
-    return s.indicators_count
+    return s.indicators_count or 0
 
 
 async def _get_samples_in_range(

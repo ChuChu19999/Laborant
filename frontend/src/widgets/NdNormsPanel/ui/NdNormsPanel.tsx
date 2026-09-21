@@ -5,11 +5,13 @@ import { EditNdNormModal } from '@/features/EditNdNormModal';
 import { DepartmentCard } from '@/entities/Department';
 import { LaboratoryCard } from '@/entities/Laboratory';
 import { NdNormsTable } from '@/entities/NdNorm';
+import { DICTIONARY_PAGE_HINTS } from '@/entities/Role';
 import { Button } from '@/shared/ui/Button';
 import { PlusOutlined } from '@/shared/ui/icons';
 import { Layout } from '@/shared/ui/Layout';
 import { LoadingCard } from '@/shared/ui/LoadingCard';
 import { NavigationBar } from '@/shared/ui/NavigationBar';
+import { PageHint } from '@/shared/ui/PageHint';
 import { ResetFiltersButton } from '@/shared/ui/ResetFiltersButton';
 import { useNdNormsPanel } from '../model/useNdNormsPanel';
 import './NdNormsPanel.css';
@@ -88,6 +90,7 @@ const NdNormsPanel = () => {
       <NavigationBar breadcrumbs={table.breadcrumbs} onBack={table.handleBack} showBack={true} />
       <LoadingCard loading={ndNorms.isLoading} />
       <div className="nd-norms-page-container">
+        <PageHint>{DICTIONARY_PAGE_HINTS.nd_norms}</PageHint>
         <div className="nd-norms-page-header">
           <div className="nd-norms-page-header-left">
             {canCreateNdNorm && (

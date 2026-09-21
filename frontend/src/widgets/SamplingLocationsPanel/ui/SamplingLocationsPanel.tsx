@@ -74,6 +74,7 @@ const SamplingLocationsPanel = () => {
       canUpdate={panel.canUpdate}
       canDelete={panel.canDelete}
       canShowPhone={panel.canShowPhone}
+      canShowCustomerActivityPlace={panel.canShowCustomerActivityPlace}
       selectedBranch={panel.selectedBranch}
       onSelectBranch={panel.setSelectedBranch}
       branches={panel.branchesList}

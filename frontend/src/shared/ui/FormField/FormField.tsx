@@ -1,4 +1,8 @@
 import { useId, type ReactNode } from 'react';
+import { BiInfoCircle } from 'react-icons/bi';
+import { Popover } from '../Popover';
+import { Tooltip } from '../Tooltip';
+import './FormField.css';
 
 type FormFieldLabelMode = 'control' | 'group';
 
@@ -10,7 +14,17 @@ interface FormFieldProps {
   fieldId?: string;
   /** control — htmlFor на focusable control; group — aria-labelledby для составного блока (upload и т.п.). */
   labelMode?: FormFieldLabelMode;
+  /** Подсказка у label (иконка); ReactNode со ссылкой — через Popover по документации Ant Design. */
+  tooltip?: ReactNode;
   children: (fieldId: string, labelId: string) => ReactNode;
+}
+
+function FieldHintTrigger() {
+  return (
+    <span className="form-field-tooltip-trigger" aria-label="Подсказка" tabIndex={0}>
+      <BiInfoCircle size={16} className="form-field-tooltip-icon" aria-hidden />
+    </span>
+  );
 }
 
 /** Поле формы с связанным label (htmlFor или aria-labelledby). */
@@ -21,11 +35,26 @@ export function FormField({
   error,
   fieldId: fieldIdProp,
   labelMode = 'control',
+  tooltip,
   children,
 }: FormFieldProps) {
   const generatedId = useId();
   const fieldId = fieldIdProp ?? generatedId;
   const labelId = `${fieldId}-label`;
+
+  let hint: ReactNode = null;
+  if (tooltip) {
+    hint =
+      typeof tooltip === 'string' ? (
+        <Tooltip title={tooltip}>
+          <FieldHintTrigger />
+        </Tooltip>
+      ) : (
+        <Popover content={tooltip}>
+          <FieldHintTrigger />
+        </Popover>
+      );
+  }
 
   return (
     <div className={itemClassName}>
@@ -34,7 +63,10 @@ export function FormField({
         className={labelClassName}
         htmlFor={labelMode === 'control' ? fieldId : undefined}
       >
-        {label}
+        <span className="form-field-label-inner">
+          {label}
+          {hint}
+        </span>
       </label>
       {children(fieldId, labelId)}
       {error}
