@@ -81,6 +81,7 @@ async def list_test_objects_for_select(
         db,
         laboratory_id=filters.laboratory_id,
         department_id=filters.department_id,
+        branch_id=filters.branch_id,
     )
 
 
@@ -105,6 +106,7 @@ async def list_test_object_names(
         db,
         laboratory_id=filters.laboratory_id,
         department_id=filters.department_id,
+        branch_id=filters.branch_id,
     )
 
 

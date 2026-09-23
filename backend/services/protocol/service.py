@@ -109,7 +109,7 @@ async def create_protocol(db: AsyncSession, protocol_data: ProtocolCreate) -> Pr
         test_objects = {sample.test_object for sample in samples_list if sample.test_object}
         if len(test_objects) > 1:
             raise DomainValidationError(
-                f"Все пробы в протоколе должны иметь одинаковый объект исследования. "
+                f"Все пробы в протоколе должны иметь одинаковый объект испытания. "
                 f"Найдены разные объекты: {', '.join(sorted(test_objects))}"
             )
 
@@ -162,7 +162,7 @@ async def update_protocol(db: AsyncSession, protocol: Protocol, protocol_data: P
         test_objects = {sample.test_object for sample in samples_list if sample.test_object}
         if len(test_objects) > 1:
             raise DomainValidationError(
-                f"Все пробы в протоколе должны иметь одинаковый объект исследования. "
+                f"Все пробы в протоколе должны иметь одинаковый объект испытания. "
                 f"Найдены разные объекты: {', '.join(sorted(test_objects))}"
             )
 

@@ -12,6 +12,7 @@
   justify-content: center;
   line-height: 0;
   flex-shrink: 0;
+  cursor: help;
 }
 
 .form-field-tooltip-icon {

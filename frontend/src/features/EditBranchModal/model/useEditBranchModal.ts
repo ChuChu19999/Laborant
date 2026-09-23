@@ -3,13 +3,20 @@ import { useUpdateBranch, type Branch, type BranchFormValues } from '@/entities/
 import { extractAxiosFieldError, extractErrorMessage } from '@/shared/lib/errors';
 import { notify } from '@/shared/lib/notify';
 
-const EMPTY_FORM: BranchFormValues = { name: '', phone: '', customer_activity_place: '' };
+const EMPTY_FORM: BranchFormValues = {
+  name: '',
+  phone: '',
+  note: '',
+  customer_activity_place: '',
+  test_object_ids: [],
+};
 const NAME_REQUIRED = 'Название филиала обязательно';
 
 export type UseEditBranchModalParams = {
   open: boolean;
   branch: Branch | null;
   showPhone: boolean;
+  showNote: boolean;
   showCustomerActivityPlace: boolean;
   onClose: () => void;
   onSuccess?: () => void;
@@ -20,6 +27,7 @@ export const useEditBranchModal = ({
   open,
   branch,
   showPhone,
+  showNote,
   showCustomerActivityPlace,
   onClose,
   onSuccess,
@@ -34,15 +42,17 @@ export const useEditBranchModal = ({
       setFormData({
         name: branch.name || '',
         phone: branch.phone || '',
+        note: branch.note || '',
         customer_activity_place: branch.customer_activity_place || '',
+        test_object_ids: [],
       });
       setErrors({});
     }
   }, [branch, open]);
 
-  const handleFieldChange = (field: keyof BranchFormValues, value: string) => {
+  const handleFieldChange = (field: keyof BranchFormValues, value: string | number[]) => {
     setFormData(prev => ({ ...prev, [field]: value }));
-    if (errors[field]) {
+    if (typeof value === 'string' && errors[field]) {
       setErrors(prev => ({ ...prev, [field]: '' }));
     }
   };
@@ -66,6 +76,7 @@ export const useEditBranchModal = ({
       const updateData: {
         name?: string;
         phone?: string | null;
+        note?: string | null;
         customer_activity_place?: string | null;
       } = {};
       if (formData.name.trim() !== branch.name) {
@@ -73,6 +84,9 @@ export const useEditBranchModal = ({
       }
       if (showPhone && formData.phone.trim() !== (branch.phone || '')) {
         updateData.phone = formData.phone.trim() || null;
+      }
+      if (showNote && formData.note.trim() !== (branch.note || '')) {
+        updateData.note = formData.note.trim() || null;
       }
       if (
         showCustomerActivityPlace &&

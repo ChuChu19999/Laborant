@@ -53,6 +53,7 @@ const EditSampleModal = ({
         sampleTypeOptions={modal.sampleTypeOptions}
         testPurposeOptions={modal.testPurposeOptions}
         testObjectOptions={modal.testObjectSelectOptions}
+        testObjectDisabled={modal.testObjectDisabled}
         branchOptions={modal.branchOptions}
         branchesLoading={modal.branchesLoading}
         samplingLocationOptions={modal.samplingLocationOptions}

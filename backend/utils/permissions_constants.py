@@ -25,7 +25,7 @@ PROTOCOL_OPTIONAL_FIELDS = (
     "sampling_act_date",
 )
 
-SAMPLING_LOCATION_OPTIONAL_FIELDS = ("phone", "customer_activity_place")
+SAMPLING_LOCATION_OPTIONAL_FIELDS = ("phone", "note", "customer_activity_place")
 
 NAVIGATION_KEYS = (
     "home",

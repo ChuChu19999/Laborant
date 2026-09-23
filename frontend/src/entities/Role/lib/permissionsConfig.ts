@@ -48,7 +48,11 @@ export const PROTOCOL_OPTIONAL_FIELD_LABELS: Record<ProtocolOptionalField, strin
 
 export const SAMPLE_REQUIRED_FIELDS = ['registration_number', 'test_object', 'added_by'] as const;
 
-export const SAMPLING_LOCATION_OPTIONAL_FIELDS = ['phone', 'customer_activity_place'] as const;
+export const SAMPLING_LOCATION_OPTIONAL_FIELDS = [
+  'phone',
+  'note',
+  'customer_activity_place',
+] as const;
 
 export type SamplingLocationOptionalField = (typeof SAMPLING_LOCATION_OPTIONAL_FIELDS)[number];
 
@@ -57,6 +61,7 @@ export const SAMPLING_LOCATION_OPTIONAL_FIELD_LABELS: Record<
   string
 > = {
   phone: 'Номер телефона филиала',
+  note: 'Примечание',
   customer_activity_place: 'Место осуществления деятельности заказчика',
 };
 

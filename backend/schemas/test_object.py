@@ -48,5 +48,6 @@ class TestObjectResponse(TestObjectBase):
 class TestObjectSelectItem(BaseModel):
     """Краткие данные объекта испытаний для селекта."""
 
+    id: int
     name: str
     tag: str

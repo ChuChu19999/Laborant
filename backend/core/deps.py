@@ -589,14 +589,17 @@ class TestObjectSelectFilters:
 
     laboratory_id: int | None
     department_id: int | None
+    branch_id: int | None
 
     def __init__(
         self,
         laboratory_id: int | None = Query(None),
         department_id: int | None = Query(None),
+        branch_id: int | None = Query(None),
     ):
         self.laboratory_id = laboratory_id
         self.department_id = department_id
+        self.branch_id = branch_id
 
 
 class MonitoringErrorListFilters:

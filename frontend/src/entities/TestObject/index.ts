@@ -13,5 +13,5 @@ export {
   useDeleteTestObject,
 } from './model/useTestObjectsMutations';
 export { useTestObjectSampleTypeOptions } from './model/useTestObjectSampleTypeOptions';
-export { useTestObjectNames } from './model/useTestObjectNames';
+export { useTestObjectNames, useTestObjectsForSelect } from './model/useTestObjectNames';
 export { useTestObjectsQueryStore } from './model/testObjectsQueryStore';

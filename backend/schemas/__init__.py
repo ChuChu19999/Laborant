@@ -1,5 +1,12 @@
 from __future__ import annotations
-from schemas.branch import BranchCreate, BranchResponse, BranchUpdate
+from schemas.branch import (
+    BranchCreate,
+    BranchResponse,
+    BranchTestObjectItem,
+    BranchTestObjectsResponse,
+    BranchTestObjectsUpdate,
+    BranchUpdate,
+)
 from schemas.calculation import (
     CalculateRequest,
     CalculateResponse,
@@ -140,6 +147,9 @@ __all__ = [
     "AvailableResearchMethodsResponse",
     "BranchCreate",
     "BranchResponse",
+    "BranchTestObjectItem",
+    "BranchTestObjectsResponse",
+    "BranchTestObjectsUpdate",
     "BranchUpdate",
     "CalculateRequest",
     "CalculateResponse",

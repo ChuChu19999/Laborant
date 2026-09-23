@@ -4,7 +4,7 @@
   justify-content: center;
   line-height: 0;
   flex-shrink: 0;
-  cursor: pointer;
+  cursor: help;
   color: rgba(0, 0, 0, 0.54);
   transition: color 0.2s ease;
   vertical-align: middle;

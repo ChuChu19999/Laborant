@@ -41,6 +41,7 @@ interface SampleFormFieldsProps {
   sampleTypeOptions: SampleFormSelectOption[];
   testPurposeOptions: SampleFormSelectOption[];
   testObjectOptions: string[];
+  testObjectDisabled?: boolean;
   branchOptions: SampleFormSelectOption[];
   branchesLoading?: boolean;
   samplingLocationOptions: SampleFormSelectOption[];
@@ -67,6 +68,7 @@ const SampleFormFields = ({
   sampleTypeOptions,
   testPurposeOptions,
   testObjectOptions,
+  testObjectDisabled = false,
   branchOptions,
   branchesLoading = false,
   samplingLocationOptions,
@@ -117,6 +119,7 @@ const SampleFormFields = ({
           branch_id: (next as number | undefined) || undefined,
           sampling_location_id: undefined,
           mode: undefined,
+          test_object: undefined,
         });
         return;
       }
@@ -176,6 +179,39 @@ const SampleFormFields = ({
         </FormField>
       ) : null}
 
+      {canShow('branch') ? (
+        <FormField
+          label="Филиал"
+          itemClassName="sample-form-group"
+          tooltip={
+            <DictionarySourceHint
+              source="sampling_locations"
+              laboratoryId={laboratoryId}
+              departmentId={departmentId}
+            />
+          }
+        >
+          {fieldId => (
+            <Select
+              id={fieldId}
+              value={value.branch_id}
+              onChange={handleSelectChange('branch_id')}
+              placeholder="Выберите филиал"
+              loading={branchesLoading}
+              allowClear
+              showSearch
+              optionFilterProp="children"
+            >
+              {branchOptions.map(option => (
+                <Option key={option.value} value={option.value}>
+                  {option.label}
+                </Option>
+              ))}
+            </Select>
+          )}
+        </FormField>
+      ) : null}
+
       <FormField
         label={
           <>
@@ -196,10 +232,13 @@ const SampleFormFields = ({
             id={fieldId}
             value={value.test_object}
             onChange={handleSelectChange('test_object')}
-            placeholder="Выберите объект испытаний"
+            placeholder={
+              testObjectDisabled ? 'Сначала выберите филиал' : 'Выберите объект испытаний'
+            }
             status={errors.test_object ? 'error' : ''}
             showSearch
             optionFilterProp="children"
+            disabled={testObjectDisabled}
           >
             {testObjectOptions.map(name => (
               <Option key={name} value={name}>
@@ -275,39 +314,6 @@ const SampleFormFields = ({
               placeholder="Введите количество показателей"
               status={errors.indicators_count ? 'error' : ''}
             />
-          )}
-        </FormField>
-      ) : null}
-
-      {canShow('branch') ? (
-        <FormField
-          label="Филиал"
-          itemClassName="sample-form-group"
-          tooltip={
-            <DictionarySourceHint
-              source="sampling_locations"
-              laboratoryId={laboratoryId}
-              departmentId={departmentId}
-            />
-          }
-        >
-          {fieldId => (
-            <Select
-              id={fieldId}
-              value={value.branch_id}
-              onChange={handleSelectChange('branch_id')}
-              placeholder="Выберите филиал"
-              loading={branchesLoading}
-              allowClear
-              showSearch
-              optionFilterProp="children"
-            >
-              {branchOptions.map(option => (
-                <Option key={option.value} value={option.value}>
-                  {option.label}
-                </Option>
-              ))}
-            </Select>
           )}
         </FormField>
       ) : null}

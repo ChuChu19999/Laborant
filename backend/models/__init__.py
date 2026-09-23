@@ -1,5 +1,5 @@
 from models.base import BaseModel
-from models.branch import Branch
+from models.branch import Branch, branch_test_objects_association
 from models.calculation import Calculation
 from models.department import Department
 from models.equipment import Equipment, EquipmentType
@@ -56,5 +56,6 @@ __all__ = [
     "TestPurpose",
     "UserPresence",
     "WellMode",
+    "branch_test_objects_association",
     "research_method_groups_association",
 ]

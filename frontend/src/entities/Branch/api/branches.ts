@@ -4,6 +4,7 @@ export interface Branch {
   id: number;
   name: string;
   phone?: string;
+  note?: string | null;
   customer_activity_place?: string | null;
   laboratory_id: number;
   department_id?: number;
@@ -16,16 +17,28 @@ export interface Branch {
 export interface BranchCreate {
   name: string;
   phone?: string;
+  note?: string | null;
   customer_activity_place?: string | null;
   laboratory_id: number;
   department_id?: number;
+  test_object_ids?: number[];
 }
 
 /** Данные для обновления филиала. */
 export interface BranchUpdate {
   name?: string;
   phone?: string | null;
+  note?: string | null;
   customer_activity_place?: string | null;
+}
+
+export interface BranchTestObjectItem {
+  id: number;
+  name: string;
+}
+
+export interface BranchTestObjectsResponse {
+  items: BranchTestObjectItem[];
 }
 
 /** API филиалов. */
@@ -74,5 +87,23 @@ export const branchesApi = {
 
   deleteBranch: async (id: number): Promise<void> => {
     await axiosInstance.delete(`/api/branches/${id}/`);
+  },
+
+  getBranchTestObjects: async (branchId: number): Promise<BranchTestObjectsResponse> => {
+    const response = await axiosInstance.get<BranchTestObjectsResponse>(
+      `/api/branches/${branchId}/test-objects/`
+    );
+    return response.data;
+  },
+
+  replaceBranchTestObjects: async (
+    branchId: number,
+    testObjectIds: number[]
+  ): Promise<BranchTestObjectsResponse> => {
+    const response = await axiosInstance.put<BranchTestObjectsResponse>(
+      `/api/branches/${branchId}/test-objects/`,
+      { test_object_ids: testObjectIds }
+    );
+    return response.data;
   },
 };

@@ -36,6 +36,8 @@ export const useSamplingLocationsPanel = (
     : SAMPLING_TERMINOLOGY_LABELS[scopedPermissions.sampling_terminology || 'well_mode'];
   const canShowPhone =
     isFullAccess || scopedPermissions.sampling_locations.visible_fields.includes('phone');
+  const canShowNote =
+    isFullAccess || scopedPermissions.sampling_locations.visible_fields.includes('note');
   const canShowCustomerActivityPlace =
     isFullAccess ||
     scopedPermissions.sampling_locations.visible_fields.includes('customer_activity_place');
@@ -120,6 +122,7 @@ export const useSamplingLocationsPanel = (
     canUpdate,
     canDelete,
     canShowPhone,
+    canShowNote,
     canShowCustomerActivityPlace,
     canAccessFeature,
     terminologyLabel,

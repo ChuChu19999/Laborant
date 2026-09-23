@@ -51,7 +51,7 @@
 .role-permissions-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
+  gap: 8px 20px;
   align-items: flex-start;
 }
 

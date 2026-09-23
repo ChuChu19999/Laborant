@@ -72,6 +72,19 @@ async def get_branches(
     return branches
 
 
+async def get_branches_by_ids(
+    db: AsyncSession,
+    branch_ids: list[int],
+    include_deleted: bool = False,
+) -> list[Branch]:
+    """Вернуть филиалы по списку id."""
+    if not branch_ids:
+        return []
+    query = select(Branch).where(Branch.id.in_(branch_ids))
+    query = filter_not_deleted_unless(query, Branch.deleted_at, include_deleted)
+    return list(await execute_scalars_all(db, query))
+
+
 async def add_branch(db: AsyncSession, branch: Branch) -> Branch:
     """Добавить филиал."""
     await add_and_flush(db, branch)

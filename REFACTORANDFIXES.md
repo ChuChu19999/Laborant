@@ -1329,3 +1329,44 @@ Verify: `npm run lint` OK.
 - `@IsAuthenticated` в self_check fail — не включать, пока декораторы закомментированы (intentional_do_not_touch); включать только после решения раскомментировать auth на api.
 - `utils` → `core.logger` — исключение self_check / факт кода; полный отрыв utils от core — отдельное решение.
 - Single-select фильтры таблиц (например `is_accredited` в Protocols) — без **Ок**/**Отмена**; паттерн §85 только для `mode="multiple"` (как SmartCard).
+
+---
+
+## 22.09.2026
+
+### Backend / Frontend
+
+#### §138. Примечание филиала; порядок полей в форме пробы (22.09.2026)
+
+**Сделано:**
+
+- `branches.note` (nullable String 255) + схемы/service; миграция `a8b9c0d1e2f3` (колонка; у всех ролей `note` нет в `sampling_locations.visible_fields`).
+- Право заполнения/показа — `sampling_locations.visible_fields` ключ `note` («Примечание» в правах роли); admin — через `full_admin_permissions`.
+- Форма филиала: поле примечание по праву; в селекте пробы `formatBranchDisplay`: при доступе и непустом note — в скобках note, иначе телефон.
+- `SampleFormFields`: филиал перед объектом испытаний.
+#### §139. Привязка объектов испытаний к филиалам (22.09.2026)
+
+**Сделано:**
+
+- M:N `branch_test_objects`; миграция `b9c0d1e2f3a4` (сидинг: все видимые в scope объекты к существующим филиалам).
+- Whitelist: пустые привязки → в пробе по филиалу объектов нет.
+- Создание филиала: мультиселект объектов; edit филиала без объектов; отдельная кнопка/модалка «Объекты испытаний» на местах отбора.
+- Новый/расширенный по visibility объект — без автопривязки; info-тост с напоминанием.
+- Сужение visibility / soft-delete объекта или филиала — чистка связей.
+- Форма пробы: при праве на филиал — сначала филиал, затем объекты по привязке; без права на филиал — все по visibility; смена филиала сбрасывает объект.
+
+#### §140. Раскладка мест отбора: филиал → два равноправных списка (22.09.2026)
+
+**Сделано:**
+
+- Вместо `ThreePanel` (ложная вложенность «место → режим»): слева филиалы, справа общая шапка филиала и две симметричные колонки — места отбора и режимы/точки. `ThreePanel` удалён (больше не использовался).
+
+#### §141. Аудит §138–140: B1–B3 (22.09.2026)
+
+**Причина:** чистка связей при сужении visibility жила в association-repo с бизнес-правилом и `select(Branch)`; GET/PUT test-objects повторно вызывали `require_branch_by_id` после ACL в api.
+
+**Исправление (VERIFIED `backend/check.py`):**
+
+- `services/test_object._drop_branch_links_outside_visibility` — решение по `is_visible_in_scope`; `branch_repo.get_branches_by_ids`; association-repo только `get_branch_ids_linked_to_test_object` / `delete_test_object_branch_links_for_branches`.
+- GET/PUT `/branches/{id}/test-objects/`: service принимает уже загруженный `branch` (как delete).
+

@@ -21,6 +21,7 @@ export const useSamplingLocationsPanelModals = ({
   const [isCreateBranchModalOpen, setIsCreateBranchModalOpen] = useState(false);
   const [isEditBranchModalOpen, setIsEditBranchModalOpen] = useState(false);
   const [isDeleteBranchModalOpen, setIsDeleteBranchModalOpen] = useState(false);
+  const [isBindTestObjectsModalOpen, setIsBindTestObjectsModalOpen] = useState(false);
   const [isCreateLocationModalOpen, setIsCreateLocationModalOpen] = useState(false);
   const [isEditLocationModalOpen, setIsEditLocationModalOpen] = useState(false);
   const [isDeleteLocationModalOpen, setIsDeleteLocationModalOpen] = useState(false);
@@ -72,6 +73,22 @@ export const useSamplingLocationsPanelModals = ({
   const handleDeleteBranch = (branch: Branch) => {
     setBranchForModal(branch);
     setIsDeleteBranchModalOpen(true);
+  };
+
+  const handleBindTestObjects = (branch: Branch) => {
+    setBranchForModal(branch);
+    setIsBindTestObjectsModalOpen(true);
+  };
+
+  const closeBindTestObjectsModal = () => {
+    setIsBindTestObjectsModalOpen(false);
+    setBranchForModal(null);
+  };
+
+  const handleBindTestObjectsSuccess = () => {
+    setIsBindTestObjectsModalOpen(false);
+    setBranchForModal(null);
+    refetchBranches();
   };
 
   const closeDeleteBranchModal = () => {
@@ -187,6 +204,7 @@ export const useSamplingLocationsPanelModals = ({
     isCreateBranchModalOpen,
     isEditBranchModalOpen,
     isDeleteBranchModalOpen,
+    isBindTestObjectsModalOpen,
     isCreateLocationModalOpen,
     isEditLocationModalOpen,
     isDeleteLocationModalOpen,
@@ -202,6 +220,9 @@ export const useSamplingLocationsPanelModals = ({
     handleDeleteBranch,
     closeDeleteBranchModal,
     handleDeleteBranchSuccess,
+    handleBindTestObjects,
+    closeBindTestObjectsModal,
+    handleBindTestObjectsSuccess,
     openCreateLocationModal,
     closeCreateLocationModal,
     handleCreateLocationSuccess,

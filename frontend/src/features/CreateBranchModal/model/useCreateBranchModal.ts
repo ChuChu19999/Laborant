@@ -1,9 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useCreateBranch, type BranchFormValues } from '@/entities/Branch';
+import { useTestObjectsForSelect } from '@/entities/TestObject';
 import { extractAxiosFieldError, extractErrorMessage } from '@/shared/lib/errors';
 import { notify } from '@/shared/lib/notify';
 
-const EMPTY_FORM: BranchFormValues = { name: '', phone: '', customer_activity_place: '' };
+const EMPTY_FORM: BranchFormValues = {
+  name: '',
+  phone: '',
+  note: '',
+  customer_activity_place: '',
+  test_object_ids: [],
+};
 const NAME_REQUIRED = 'Название филиала обязательно';
 
 export type UseCreateBranchModalParams = {
@@ -11,6 +18,7 @@ export type UseCreateBranchModalParams = {
   laboratoryId: number;
   departmentId?: number;
   showPhone: boolean;
+  showNote: boolean;
   showCustomerActivityPlace: boolean;
   onClose: () => void;
   onSuccess?: () => void;
@@ -22,14 +30,25 @@ export const useCreateBranchModal = ({
   laboratoryId,
   departmentId,
   showPhone,
+  showNote,
   showCustomerActivityPlace,
   onClose,
   onSuccess,
 }: UseCreateBranchModalParams) => {
   const createBranchMutation = useCreateBranch();
+  const { data: testObjects = [], isLoading: testObjectsLoading } = useTestObjectsForSelect(
+    laboratoryId,
+    departmentId,
+    open
+  );
   const [formData, setFormData] = useState<BranchFormValues>(EMPTY_FORM);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+
+  const testObjectOptions = useMemo(
+    () => testObjects.map(item => ({ value: item.id, label: item.name })),
+    [testObjects]
+  );
 
   useEffect(() => {
     if (open) {
@@ -38,7 +57,7 @@ export const useCreateBranchModal = ({
     }
   }, [open]);
 
-  const handleFieldChange = (field: keyof BranchFormValues, value: string) => {
+  const handleFieldChange = (field: keyof BranchFormValues, value: string | number[]) => {
     setFormData(prev => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: '' }));
@@ -64,11 +83,13 @@ export const useCreateBranchModal = ({
       await createBranchMutation.mutateAsync({
         name: formData.name.trim(),
         phone: showPhone ? formData.phone.trim() || undefined : undefined,
+        note: showNote ? formData.note.trim() || undefined : undefined,
         customer_activity_place: showCustomerActivityPlace
           ? formData.customer_activity_place.trim() || undefined
           : undefined,
         laboratory_id: laboratoryId,
         department_id: departmentId,
+        test_object_ids: formData.test_object_ids,
       });
       setFormData(EMPTY_FORM);
       setErrors({});
@@ -101,5 +122,7 @@ export const useCreateBranchModal = ({
     handleFieldChange,
     handleSave,
     handleClose,
+    testObjectOptions,
+    testObjectsLoading,
   };
 };

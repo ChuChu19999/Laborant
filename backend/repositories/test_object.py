@@ -1,7 +1,7 @@
 from __future__ import annotations
-from sqlalchemy import ColumnElement, and_, cast, func, or_, select
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from models.branch import branch_test_objects_association
 from models.test_object import TestObject
 from repositories.base import (
     add_and_flush,
@@ -14,32 +14,7 @@ from repositories.base import (
 )
 from utils.pagination import apply_pagination, get_total_count
 from utils.sorting import build_order_by
-
-
-def _build_visibility_scope_sql_predicate(
-    laboratory_id: int | None,
-    department_id: int | None,
-) -> ColumnElement[bool]:
-    """SQL-предикат видимости объекта по лаборатории/подразделению.
-
-    Этот хелпер переводит параметры видимости (из service) в SQL-условие для JSONB-поля
-    `visibility_scope`. Решение о том, учитывать видимость или нет, остаётся в service.
-    """
-    scope = cast(TestObject.visibility_scope, JSONB)
-    lab_ids = cast(scope["laboratory_ids"], JSONB)
-    dept_ids = cast(scope["department_ids"], JSONB)
-
-    empty_scope = and_(
-        func.coalesce(func.jsonb_array_length(lab_ids), 0) == 0,
-        func.coalesce(func.jsonb_array_length(dept_ids), 0) == 0,
-    )
-
-    parts: list[ColumnElement[bool]] = [empty_scope]
-    if department_id is not None:
-        parts.append(scope.contains({"department_ids": [department_id]}))
-    if laboratory_id is not None:
-        parts.append(scope.contains({"laboratory_ids": [laboratory_id]}))
-    return or_(*parts)
+from utils.test_object_visibility_sql import build_test_object_visibility_sql_predicate
 
 
 async def get_test_object_tags(db: AsyncSession) -> set[str]:
@@ -73,6 +48,7 @@ async def get_test_objects(
     department_id: int | None = None,
     *,
     apply_visibility_filter: bool = False,
+    branch_id: int | None = None,
 ) -> tuple[list[TestObject], int]:
     """Получить список объектов испытаний из справочника."""
     query = filter_not_deleted(select(TestObject), TestObject.deleted_at)
@@ -87,7 +63,13 @@ async def get_test_objects(
         )
 
     if apply_visibility_filter:
-        conditions.append(_build_visibility_scope_sql_predicate(laboratory_id, department_id))
+        conditions.append(build_test_object_visibility_sql_predicate(laboratory_id, department_id))
+
+    if branch_id is not None:
+        query = query.join(
+            branch_test_objects_association,
+            branch_test_objects_association.c.test_object_id == TestObject.id,
+        ).where(branch_test_objects_association.c.branch_id == branch_id)
 
     if conditions:
         query = query.where(*conditions)
@@ -111,6 +93,11 @@ async def get_test_objects(
         select(func.count()).select_from(TestObject),
         TestObject.deleted_at,
     )
+    if branch_id is not None:
+        count_query = count_query.join(
+            branch_test_objects_association,
+            branch_test_objects_association.c.test_object_id == TestObject.id,
+        ).where(branch_test_objects_association.c.branch_id == branch_id)
     if conditions:
         count_query = count_query.where(*conditions)
     total = await get_total_count(db, count_query)
@@ -171,6 +158,17 @@ async def exists_test_object_by_name(
     if exclude_id is not None:
         query = query.where(TestObject.id != exclude_id)
     return await execute_exists(db, query)
+
+
+async def get_test_objects_by_ids(
+    db: AsyncSession,
+    test_object_ids: list[int],
+) -> list[TestObject]:
+    """Вернуть активные объекты испытаний по списку id."""
+    if not test_object_ids:
+        return []
+    query = filter_not_deleted(select(TestObject), TestObject.deleted_at).where(TestObject.id.in_(test_object_ids))
+    return list(await execute_scalars_all(db, query))
 
 
 async def add_test_object(db: AsyncSession, item: TestObject) -> TestObject:

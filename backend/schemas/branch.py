@@ -12,6 +12,7 @@ class BranchBase(BaseModel):
 
     name: BranchName = Field(..., description="Название филиала")
     phone: OptionalNonEmptyStr = Field(None, max_length=20, description="Номер телефона филиала")
+    note: OptionalNonEmptyStr = Field(None, max_length=255, description="Примечание")
     customer_activity_place: OptionalNonEmptyStr = Field(
         None, max_length=255, description="Место осуществления деятельности заказчика"
     )
@@ -22,6 +23,10 @@ class BranchCreate(BranchBase):
 
     laboratory_id: int = Field(..., description="ID лаборатории")
     department_id: int | None = Field(None, description="ID подразделения")
+    test_object_ids: list[int] = Field(
+        default_factory=list,
+        description="ID объектов испытаний для привязки к филиалу",
+    )
 
 
 class BranchUpdate(BaseModel):
@@ -29,7 +34,30 @@ class BranchUpdate(BaseModel):
 
     name: OptionalNonEmptyStr = Field(None, max_length=255)
     phone: OptionalNonEmptyStr = Field(None, max_length=20)
+    note: OptionalNonEmptyStr = Field(None, max_length=255)
     customer_activity_place: OptionalNonEmptyStr = Field(None, max_length=255)
+
+
+class BranchTestObjectsUpdate(BaseModel):
+    """Замена набора объектов испытаний у филиала."""
+
+    test_object_ids: list[int] = Field(
+        default_factory=list,
+        description="Полный список ID объектов испытаний, привязанных к филиалу",
+    )
+
+
+class BranchTestObjectItem(BaseModel):
+    """Объект испытаний в привязке к филиалу."""
+
+    id: int
+    name: str
+
+
+class BranchTestObjectsResponse(BaseModel):
+    """Привязки объектов испытаний к филиалу."""
+
+    items: list[BranchTestObjectItem] = Field(default_factory=list)
 
 
 class BranchResponse(BranchBase):

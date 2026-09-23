@@ -46,6 +46,7 @@ const CreateSampleModal = ({
         sampleTypeOptions={modal.sampleTypeOptions}
         testPurposeOptions={modal.testPurposeOptions}
         testObjectOptions={modal.testObjectOptions}
+        testObjectDisabled={modal.testObjectDisabled}
         branchOptions={modal.branchOptions}
         branchesLoading={modal.branchesLoading}
         samplingLocationOptions={modal.samplingLocationOptions}

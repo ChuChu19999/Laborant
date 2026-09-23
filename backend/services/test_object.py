@@ -3,7 +3,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 from core.exceptions import ConflictError, DomainValidationError, NotFoundError
 from models.test_object import TestObject
-from repositories import test_object as test_object_repo
+from repositories import (
+    branch as branch_repo,
+    branch_test_object as branch_test_object_repo,
+    test_object as test_object_repo,
+)
 from repositories.base import flush_entity, refresh_entity
 from schemas.test_object import (
     TestObjectCreate,
@@ -18,7 +22,7 @@ from services.visibility import (
     validate_visibility_scope_ids,
     visibility_scope_to_dict,
 )
-from utils.visibility_scope import normalize_visibility_scope
+from utils.visibility_scope import is_visible_in_scope, normalize_visibility_scope
 
 
 async def _attach_visibility_scope_labels(db: AsyncSession, item: TestObject) -> TestObject:
@@ -27,6 +31,32 @@ async def _attach_visibility_scope_labels(db: AsyncSession, item: TestObject) ->
     labels = await enrich_visibility_scope_labels(db, scope)
     set_committed_value(item, "visibility_scope", labels)
     return item
+
+
+async def _drop_branch_links_outside_visibility(
+    db: AsyncSession,
+    test_object_id: int,
+    visibility_scope: dict,
+) -> None:
+    """Удалить привязки объекта к филиалам вне новой области видимости.
+
+    Пустой scope означает видимость везде — связи не трогаем.
+    """
+    normalized = normalize_visibility_scope(visibility_scope)
+    if not normalized["laboratory_ids"] and not normalized["department_ids"]:
+        return
+
+    linked_branch_ids = await branch_test_object_repo.get_branch_ids_linked_to_test_object(db, test_object_id)
+    if not linked_branch_ids:
+        return
+
+    branches = await branch_repo.get_branches_by_ids(db, linked_branch_ids, include_deleted=True)
+    to_remove = [
+        branch.id
+        for branch in branches
+        if not is_visible_in_scope(normalized, branch.laboratory_id, branch.department_id)
+    ]
+    await branch_test_object_repo.delete_test_object_branch_links_for_branches(db, test_object_id, to_remove)
 
 
 async def attach_visibility_scope_labels_batch(db: AsyncSession, items: list[TestObject]) -> list[TestObject]:
@@ -102,6 +132,7 @@ async def get_test_objects_list(
     laboratory_id: int | None = None,
     department_id: int | None = None,
     for_select: bool = False,
+    branch_id: int | None = None,
 ) -> tuple[list[TestObject], int]:
     """Получить список объектов испытаний из справочника."""
     return await test_object_repo.get_test_objects(
@@ -114,6 +145,7 @@ async def get_test_objects_list(
         laboratory_id=laboratory_id,
         department_id=department_id,
         apply_visibility_filter=for_select or laboratory_id is not None or department_id is not None,
+        branch_id=branch_id,
     )
 
 
@@ -121,6 +153,7 @@ async def get_test_object_names(
     db: AsyncSession,
     laboratory_id: int | None = None,
     department_id: int | None = None,
+    branch_id: int | None = None,
 ) -> list[str]:
     """Получить наименования объектов испытаний для селектов."""
     items, _ = await get_test_objects_list(
@@ -128,6 +161,7 @@ async def get_test_object_names(
         laboratory_id=laboratory_id,
         department_id=department_id,
         for_select=True,
+        branch_id=branch_id,
     )
     return [item.name for item in items]
 
@@ -136,6 +170,7 @@ async def get_test_objects_for_select(
     db: AsyncSession,
     laboratory_id: int | None = None,
     department_id: int | None = None,
+    branch_id: int | None = None,
 ) -> list[TestObjectSelectItem]:
     """Вернуть объекты испытаний для селектов форм."""
     items, _ = await get_test_objects_list(
@@ -143,8 +178,9 @@ async def get_test_objects_for_select(
         laboratory_id=laboratory_id,
         department_id=department_id,
         for_select=True,
+        branch_id=branch_id,
     )
-    return [TestObjectSelectItem(name=item.name, tag=item.tag) for item in items]
+    return [TestObjectSelectItem(id=item.id, name=item.name, tag=item.tag) for item in items]
 
 
 async def resolve_tag_by_name(
@@ -290,6 +326,7 @@ async def update_test_object(
         scope = visibility_scope_to_dict(data.visibility_scope)
         await validate_visibility_scope_ids(db, scope)
         item.visibility_scope = scope
+        await _drop_branch_links_outside_visibility(db, item.id, scope)
 
     await flush_entity(db)
     await refresh_entity(db, item)
@@ -299,5 +336,6 @@ async def update_test_object(
 async def delete_test_object(db: AsyncSession, test_object_id: int) -> None:
     """Мягко удалить объект испытаний из справочника."""
     item = await require_test_object_by_id(db, test_object_id)
+    await branch_test_object_repo.delete_test_object_branch_links(db, item.id)
     item.soft_delete()
     await flush_entity(db)

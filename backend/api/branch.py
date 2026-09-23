@@ -1,12 +1,20 @@
 from __future__ import annotations
 from fastapi import APIRouter
 from core.deps import BranchListFiltersDep, DbSession, UserPermissions
-from schemas.branch import BranchCreate, BranchResponse, BranchUpdate
+from schemas.branch import (
+    BranchCreate,
+    BranchResponse,
+    BranchTestObjectsResponse,
+    BranchTestObjectsUpdate,
+    BranchUpdate,
+)
 from services.access_control import enforce_crud_access
 from services.branch import (
     create_branch as create_branch_service,
     delete_branch_by_id,
+    get_branch_test_objects,
     get_branches,
+    replace_branch_test_objects,
     require_branch_by_id,
     update_branch as update_branch_service,
 )
@@ -65,6 +73,64 @@ async def create_branch(
         branch_data.department_id,
     )
     return await create_branch_service(db, branch_data)
+
+
+@router.get(
+    "/branches/{branch_id:int}/test-objects/",
+    response_model=BranchTestObjectsResponse,
+    summary="Привязки объектов испытаний к филиалу",
+    description="Возвращает привязанные объекты испытаний филиала.",
+    responses={
+        200: {"description": "Список привязок успешно получен"},
+        403: {"description": "Отказано в доступе"},
+        404: {"description": "Филиал не найден"},
+    },
+)
+# @IsAuthenticated
+async def list_branch_test_objects(
+    branch_id: int,
+    db: DbSession,
+    effective: UserPermissions,
+) -> BranchTestObjectsResponse:
+    branch = await require_branch_by_id(db, branch_id)
+    enforce_crud_access(
+        effective,
+        "sampling_locations",
+        "read",
+        branch.laboratory_id,
+        branch.department_id,
+    )
+    return await get_branch_test_objects(db, branch)
+
+
+@router.put(
+    "/branches/{branch_id:int}/test-objects/",
+    response_model=BranchTestObjectsResponse,
+    summary="Замена привязок объектов испытаний филиала",
+    description="Полностью заменяет набор объектов испытаний, привязанных к филиалу.",
+    responses={
+        200: {"description": "Привязки успешно обновлены"},
+        400: {"description": "Некорректные данные"},
+        403: {"description": "Отказано в доступе"},
+        404: {"description": "Филиал не найден"},
+    },
+)
+# @IsAuthenticated
+async def put_branch_test_objects(
+    branch_id: int,
+    data: BranchTestObjectsUpdate,
+    db: DbSession,
+    effective: UserPermissions,
+) -> BranchTestObjectsResponse:
+    branch = await require_branch_by_id(db, branch_id)
+    enforce_crud_access(
+        effective,
+        "sampling_locations",
+        "update",
+        branch.laboratory_id,
+        branch.department_id,
+    )
+    return await replace_branch_test_objects(db, branch, data)
 
 
 @router.patch(

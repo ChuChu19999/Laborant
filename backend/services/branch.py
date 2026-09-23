@@ -2,11 +2,22 @@ from __future__ import annotations
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.exceptions import DomainValidationError, NotFoundError
 from models.branch import Branch
-from repositories import branch as branch_repo
+from repositories import (
+    branch as branch_repo,
+    branch_test_object as branch_test_object_repo,
+    test_object as test_object_repo,
+)
 from repositories.base import flush_entity
-from schemas.branch import BranchCreate, BranchUpdate
+from schemas.branch import (
+    BranchCreate,
+    BranchTestObjectItem,
+    BranchTestObjectsResponse,
+    BranchTestObjectsUpdate,
+    BranchUpdate,
+)
 from services.department import require_department_by_id
 from services.laboratory import require_laboratory_by_id
+from utils.visibility_scope import is_visible_in_scope
 
 
 async def get_branch_by_id(
@@ -56,8 +67,36 @@ async def get_branches(
     return await branch_repo.get_branches(db, laboratory_id, department_id, search, sort_by, sort_order)
 
 
+async def _validate_and_set_branch_test_objects(
+    db: AsyncSession,
+    branch: Branch,
+    test_object_ids: list[int],
+) -> None:
+    """Проверить видимость объектов в scope филиала и заменить привязки."""
+    unique_ids = sorted(set(test_object_ids))
+    if not unique_ids:
+        await branch_test_object_repo.replace_branch_test_objects(db, branch.id, [])
+        return
+
+    items = await test_object_repo.get_test_objects_by_ids(db, unique_ids)
+    found_ids = {item.id for item in items}
+    missing = [item_id for item_id in unique_ids if item_id not in found_ids]
+    if missing:
+        raise DomainValidationError(f"Объекты испытаний не найдены: {', '.join(map(str, missing))}")
+
+    invalid = [
+        item.name
+        for item in items
+        if not is_visible_in_scope(item.visibility_scope, branch.laboratory_id, branch.department_id)
+    ]
+    if invalid:
+        raise DomainValidationError("Объекты испытаний недоступны в области видимости филиала: " + ", ".join(invalid))
+
+    await branch_test_object_repo.replace_branch_test_objects(db, branch.id, unique_ids)
+
+
 async def create_branch(db: AsyncSession, branch_data: BranchCreate) -> Branch:
-    """Создать филиал после проверки лаборатории и подразделения."""
+    """Создать филиал и привязать выбранные объекты испытаний."""
     await require_laboratory_by_id(db, branch_data.laboratory_id, include_deleted=True)
 
     if branch_data.department_id is not None:
@@ -68,11 +107,14 @@ async def create_branch(db: AsyncSession, branch_data: BranchCreate) -> Branch:
     branch = Branch(
         name=branch_data.name,
         phone=branch_data.phone,
+        note=branch_data.note,
         customer_activity_place=branch_data.customer_activity_place,
         laboratory_id=branch_data.laboratory_id,
         department_id=branch_data.department_id,
     )
     await branch_repo.add_branch(db, branch)
+    await _validate_and_set_branch_test_objects(db, branch, branch_data.test_object_ids)
+    await flush_entity(db)
     return await require_branch_by_id(db, branch.id)
 
 
@@ -86,8 +128,28 @@ async def update_branch(db: AsyncSession, branch: Branch, branch_data: BranchUpd
     return await require_branch_by_id(db, branch.id)
 
 
+async def get_branch_test_objects(db: AsyncSession, branch: Branch) -> BranchTestObjectsResponse:
+    """Вернуть привязки объектов испытаний филиала."""
+    linked_items = await branch_test_object_repo.get_test_objects_linked_to_branch(db, branch.id)
+    return BranchTestObjectsResponse(
+        items=[BranchTestObjectItem(id=item.id, name=item.name) for item in linked_items],
+    )
+
+
+async def replace_branch_test_objects(
+    db: AsyncSession,
+    branch: Branch,
+    data: BranchTestObjectsUpdate,
+) -> BranchTestObjectsResponse:
+    """Заменить привязки объектов испытаний у филиала."""
+    await _validate_and_set_branch_test_objects(db, branch, data.test_object_ids)
+    await flush_entity(db)
+    return await get_branch_test_objects(db, branch)
+
+
 async def delete_branch(db: AsyncSession, branch: Branch) -> None:
     """Мягко удалить филиал вместе с активными местами отбора проб."""
+    await branch_test_object_repo.delete_branch_test_object_links(db, branch.id)
     for sampling_location in branch.sampling_locations:
         if sampling_location.deleted_at is None:
             sampling_location.soft_delete()

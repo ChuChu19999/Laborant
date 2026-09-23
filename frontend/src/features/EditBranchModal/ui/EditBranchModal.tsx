@@ -7,6 +7,7 @@ interface EditBranchModalProps {
   open: boolean;
   branch: Branch | null;
   showPhone: boolean;
+  showNote: boolean;
   showCustomerActivityPlace: boolean;
   onClose: () => void;
   onSuccess?: () => void;
@@ -16,6 +17,7 @@ const EditBranchModal = ({
   open,
   branch,
   showPhone,
+  showNote,
   showCustomerActivityPlace,
   onClose,
   onSuccess,
@@ -24,6 +26,7 @@ const EditBranchModal = ({
     open,
     branch,
     showPhone,
+    showNote,
     showCustomerActivityPlace,
     onClose,
     onSuccess,
@@ -49,6 +52,7 @@ const EditBranchModal = ({
         onChange={modal.handleFieldChange}
         errors={modal.errors}
         showPhone={showPhone}
+        showNote={showNote}
         showCustomerActivityPlace={showCustomerActivityPlace}
       />
     </Modal>

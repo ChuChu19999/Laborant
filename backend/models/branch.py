@@ -1,8 +1,9 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
-from sqlalchemy import ForeignKey, Index, Integer, String
+from sqlalchemy import Column, ForeignKey, Index, Integer, String, Table
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from core.config import get_database_schema
+from core.database import Base
 from models.base import BaseModel
 
 if TYPE_CHECKING:
@@ -13,6 +14,25 @@ if TYPE_CHECKING:
     from models.well_mode import WellMode
 
 
+branch_test_objects_association = Table(
+    "branch_test_objects",
+    Base.metadata,
+    Column(
+        "branch_id",
+        Integer,
+        ForeignKey(f"{get_database_schema()}.branches.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column(
+        "test_object_id",
+        Integer,
+        ForeignKey(f"{get_database_schema()}.test_objects.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    schema=get_database_schema(),
+)
+
+
 class Branch(BaseModel):
     __tablename__ = "branches"
 
@@ -20,6 +40,7 @@ class Branch(BaseModel):
 
     name: Mapped[str] = mapped_column(String(255), nullable=False, comment="Название филиала")
     phone: Mapped[str | None] = mapped_column(String(20), nullable=True, comment="Номер телефона филиала")
+    note: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="Примечание")
     customer_activity_place: Mapped[str | None] = mapped_column(
         String(255),
         nullable=True,

@@ -15,6 +15,7 @@ export interface TestObjectCatalogItem {
 
 /** Объект испытаний для селекта. */
 export interface TestObjectSelectItem {
+  id: number;
   name: string;
   tag: string;
 }
@@ -79,7 +80,8 @@ export const testObjectsApi = {
 
   getTestObjectsForSelect: async (
     laboratoryId?: number,
-    departmentId?: number
+    departmentId?: number,
+    branchId?: number
   ): Promise<TestObjectSelectItem[]> => {
     const params: Record<string, number> = {};
 
@@ -91,13 +93,21 @@ export const testObjectsApi = {
       params.department_id = departmentId;
     }
 
+    if (branchId) {
+      params.branch_id = branchId;
+    }
+
     const response = await axiosInstance.get<TestObjectSelectItem[]>('/api/test-objects/select/', {
       params,
     });
     return response.data;
   },
 
-  getTestObjectNames: async (laboratoryId?: number, departmentId?: number): Promise<string[]> => {
+  getTestObjectNames: async (
+    laboratoryId?: number,
+    departmentId?: number,
+    branchId?: number
+  ): Promise<string[]> => {
     const params: Record<string, number> = {};
 
     if (laboratoryId) {
@@ -106,6 +116,10 @@ export const testObjectsApi = {
 
     if (departmentId) {
       params.department_id = departmentId;
+    }
+
+    if (branchId) {
+      params.branch_id = branchId;
     }
 
     const response = await axiosInstance.get<string[]>('/api/test-objects/names/', {

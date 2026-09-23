@@ -86,6 +86,9 @@ export const useEditSampleModal = ({
     return new Set(scopedPermissions?.samples.visible_fields || []);
   }, [isFullAccess, scopedPermissions]);
 
+  const canShowNote =
+    isFullAccess || Boolean(scopedPermissions?.sampling_locations.visible_fields.includes('note'));
+
   const terminologyLabel = isFullAccess
     ? ADMIN_SAMPLING_TERMINOLOGY_LABEL
     : SAMPLING_TERMINOLOGY_LABELS[
@@ -94,19 +97,24 @@ export const useEditSampleModal = ({
           'well_mode'
       ];
   const canShow = (field: string) => visibleFields.has(field);
+  const canShowBranch = canShow('branch');
 
   const updateSampleMutation = useUpdateSample();
   const [formData, setFormData] = useState<SampleFormValues>(() => toFormValues(sample));
   const [errors, setErrors] = useState<Partial<Record<keyof SampleFormValues, boolean>>>({});
   const [selectionConditions, setSelectionConditions] = useState<Record<string, string>>({});
 
+  const testObjectBranchId = canShowBranch ? formData.branch_id : undefined;
+  const testObjectSelectEnabled = open && (!canShowBranch || !!formData.branch_id);
+
   const { data: sampleTypesData } = useSampleTypesList(laboratoryId, departmentId, open);
   const { data: testPurposesData } = useTestPurposesList(laboratoryId, departmentId, open);
   const { data: testObjectOptions = [] } = useTestObjectNames(
     laboratoryId,
     departmentId,
-    open,
-    'select'
+    testObjectSelectEnabled,
+    'select',
+    testObjectBranchId
   );
   const testObjectSelectOptions = useMemo(() => {
     const names = new Set(testObjectOptions);
@@ -162,9 +170,9 @@ export const useEditSampleModal = ({
     () =>
       (branchesData?.items || []).map(branch => ({
         value: branch.id,
-        label: formatBranchDisplay(branch),
+        label: formatBranchDisplay(branch, { showNote: canShowNote }),
       })),
-    [branchesData?.items]
+    [branchesData?.items, canShowNote]
   );
   const samplingLocationOptions = useMemo(
     () =>
@@ -196,7 +204,15 @@ export const useEditSampleModal = ({
   }, [open, sample]);
 
   const handleFieldChange = (patch: Partial<SampleFormValues>) => {
-    setFormData(prev => ({ ...prev, ...patch }));
+    setFormData(prev => {
+      const next = { ...prev, ...patch };
+      if ('branch_id' in patch && patch.branch_id !== prev.branch_id) {
+        next.test_object = undefined;
+        next.sampling_location_id = undefined;
+        next.mode = undefined;
+      }
+      return next;
+    });
     const cleared = Object.keys(patch).filter(key => errors[key as keyof SampleFormValues]);
     if (cleared.length > 0) {
       setErrors(prev => {
@@ -302,6 +318,7 @@ export const useEditSampleModal = ({
     sampleTypeOptions,
     testPurposeOptions,
     testObjectSelectOptions,
+    testObjectDisabled: canShowBranch && !formData.branch_id,
     branchOptions,
     branchesLoading,
     samplingLocationOptions,
