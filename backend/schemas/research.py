@@ -18,9 +18,9 @@ SortOrderItemType = Literal["method", "group"]
 
 
 def validate_sample_type(value: list[str]) -> list[str]:
-    """Проверить, что указан хотя бы один тип пробы."""
+    """Проверить, что указан хотя бы один объект испытаний."""
     if not value:
-        raise ValueError("Необходимо указать хотя бы один тип пробы")
+        raise ValueError("Необходимо указать хотя бы один объект испытаний")
     return value
 
 
@@ -150,7 +150,7 @@ class ResearchMethodBase(BaseModel):
     sample_type: list[str] = Field(..., description="Типы исследуемых проб")
     formula: Annotated[NonEmptyStr, Field(max_length=255)] = Field(..., description="Формула для расчёта")
     measurement_error: dict[str, Any] = Field(..., description="Погрешность измерения")
-    unit: Annotated[NonEmptyStr, Field(max_length=20)] = Field(..., description="Единица измерения результата")
+    unit: str = Field(default="", max_length=20, description="Единица измерения результата")
     measurement_method: Annotated[NonEmptyStr, Field(max_length=255)] = Field(..., description="Метод измерения")
     nd_code: Annotated[NonEmptyStr, Field(max_length=255)] = Field(..., description="Шифр НД")
     nd_name: Annotated[NonEmptyStr, Field(max_length=255)] = Field(..., description="Наименование НД")
@@ -175,6 +175,11 @@ class ResearchMethodBase(BaseModel):
     @classmethod
     def _validate_sample_type(cls, value: list[str]) -> list[str]:
         return validate_sample_type(value)
+
+    @field_validator("unit")
+    @classmethod
+    def _strip_unit(cls, value: str) -> str:
+        return value.strip() if value else ""
 
     @field_validator("measurement_error")
     @classmethod
@@ -213,7 +218,7 @@ class ResearchMethodUpdate(BaseModel):
     sample_type: list[str] | None = None
     formula: OptionalNonEmptyStr = Field(None, max_length=255)
     measurement_error: dict[str, Any] | None = None
-    unit: OptionalNonEmptyStr = Field(None, max_length=20)
+    unit: str | None = Field(None, max_length=20)
     measurement_method: OptionalNonEmptyStr = Field(None, max_length=255)
     nd_code: OptionalNonEmptyStr = Field(None, max_length=255)
     nd_name: OptionalNonEmptyStr = Field(None, max_length=255)
@@ -234,6 +239,13 @@ class ResearchMethodUpdate(BaseModel):
         if value is None:
             return None
         return validate_sample_type(value)
+
+    @field_validator("unit")
+    @classmethod
+    def _strip_unit(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip()
 
     @field_validator("measurement_error")
     @classmethod
@@ -340,7 +352,6 @@ class ResearchMethodResponse(ResearchMethodBase):
 
     model_config = ConfigDict(from_attributes=True)
 
-    unit: str = Field(..., max_length=20, description="Единица измерения результата")
     id: int
     groups: list[ResearchMethodGroupBrief] = Field(default_factory=list)
     created_at: datetime

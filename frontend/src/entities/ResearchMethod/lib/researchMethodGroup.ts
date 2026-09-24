@@ -36,7 +36,7 @@ export function enrichGroupMethodsWithSortOrder(
   });
 }
 
-/** Активные методы группы для выбора в UI (без скрытых версий из association). */
+/** Активные методы группы для выбора в UI (без удалённых версий из association). */
 export function getActiveGroupMethodsForSelect(
   groupMethodRefs: { id: number; name: string }[],
   activeMethods: { id: number; name: string; sort_order?: number }[]

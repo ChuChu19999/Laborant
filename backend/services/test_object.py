@@ -94,7 +94,7 @@ async def validate_research_method_sample_types(
     invalid = [sample_type for sample_type in sample_types if sample_type not in valid_tags]
     if invalid:
         raise DomainValidationError(
-            "Недопустимый тип пробы: "
+            "Недопустимый объект испытаний: "
             f"{', '.join(invalid)}. "
             "Допустимые теги из справочника объектов испытаний: "
             f"{', '.join(sorted(valid_tags))}"

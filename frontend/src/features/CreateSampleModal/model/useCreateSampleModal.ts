@@ -205,6 +205,9 @@ export const useCreateSampleModal = ({
     if (!formData.test_object) {
       newErrors.test_object = true;
     }
+    if (canShowBranch && !formData.branch_id) {
+      newErrors.branch_id = true;
+    }
     if (
       canShow('indicators_count') &&
       (formData.indicators_count === undefined || formData.indicators_count === null)

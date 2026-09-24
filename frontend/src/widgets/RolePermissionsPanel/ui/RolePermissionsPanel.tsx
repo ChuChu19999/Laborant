@@ -150,7 +150,7 @@ const RolePermissionsPanel = () => {
               </section>
 
               <section className="role-permissions-section">
-                <h2>Управление лабораториями</h2>
+                <h2>Управление лабораторией</h2>
                 <Checkbox
                   checked={permissions.laboratory_management.access}
                   onChange={event =>
@@ -160,7 +160,7 @@ const RolePermissionsPanel = () => {
                     }))
                   }
                 >
-                  Разрешить управление лабораториями и методами исследования
+                  Разрешить управление лабораторией и методами исследования
                 </Checkbox>
               </section>
 
@@ -168,7 +168,7 @@ const RolePermissionsPanel = () => {
                 <h2>Поступление проб</h2>
                 <p className="role-permissions-hint">
                   Обязательные поля всегда видимы: регистрационный номер, объект испытаний, добавил
-                  пробу.
+                  пробу. Если включён филиал — он тоже обязателен.
                 </p>
                 <div className="role-permissions-grid">
                   {SAMPLE_OPTIONAL_FIELDS.map(field => (

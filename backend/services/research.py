@@ -387,10 +387,17 @@ async def update_research_method_group(
         if not group_data.method_ids:
             raise DomainValidationError("Необходимо выбрать хотя бы один метод")
 
-        old_method_ids = {method.id for method in group.methods}
+        # В ответе API удалённые методы отфильтрованы; для пересчёта связей нужны все версии.
+        group_with_all_methods = await get_research_method_group_by_id(db, group.id, include_deleted=True)
+        if not group_with_all_methods:
+            raise NotFoundError("Группа методов исследования не найдена")
+
+        old_method_ids = {method.id for method in group_with_all_methods.methods}
         new_method_ids = set(group_data.method_ids)
-        # Скрытые версии остаются в группе.
-        soft_deleted_method_ids = {method.id for method in group.methods if method.deleted_at is not None}
+        # Удалённые версии остаются в группе.
+        soft_deleted_method_ids = {
+            method.id for method in group_with_all_methods.methods if method.deleted_at is not None
+        }
 
         methods_to_remove = (old_method_ids - new_method_ids) - soft_deleted_method_ids
         methods_to_add = new_method_ids - old_method_ids
@@ -413,6 +420,7 @@ async def update_research_method_group(
                 if method_belongs_to_active_group(method) and method.id not in old_method_ids:
                     raise ConflictError(f"Метод '{method.name}' уже входит в другую группу")
                 method.is_group_member = True
+                method.sort_order = None
 
             await research_repo.insert_method_group_associations(db, group.id, [method.id for method in methods_list])
 

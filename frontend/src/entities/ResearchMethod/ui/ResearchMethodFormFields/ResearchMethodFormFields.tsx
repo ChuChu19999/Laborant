@@ -84,14 +84,7 @@ const ResearchMethodFormFields = ({
 
       {showCatalog ? (
         <>
-          <FormField
-            label={
-              <>
-                Единица измерения <span className="research-method-form-required">*</span>
-              </>
-            }
-            itemClassName="research-method-form-group"
-          >
+          <FormField label="Единица измерения" itemClassName="research-method-form-group">
             {fieldId => (
               <Input
                 id={fieldId}
@@ -100,7 +93,6 @@ const ResearchMethodFormFields = ({
                 onChange={handleTextChange('unit')}
                 placeholder="Введите единицу измерения"
                 status={errors.unit ? 'error' : ''}
-                required
               />
             )}
           </FormField>
@@ -174,7 +166,7 @@ const ResearchMethodFormFields = ({
         <div className="research-method-form-group research-method-form-sample-types-field">
           <div className="research-method-form-sample-types-header">
             <span id={sampleTypesLabelId} className="research-method-form-sample-types-label">
-              Тип пробы <span className="research-method-form-required">*</span>
+              Объект испытаний <span className="research-method-form-required">*</span>
               <Popover
                 content={
                   <DictionarySourceHint

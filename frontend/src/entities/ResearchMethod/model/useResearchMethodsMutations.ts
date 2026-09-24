@@ -36,14 +36,14 @@ export const useUpdateResearchMethod = () => {
   });
 };
 
-/** Скрывает метод исследования. */
+/** Удаляет метод исследования. */
 export const useDeleteResearchMethod = () => {
   return useAutoInvalidateMutation<void, unknown, number>(
     id => researchApi.deleteResearchMethod(id),
     [researchMethodKeys.all],
     {
       onSuccess: () => {
-        notify.success('Метод исследования скрыт');
+        notify.success('Метод исследования удалён');
       },
     }
   );
@@ -75,7 +75,7 @@ export const useDeleteResearchMethodGroup = () => {
   );
 };
 
-/** Заменяет метод новой версией (старый скрывается, создаётся новый, группа обновляется при необходимости). */
+/** Заменяет метод новой версией (создаёт новый, обновляет группу, затем удаляет старый). */
 export const useReplaceResearchMethod = () => {
   return useAutoInvalidateMutation<
     ResearchMethod,
@@ -94,15 +94,17 @@ export const useReplaceResearchMethod = () => {
         });
         groupMethodIds = group.methods.map(m => m.id);
       }
-      await researchApi.deleteResearchMethod(editMethodId);
+      // Сначала создаём новую версию: при ошибке валидации старый метод и группа не страдают.
       const response = await researchApi.createResearchMethod(data);
       if (groupId != null && groupMethodIds != null) {
         const newMethodIds = groupMethodIds.map(id => (id === editMethodId ? response.id : id));
+        // Старая версия остаётся в связях группы (после удаления ниже).
         if (!newMethodIds.includes(editMethodId)) {
           newMethodIds.push(editMethodId);
         }
         await researchApi.updateResearchMethodGroup(groupId, { method_ids: newMethodIds });
       }
+      await researchApi.deleteResearchMethod(editMethodId);
       return response;
     },
     [researchMethodKeys.all, researchMethodGroupKeys.all],

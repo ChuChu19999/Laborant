@@ -94,7 +94,7 @@ async def get_research_method_group(
     effective: UserPermissions,
     include_deleted: bool = Query(
         False,
-        description="Включить скрытые группы (для сохранения связи при редактировании методики)",
+        description="Включить удалённые группы (для сохранения связи при редактировании методики)",
     ),
 ):
     enforce_lab_management_access(effective)

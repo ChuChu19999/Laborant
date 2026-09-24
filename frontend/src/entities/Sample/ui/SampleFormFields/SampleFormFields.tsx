@@ -181,7 +181,11 @@ const SampleFormFields = ({
 
       {canShow('branch') ? (
         <FormField
-          label="Филиал"
+          label={
+            <>
+              Филиал <span className="sample-form-required">*</span>
+            </>
+          }
           itemClassName="sample-form-group"
           tooltip={
             <DictionarySourceHint
@@ -198,7 +202,7 @@ const SampleFormFields = ({
               onChange={handleSelectChange('branch_id')}
               placeholder="Выберите филиал"
               loading={branchesLoading}
-              allowClear
+              status={errors.branch_id ? 'error' : ''}
               showSearch
               optionFilterProp="children"
             >

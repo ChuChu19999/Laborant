@@ -33,9 +33,9 @@
   box-sizing: border-box;
 }
 
-/* Только эта модалка: без верхнего padding body, с запасом снизу */
+/* Только эта модалка с запасом снизу */
 .modal-wrapper:has(.create-research-method-modal) .body-content {
-  padding-top: 0;
+  padding-top: 12px;
   padding-bottom: 24px;
 }
 

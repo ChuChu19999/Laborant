@@ -41,8 +41,8 @@
 .sampling-locations-branches {
   display: flex;
   flex-direction: column;
-  width: 250px;
-  min-width: 250px;
+  width: 340px;
+  min-width: 340px;
   border-right: 1px solid rgba(44, 82, 130, 0.1);
   overflow-y: auto;
   overflow-x: hidden;
@@ -124,7 +124,7 @@
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 10px;
+  padding: 6px 8px;
   border-radius: 8px;
   border: 1px solid transparent;
   border-bottom: 1px solid rgba(44, 82, 130, 0.1);
@@ -133,14 +133,14 @@
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   font-family: 'HeliosCondC';
   position: relative;
-  overflow: hidden;
-  gap: 8px;
+  gap: 4px;
   min-height: 32px;
   cursor: pointer;
 }
 
 .sampling-locations-branch-item-button {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
@@ -152,9 +152,15 @@
 .sampling-locations-branch-item-main {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
+  min-width: 0;
   padding-top: 2px;
+}
+
+.sampling-locations-branch-item-main > div:last-child {
+  min-width: 0;
+  flex: 1;
 }
 
 .sampling-locations-branch-item-icon {
@@ -170,7 +176,8 @@
 .sampling-locations-branch-item-actions {
   display: flex;
   align-items: center;
-  gap: 1px;
+  flex-shrink: 0;
+  gap: 0;
   opacity: 0;
   transition: opacity 0.2s ease;
 }
@@ -196,12 +203,14 @@
   font-size: 14px;
   color: #2c5282;
   font-weight: 400;
+  word-break: break-word;
 }
 
 .sampling-locations-branch-name-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
+  min-width: 0;
 }
 
 .sampling-locations-branch-place-icon {

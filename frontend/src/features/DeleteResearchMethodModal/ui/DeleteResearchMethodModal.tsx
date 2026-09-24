@@ -44,13 +44,13 @@ const DeleteResearchMethodModal = ({
   return (
     <ConfirmationModal
       open={open}
-      title={isMethod ? 'Скрытие метода исследования' : 'Удаление группы методов'}
+      title={isMethod ? 'Удаление метода исследования' : 'Удаление группы методов'}
       message={
         isMethod
-          ? `Вы действительно хотите скрыть метод исследования "${target.name}"?`
-          : `Вы действительно хотите удалить группу "${target.name}"? Методы группы тоже будут скрыты.`
+          ? `Вы действительно хотите удалить метод исследования "${target.name}"?`
+          : `Вы действительно хотите удалить группу "${target.name}"? Методы группы тоже будут удалены.`
       }
-      confirmText={isMethod ? 'Скрыть' : 'Удалить группу'}
+      confirmText={isMethod ? 'Удалить' : 'Удалить группу'}
       cancelText="Отмена"
       onConfirm={handleConfirm}
       onCancel={onClose}

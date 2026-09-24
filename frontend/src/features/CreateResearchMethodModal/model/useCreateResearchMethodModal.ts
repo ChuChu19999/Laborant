@@ -517,11 +517,14 @@ export const useCreateResearchMethodModal = ({
           notify.error('Введите название формулы');
           return;
         }
-        if (formData.sample_type.length === 0) {
-          notify.error('Выберите хотя бы один тип пробы');
+        if (isSampleTypeOptionsLoading) {
+          notify.error('Дождитесь загрузки объектов испытаний');
           return;
         }
-        const groupId = loadedMethod.groups?.[0]?.id;
+        if (formData.sample_type.length === 0) {
+          notify.error('Выберите хотя бы один объект испытаний');
+          return;
+        }
         const dataToSend: ResearchMethodCreate = {
           ...buildCreatePayload(),
           sort_order: loadedMethod.sort_order ?? undefined,
@@ -530,6 +533,11 @@ export const useCreateResearchMethodModal = ({
           department_id: loadedMethod.department_id ?? departmentId,
           is_group_member: false,
         };
+        if (dataToSend.sample_type.length === 0) {
+          notify.error('Выбранные объекты испытаний не найдены в справочнике');
+          return;
+        }
+        const groupId = loadedMethod.groups?.find(group => group.deleted_at == null)?.id;
         const response = await replaceResearchMethodMutation.mutateAsync({
           editMethodId,
           data: dataToSend,
@@ -566,7 +574,7 @@ export const useCreateResearchMethodModal = ({
         }
 
         if (formData.sample_type.length === 0) {
-          notify.error('Выберите хотя бы один тип пробы');
+          notify.error('Выберите хотя бы один объект испытаний');
           return;
         }
 
