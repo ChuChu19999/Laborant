@@ -13,7 +13,11 @@ def _headers_for_log(request: Request) -> dict[str, str]:
 
 
 class LogHeadersMiddleware:
-    """Логировать HTTP-заголовки, если включён LOG_HEADERS."""
+    """
+    Чистый ASGI-middleware: логирует заголовки при LOG_HEADERS.
+    Не использовать BaseHTTPMiddleware — он буферизует StreamingResponse/SSE
+    через memory stream и на длинных ответах даёт ERR_INCOMPLETE_CHUNKED_ENCODING.
+    """
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

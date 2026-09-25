@@ -43,6 +43,7 @@ def _build_equipment_conditions(
             or_(
                 Equipment.name.ilike(f"%{search}%"),
                 Equipment.serial_number.ilike(f"%{search}%"),
+                Equipment.verification_info.ilike(f"%{search}%"),
             )
         )
 
@@ -142,6 +143,7 @@ async def get_equipment(
             "name": Equipment.name,
             "serial_number": Equipment.serial_number,
             "version": Equipment.version,
+            "verification_info": Equipment.verification_info,
             "verification_date": Equipment.verification_date,
             "verification_end_date": Equipment.verification_end_date,
             "created_at": Equipment.created_at,

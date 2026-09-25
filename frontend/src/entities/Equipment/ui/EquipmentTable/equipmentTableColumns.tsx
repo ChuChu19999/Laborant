@@ -43,6 +43,14 @@ export const createEquipmentTableColumns = ({
     size: 200,
   },
   {
+    accessorKey: 'verification_info',
+    header: 'Сведения о результатах поверки',
+    cell: ({ row }) => row.original.verification_info || '-',
+    enableSorting: true,
+    enableColumnFilter: true,
+    size: 300,
+  },
+  {
     accessorKey: 'verification_date',
     header: 'Дата поверки',
     cell: ({ row }) => formatDate(row.original.verification_date),

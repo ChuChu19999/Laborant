@@ -9,6 +9,7 @@ export interface EquipmentQueryState extends QueryState {
   filters?: {
     name?: string;
     serial_number?: string;
+    verification_info?: string;
     type?: string;
     verification_end_date_from?: string;
     verification_end_date_to?: string;

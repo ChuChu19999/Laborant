@@ -5,6 +5,7 @@ import type { ColumnFiltersState } from '@tanstack/react-table';
 export const EQUIPMENT_FILTER_KEYS = [
   'name',
   'serial_number',
+  'verification_info',
   'type',
   'types',
   'verification_date_from',
@@ -19,6 +20,7 @@ export const EQUIPMENT_FILTER_KEYS = [
 export const EQUIPMENT_URL_SYNC_FILTER_KEYS = [
   'name',
   'serial_number',
+  'verification_info',
   'type',
   'verification_end_date_from',
   'verification_end_date_to',
@@ -35,6 +37,9 @@ export function buildEquipmentColumnFilters(searchParams: URLSearchParams): Colu
   }
   if (urlFilters.serial_number && typeof urlFilters.serial_number === 'string') {
     columnFilters.push({ id: 'serial_number', value: urlFilters.serial_number });
+  }
+  if (urlFilters.verification_info && typeof urlFilters.verification_info === 'string') {
+    columnFilters.push({ id: 'verification_info', value: urlFilters.verification_info });
   }
   if (urlFilters.type || urlFilters.types) {
     const typeArray = Array.isArray(urlFilters.types)

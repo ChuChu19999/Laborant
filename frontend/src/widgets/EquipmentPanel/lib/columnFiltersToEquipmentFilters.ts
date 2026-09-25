@@ -17,6 +17,8 @@ export function columnFiltersToEquipmentFilters(
       newFilters.name = toDisplayString(filterValue);
     } else if (filter.id === 'serial_number' && filterValue) {
       newFilters.serial_number = toDisplayString(filterValue);
+    } else if (filter.id === 'verification_info' && filterValue) {
+      newFilters.verification_info = toDisplayString(filterValue);
     } else if (filter.id === 'type' && filterValue) {
       if (Array.isArray(filterValue) && filterValue.length > 0) {
         newFilters.types = filterValue as string[];

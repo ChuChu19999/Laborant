@@ -50,6 +50,7 @@ export interface EquipmentUpdate {
 export interface EquipmentFilters {
   name?: string;
   serial_number?: string;
+  verification_info?: string;
   type?: string;
   types?: string[];
   verification_date_from?: string;
@@ -89,8 +90,8 @@ export const equipmentApi = {
       params.department_id = departmentId;
     }
 
-    if (filters?.name || filters?.serial_number) {
-      params.search = filters.name || filters.serial_number;
+    if (filters?.name || filters?.serial_number || filters?.verification_info) {
+      params.search = filters.name || filters.serial_number || filters.verification_info;
     }
 
     if (filters?.types && filters.types.length > 0) {
