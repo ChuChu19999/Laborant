@@ -343,16 +343,25 @@ def purge_sheet_cells_beyond(
     max_col: int,
 ) -> None:
     """Удаляет ячейки правее/ниже границы, чтобы не раздувать used range."""
-    # Сначала снимаем merge, задевающие обрезаемую зону — иначе позже
-    # unmerge/сохранение могут упасть с KeyError по уже удалённым ячейкам.
+    # Merge целиком за границей — убрать; частично выступающий — обрезать,
+    # чтобы шапка A1:AA1 не пропала при печати до столбца T.
     for merged_range in list(sheet.merged_cells.ranges):
-        if (
-            merged_range.min_row > max_row
-            or merged_range.min_col > max_col
-            or merged_range.max_row > max_row
-            or merged_range.max_col > max_col
-        ):
+        if merged_range.min_row > max_row or merged_range.min_col > max_col:
             _safe_remove_merged_range(sheet, merged_range)
+            continue
+        if merged_range.max_row <= max_row and merged_range.max_col <= max_col:
+            continue
+        clipped = CellRange(
+            min_col=merged_range.min_col,
+            min_row=merged_range.min_row,
+            max_col=min(merged_range.max_col, max_col),
+            max_row=min(merged_range.max_row, max_row),
+        )
+        _safe_remove_merged_range(sheet, merged_range)
+        if clipped.min_row == clipped.max_row and clipped.min_col == clipped.max_col:
+            continue
+        with contextlib.suppress(ValueError):
+            sheet.merge_cells(str(clipped))
     for row_idx, col_idx in list(sheet._cells):
         if row_idx > max_row or col_idx > max_col:
             del sheet._cells[(row_idx, col_idx)]
@@ -493,6 +502,38 @@ def get_row_copy_max_col(
     return max(max_col, 1)
 
 
+def _cell_has_print_value(cell) -> bool:
+    """Есть ли в ячейке непустое значение для печати."""
+    if cell is None or cell.value is None:
+        return False
+    return not isinstance(cell.value, str) or bool(cell.value.strip())
+
+
+def _cell_has_print_signal(cell) -> bool:
+    """Есть ли значение или видимая граница — признак «живого» столбца печати."""
+    if _cell_has_print_value(cell):
+        return True
+    border = getattr(cell, "border", None)
+    if not border:
+        return False
+    return any(getattr(getattr(border, edge, None), "style", None) for edge in ("left", "right", "top", "bottom"))
+
+
+def _trim_trailing_empty_print_cols(sheet, last_row: int, last_col: int) -> int:
+    """Убрать справа столбцы без значений и границ (хвост пустых merge вроде U–AA)."""
+    while last_col > 1:
+        has_signal = False
+        for row in range(1, last_row + 1):
+            cell = sheet._cells.get((row, last_col))
+            if cell is not None and _cell_has_print_signal(cell):
+                has_signal = True
+                break
+        if has_signal:
+            break
+        last_col -= 1
+    return last_col
+
+
 def get_sheet_print_bounds(
     sheet,
     col_limit: int = 100,
@@ -515,13 +556,13 @@ def get_sheet_print_bounds(
     for (row_num, col_num), cell in sheet._cells.items():
         if row_num > row_limit or col_num > max_col:
             continue
-        if cell.value is None:
-            continue
-        if isinstance(cell.value, str) and not cell.value.strip():
+        if not _cell_has_print_value(cell):
             continue
         last_row = max(last_row, row_num)
         last_col = max(last_col, col_num)
 
+    # Merge часто тянется в пустые столбцы справа и даёт лишние страницы вширь.
+    last_col = _trim_trailing_empty_print_cols(sheet, min(last_row, row_limit), last_col)
     return last_row, last_col
 
 
@@ -666,15 +707,12 @@ def _count_print_signals_in_block(
             cell = sheet._cells.get((row, col))
             if cell is None:
                 continue
-            has_value = cell.value is not None and (not isinstance(cell.value, str) or bool(cell.value.strip()))
+            has_value = _cell_has_print_value(cell)
             if has_value:
                 with_value += 1
                 with_signal += 1
                 continue
-            border = getattr(cell, "border", None)
-            if not border:
-                continue
-            if any(getattr(getattr(border, edge, None), "style", None) for edge in ("left", "right", "top", "bottom")):
+            if _cell_has_print_signal(cell):
                 with_signal += 1
     return with_value, with_signal
 
