@@ -130,10 +130,25 @@ def strip_table1_structural_markers(cell_text: str) -> str:
     return value.strip()
 
 
+def normalize_protocol_label(value: str | None) -> str:
+    """
+    Нормализовать подпись метода/группы для сравнения с метками шаблона.
+
+    Сводит ℃ / °C / °С / ˚C (и пробелы вокруг) к единому «°C», аналогично для F.
+    """
+    text = (value or "").strip()
+    if not text:
+        return ""
+    text = text.replace("℃", "°C").replace("℉", "°F")
+    text = re.sub(r"[°˚]\s*[CcСс]", "°C", text)
+    text = re.sub(r"[°˚]\s*[Ff]", "°F", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def group_name_matches(required: str, actual: str) -> bool:
-    """Сравнивает имена групп с допуском опечаток-продолжений в шаблоне."""
-    required_norm = (required or "").strip()
-    actual_norm = (actual or "").strip()
+    """Сравнивает имена групп с нормализацией градусов и допуском продолжений."""
+    required_norm = normalize_protocol_label(required)
+    actual_norm = normalize_protocol_label(actual)
     if not required_norm or not actual_norm:
         return False
     if required_norm == actual_norm:
@@ -353,7 +368,7 @@ def _safe_remove_merged_range(sheet, merged_range) -> None:
         sheet.merged_cells.remove(str(merged_range))
 
 
-def sanitize_protocol_template_sheet(sheet, col_limit: int = 60) -> tuple[int, int]:
+def sanitize_protocol_template_sheet(sheet, col_limit: int = 100) -> tuple[int, int]:
     """
     Обрезает «хвост» пустых стилизованных ячеек Excel.
 
@@ -417,17 +432,20 @@ def copy_row_formatting(source_sheet, target_sheet, source_row, target_row, merg
 
 def get_template_content_bounds(
     sheet,
-    col_limit: int = 60,
+    col_limit: int = 100,
 ) -> tuple[int, int]:
     """
     Возвращает последнюю строку и столбец с содержимым в шаблоне.
 
     Excel часто раздувает max_row/max_column из-за пустых отформатированных
-    ячеек далеко от реальной таблицы — это ограничивает обход шаблона.
+    ячеек — поэтому есть верхний col_limit. Но sheet.max_column бывает
+    занижен и не должен обрезать скан раньше col_limit: иначе {if col}
+    правее (сера, закрытый тигель и т.п.) не находятся.
     """
     last_row = 1
     last_col = 1
-    max_col = min(sheet.max_column, col_limit)
+    # Скан до col_limit, без min(..., sheet.max_column).
+    max_col = col_limit
 
     for merged_range in sheet.merged_cells.ranges:
         last_row = max(last_row, merged_range.max_row)
@@ -451,7 +469,7 @@ def get_row_last_used_col(
     col_limit: int | None = None,
 ) -> int:
     """Возвращает последний столбец с значением в строке шаблона."""
-    max_col = col_limit or min(sheet.max_column, 60)
+    max_col = col_limit if col_limit is not None else 100
     last = min_col
     for col in range(min_col, max_col + 1):
         cell = sheet._cells.get((row_num, col))
@@ -466,7 +484,7 @@ def get_row_copy_max_col(
     col_limit: int | None = None,
 ) -> int:
     """Возвращает последний столбец строки, который нужно копировать."""
-    limit = col_limit or min(sheet.max_column, 60)
+    limit = col_limit if col_limit is not None else 100
     max_col = get_row_last_used_col(sheet, row_num, col_limit=limit)
     for merged_range in sheet.merged_cells.ranges:
         if merged_range.min_row <= row_num <= merged_range.max_row:
@@ -879,19 +897,3 @@ def adjust_cell_height_if_needed(sheet, row, col, text, min_height_pixels=35):
     except Exception as e:  # noqa: BLE001
         logger.error(f"Ошибка при настройке высоты ячейки [{row}, {col}]: {e!s}")
         return False
-
-
-def check_method_name(method_name, test_objects):
-    """Проверяет, соответствует ли метод объекту испытаний"""
-    method_lower = method_name.lower()
-    test_objects_lower = [obj.lower() for obj in test_objects]
-
-    # Если в методе есть "нефть", но в объектах испытаний нет нефти
-    if "нефть" in method_lower and not any("нефть" in obj for obj in test_objects_lower):
-        return False
-
-    # Если в методе есть "конденсат", проверяем наличие конденсата в объектах испытаний
-    if "конденсат" in method_lower:
-        has_condensate = any("конденсат" in obj for obj in test_objects_lower)
-        return bool(has_condensate)
-    return True

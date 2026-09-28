@@ -41,7 +41,6 @@ from utils.protocol.template_markers import (
     START_WIDTH_MARKER,
     adjust_cell_height_if_needed,
     apply_sheet_print_area,
-    check_method_name,
     copy_cell_block,
     copy_cell_style,
     copy_column_dimensions,
@@ -57,6 +56,7 @@ from utils.protocol.template_markers import (
     group_name_matches,
     has_if_multiple_samples_marker,
     join_unique_values,
+    normalize_protocol_label,
     parse_if_col_condition,
     parse_if_line_condition,
     purge_sheet_cells_beyond,
@@ -89,7 +89,7 @@ def _existing_cols_in_row(sheet, row_num: int) -> list[int]:
     return sorted(col for (row, col) in sheet._cells if row == row_num)
 
 
-def _scan_row_max_col(sheet, row_num: int, col_limit: int = 60) -> int:
+def _scan_row_max_col(sheet, row_num: int, col_limit: int = 100) -> int:
     """Вернуть верхнюю границу обхода строки шаблона или листа."""
     return get_row_copy_max_col(sheet, row_num, col_limit=col_limit)
 
@@ -818,11 +818,11 @@ async def process_between_tables(
     return current_sheet, current_row
 
 
-def _method_group_names(method: ResearchMethod) -> list[str]:
-    """Вернуть активные имена групп методики."""
+def _method_group_names(method: ResearchMethod, *, include_deleted: bool = True) -> list[str]:
+    """Вернуть имена групп методики (по умолчанию включая soft-deleted — для матчинга шаблона)."""
     names: list[str] = []
     for group in method.groups or []:
-        if group.deleted_at is not None:
+        if group.deleted_at is not None and not include_deleted:
             continue
         name = (group.name or "").strip()
         if name:
@@ -831,29 +831,47 @@ def _method_group_names(method: ResearchMethod) -> list[str]:
 
 
 def _primary_group_name(method: ResearchMethod | None) -> str:
-    """Вернуть первое активное имя группы методики или пустую строку."""
+    """Вернуть первое имя группы методики или пустую строку."""
     if not method:
         return ""
-    names = _method_group_names(method)
+    names = _method_group_names(method, include_deleted=True)
     return names[0] if names else ""
+
+
+def _format_method_groups_for_log(method: ResearchMethod) -> str:
+    """Собрать описание групп метода для лога (id, имя, deleted)."""
+    groups = list(method.groups or [])
+    if not groups:
+        return f"групп нет (is_group_member={method.is_group_member})"
+    parts: list[str] = []
+    for group in groups:
+        deleted = " deleted" if group.deleted_at is not None else ""
+        parts.append(f"id={group.id} «{(group.name or '').strip() or '—'}»{deleted}")
+    return f"is_group_member={method.is_group_member}; " + "; ".join(parts)
 
 
 def _find_calculation_for_if_line(
     conditions: dict[str, str],
     calculations: list[Calculation],
 ) -> Calculation | None:
-    """Найти расчёт, подходящий под условие {if line}."""
-    required_name = (conditions.get("name_method") or "").strip()
-    required_group = (conditions.get("group_name") or "").strip()
+    """
+    Найти расчёт, подходящий под условие {if line}/{if col}.
+
+    Soft-deleted группы метода учитываются: исторические расчёты должны
+    матчиться по имени группы на момент расчёта.
+    """
+    required_name = normalize_protocol_label(conditions.get("name_method") or "")
+    required_group = normalize_protocol_label(conditions.get("group_name") or "")
 
     for calc in calculations:
         method = calc.research_method
         if not method:
             continue
-        if required_name and (method.name or "").strip() != required_name:
+        if required_name and normalize_protocol_label(method.name) != required_name:
             continue
         if required_group:
-            group_names = _method_group_names(method)
+            # include_deleted=True — историческая связь с удалённой группой.
+            group_names = _method_group_names(method, include_deleted=True)
             if not any(group_name_matches(required_group, name) for name in group_names):
                 continue
         return calc
@@ -1355,24 +1373,110 @@ def _expand_fractional_if_line_row(
     return current_row, next_id
 
 
-def _collect_valid_calculations(samples: list[Sample]) -> list[Calculation]:
-    """Собрать расчёты для таблицы методов с фильтрацией по объекту испытаний."""
+def _calc_method_label(calc: Calculation) -> str:
+    """Собрать подпись метода расчёта с группами для логов."""
+    method = calc.research_method
+    if not method:
+        return f"calc_id={calc.id} (без research_method)"
+    method_name = (method.name or "").strip() or "—"
+    groups_part = _format_method_groups_for_log(method)
+    return f"calc_id={calc.id} method_id={method.id} «{method_name}» [{groups_part}]"
+
+
+def _fractional_composition_excluded(method_name: str) -> bool:
+    """Проверить отсев нецелевых «фракционный состав»."""
+    name_lower = method_name.lower()
+    return "фракционный состав" in name_lower and name_lower not in [
+        "фракционный состав (конденсат)",
+        "фракционный состав (нефть)",
+    ]
+
+
+def _format_if_conditions(conditions: dict[str, str] | None) -> str:
+    """Собрать условие {if line}/{if col} для лога."""
+    if not conditions:
+        return "{}"
+    parts = [f'{key}="{value}"' for key, value in conditions.items()]
+    return "{" + ", ".join(parts) + "}"
+
+
+def _log_table1_methods_selection(
+    samples: list[Sample],
+    valid_calculations: list[Calculation],
+    used_calculations: list[Calculation],
+    *,
+    mode: str,
+    matched_blocks: list[IfColBlock] | None = None,
+    written_rows: int | None = None,
+) -> None:
+    """Залогировать методы проб и результат матчинга с шаблоном table1."""
     test_objects = [sample.test_object for sample in samples if sample.test_object]
-    calculations: list[Calculation] = []
+    valid_ids = {id(calc) for calc in valid_calculations}
+    used_ids = {id(calc) for calc in used_calculations}
+
+    logger.info(
+        f"[table1/{mode}] объекты испытаний протокола: {test_objects or ['—']}; "
+        f"проб={len(samples)}, прошло фильтр={len(valid_calculations)}, "
+        f"совпало с шаблоном={len(used_calculations)}"
+        + (f", записано строк={written_rows}" if written_rows is not None else "")
+    )
+    if matched_blocks is not None:
+        if not matched_blocks:
+            logger.info(f"[table1/{mode}] ни один блок {{if col}} не совпал с расчётами")
+        for block in matched_blocks:
+            calc_label = _calc_method_label(block.calc) if block.calc else "—"
+            logger.info(
+                f"[table1/{mode}] блок cols={block.min_col}-{block.max_col} "
+                f"условие={_format_if_conditions(block.conditions)} → {calc_label}"
+            )
+
+    for sample in samples:
+        sample_label = (
+            f"sample_id={sample.id} reg={sample.registration_number or '—'} test_object={sample.test_object or '—'}"
+        )
+        calcs = list(getattr(sample, "calculations", None) or [])
+        if not calcs:
+            logger.info(f"[table1/{mode}] {sample_label}: расчётов нет")
+            continue
+
+        logger.info(f"[table1/{mode}] {sample_label}: всего расчётов={len(calcs)}")
+        for calc in calcs:
+            label = _calc_method_label(calc)
+            if calc.deleted_at is not None:
+                logger.info(f"[table1/{mode}]   ✕ {label} — soft-deleted")
+                continue
+            if not calc.research_method:
+                logger.info(f"[table1/{mode}]   ✕ {label} — нет research_method")
+                continue
+            method_name = calc.research_method.name or ""
+            if _fractional_composition_excluded(method_name):
+                logger.info(
+                    f"[table1/{mode}]   ✕ {label} — отсев «фракционный состав» "
+                    "(разрешены только «(конденсат)» и «(нефть)»)"
+                )
+                continue
+            if id(calc) not in valid_ids:
+                logger.info(f"[table1/{mode}]   ✕ {label} — не в valid_calculations")
+                continue
+            if id(calc) in used_ids:
+                logger.info(f"[table1/{mode}]   ✓ {label} — совпал с условием шаблона")
+            else:
+                logger.info(
+                    f"[table1/{mode}]   ✕ {label} — прошёл фильтр, но не совпал "
+                    "с условием шаблона ({if line}/{if col})"
+                )
+
+
+def _collect_valid_calculations(samples: list[Sample]) -> list[Calculation]:
+    """Собрать активные расчёты для таблицы методов (без soft-delete и без лишнего фракционного состава)."""
+    valid_calculations: list[Calculation] = []
     for sample in samples:
         for calc in sample.calculations:
-            if calc.deleted_at is None and calc.research_method:
-                calculations.append(calc)
-
-    valid_calculations: list[Calculation] = []
-    for calc in calculations:
-        method_name = calc.research_method.name.lower()
-        if "фракционный состав" in method_name and method_name not in [
-            "фракционный состав (конденсат)",
-            "фракционный состав (нефть)",
-        ]:
-            continue
-        if check_method_name(calc.research_method.name, test_objects):
+            if calc.deleted_at is not None or not calc.research_method:
+                continue
+            method_name = calc.research_method.name or ""
+            if _fractional_composition_excluded(method_name):
+                continue
             valid_calculations.append(calc)
 
     def get_sort_key(calc):
@@ -1662,7 +1766,19 @@ def _detect_if_col_blocks(
                     conditions=conditions,
                 )
 
-    return [blocks_by_start[key] for key in sorted(blocks_by_start)]
+    blocks = [blocks_by_start[key] for key in sorted(blocks_by_start)]
+    logger.info(
+        f"[table1/columns] найдено блоков {{if col}}={len(blocks)}, "
+        f"лимит скана=100, последний столбец с данными={last_col}, "
+        f"sheet.max_column={template_sheet.max_column}"
+        + (
+            f", последний блок: cols={blocks[-1].min_col}-{blocks[-1].max_col} "
+            f"{_format_if_conditions(blocks[-1].conditions)}"
+            if blocks
+            else ""
+        )
+    )
+    return blocks
 
 
 def _match_if_col_blocks(
@@ -1688,6 +1804,42 @@ def _match_if_col_blocks(
     return matched
 
 
+def _row_has_per_method_markers(
+    template_sheet,
+    row_num: int,
+    plan: Table1ColumnPlan,
+) -> bool:
+    """Проверить, есть ли в строке метки/условия отдельных методов (не общая шапка)."""
+    marker_parts = (
+        "{result}",
+        "{unit}",
+        "{name_method}",
+        "{group_name}",
+        "{measurement_error}",
+        "{measurement_method}",
+        "{nd_code}",
+        "{nd_name}",
+        "{name_nd}",
+        "{norma",
+        "{fractional_",
+    )
+    for block in plan.blocks:
+        for col in range(block.source_min, block.source_max + 1):
+            raw = template_sheet.cell(row=row_num, column=col).value
+            if not raw or not isinstance(raw, str):
+                continue
+            text = raw.strip()
+            if not text:
+                continue
+            if parse_if_col_condition(text) is not None:
+                return True
+            if has_if_multiple_samples_marker(text):
+                return True
+            if any(marker in text for marker in marker_parts):
+                return True
+    return False
+
+
 def _row_is_wide_method_banner(
     template_sheet,
     row_num: int,
@@ -1696,12 +1848,27 @@ def _row_is_wide_method_banner(
     """
     Проверить, что строка — шапка на всю зону методов (например D23:AC23).
 
-    Не путать со строкой названий методов: там у каждого блока свой текст.
+    Не путать со строкой названий/результатов методов: там у каждого блока
+    свой текст или метки. Порог по ширине merge не должен зависеть от узкого
+    первого совпавшего блока (1 столбец → ложное срабатывание на всю зону).
     """
     if not plan.blocks:
         return False
+    if _row_has_per_method_markers(template_sheet, row_num, plan):
+        return False
+
     pack_start = plan.start_width_col if plan.start_width_col is not None else plan.blocks[0].target_min
-    first_span = plan.blocks[0].source_max - plan.blocks[0].source_min + 1
+    max_block_span = max(block.source_max - block.source_min + 1 for block in plan.blocks)
+    if plan.start_width_col is not None and plan.end_width_col is not None:
+        zone_width = max(1, plan.end_width_col - plan.start_width_col)
+    else:
+        zone_width = max(
+            1,
+            max(block.source_max for block in plan.blocks) - min(block.source_min for block in plan.blocks) + 1,
+        )
+    # Общая шапка — merge заметно шире одного метода и хотя бы на половину зоны.
+    min_banner_width = max(max_block_span * 2, zone_width // 2, 6)
+
     for merged_range in template_sheet.merged_cells.ranges:
         if merged_range.min_row != row_num:
             continue
@@ -1709,8 +1876,8 @@ def _row_is_wide_method_banner(
             continue
         if merged_range.max_col < pack_start:
             continue
-        # Merge шире двух типичных блоков метода — это общая шапка зоны.
-        if merged_range.max_col - merged_range.min_col + 1 > first_span * 2:
+        merge_width = merged_range.max_col - merged_range.min_col + 1
+        if merge_width > min_banner_width:
             return True
     return False
 
@@ -1996,6 +2163,26 @@ def _method_zone_vertical_span(template_sheet, template_row: int, plan: Table1Co
     return span
 
 
+def _merge_overlaps_any_laid_out_block(merged_range, plan: Table1ColumnPlan) -> bool:
+    """Проверить, пересекается ли merge с исходными столбцами совпавших блоков."""
+    for block in plan.blocks:
+        if not (merged_range.max_col < block.source_min or merged_range.min_col > block.source_max):
+            return True
+    return False
+
+
+def _template_row_emits_in_column_table(
+    template_sheet,
+    row_num: int,
+    *,
+    nd_norms: list | None,
+) -> bool:
+    """Проверить, будет ли строка шаблона реально записана в колоночной table1."""
+    if _row_has_norma_markers(template_sheet, row_num):
+        return bool(nd_norms)
+    return not _template_row_is_blank(template_sheet, row_num)
+
+
 def _row_is_method_zone_vertical_merge_continuation(
     template_sheet,
     row_num: int,
@@ -2003,30 +2190,35 @@ def _row_is_method_zone_vertical_merge_continuation(
     *,
     table_start: int,
     table_end: int,
+    nd_norms: list | None = None,
 ) -> bool:
     """
     Проверить, что строка — хвост vertical merge в столбцах активных блоков методов.
 
     Такие строки не пишем отдельно: их занимает span при записи якоря.
-    Учитываем только merge с якорем внутри table1 — сквозные служебные
-    диапазоны шаблона (например на весь лист) игнорируем.
+    Если якорь сам не пишется (нет НД-норм, пустая строка) — хвост не занят
+    и строки нужно писать как обычное содержимое, иначе таблица останется пустой.
     """
-    cols = _plan_active_source_cols(plan)
-    if cols is None:
+    if not plan.blocks:
         return False
-    col_min, col_max = cols
+    content_start = table_start + 1
     found_slave = False
     for merged_range in template_sheet.merged_cells.ranges:
-        if not _merge_overlaps_cols(merged_range, col_min, col_max):
+        if not _merge_overlaps_any_laid_out_block(merged_range, plan):
             continue
         if _merge_row_span(merged_range) <= 1:
             continue
-        if not (table_start <= merged_range.min_row < table_end):
+        anchor_row = merged_range.min_row
+        if not (content_start <= anchor_row < table_end):
             continue
-        if merged_range.min_row == row_num:
+        if anchor_row == row_num:
             return False
-        if merged_range.min_row < row_num <= merged_range.max_row:
-            found_slave = True
+        if not (anchor_row < row_num <= merged_range.max_row):
+            continue
+        # Якорь не попадёт в выходной лист — хвост не резервируем.
+        if not _template_row_emits_in_column_table(template_sheet, anchor_row, nd_norms=nd_norms):
+            continue
+        found_slave = True
     return found_slave
 
 
@@ -2401,23 +2593,10 @@ def _write_column_table_row(
             merged_cells_map.add(new_range)
             continue
 
-        # Широкая шапка методов — накрывает упакованные блоки.
-        if (
-            plan.blocks
-            and merged_range.min_col > plan.left_end
-            and merged_range.min_col <= pack_start
-            and merged_range.max_col - merged_range.min_col + 1
-            > (plan.blocks[0].source_max - plan.blocks[0].source_min + 1)
-        ):
-            new_range = CellRange(
-                min_col=pack_start,
-                min_row=target_row,
-                max_col=last_method_col,
-                max_row=target_row,
-            )
-            merged_cells_map.add(new_range)
-            continue
-
+        # Merge зоны методов не разворачивать на всю упакованную ширину здесь:
+        # иначе при узком первом блоке (1 столбец) строки результатов схлопываются
+        # в один merge D:AC и видны только значения первого метода.
+        # Общая шапка зоны добавляется отдельно в режиме banner ниже.
     for col in range(1, plan.left_end + 1):
         merge_box = _left_merge_anchor(template_sheet, template_row, col)
         # Ячейка-«раб» вертикального/горизонтального merge — не затирать якорь.
@@ -2445,6 +2624,10 @@ def _write_column_table_row(
             )
     # Статическая шапка зоны методов (D23:AC23) — одна ячейка на все блоки.
     if plan.blocks and _row_is_wide_method_banner(template_sheet, template_row, plan):
+        logger.info(
+            f"[table1/columns] template_row={template_row} target_row={target_row} — "
+            f"режим общей шапки зоны методов (cols {pack_start}-{last_method_col})"
+        )
         banner_value = None
         banner_style_col = pack_start
         scan_end = plan.end_width_col or (plan.blocks[-1].source_max + 1)
@@ -2487,6 +2670,7 @@ def _write_column_table_row(
             )
         return
 
+    written_block_values: list[str] = []
     for block in plan.blocks:
         sample_method_calc = sample_calcs.get(block.calc.research_method.id) if sample else None
         source_span = block.source_max - block.source_min + 1
@@ -2574,6 +2758,10 @@ def _write_column_table_row(
                         max_row=target_row + block_row_span - 1,
                     )
                 )
+            anchor_value = current_sheet.cell(row=target_row, column=block.target_min).value
+            written_block_values.append(
+                f"{block.calc.research_method.name or '?'}→{get_column_letter(block.target_min)}:{anchor_value!r}"
+            )
             continue
 
         # Зона ширины: целевой диапазон может отличаться от шаблона.
@@ -2613,6 +2801,9 @@ def _write_column_table_row(
 
         anchor = current_sheet.cell(row=target_row, column=block.target_min)
         anchor.value = resolved or None
+        written_block_values.append(
+            f"{block.calc.research_method.name or '?'}→{get_column_letter(block.target_min)}:{anchor.value!r}"
+        )
 
         if block.target_max > block.target_min or block_row_span > 1:
             if block_row_span > 1:
@@ -2654,6 +2845,11 @@ def _write_column_table_row(
                 height_text,
             )
 
+    logger.info(
+        f"[table1/columns] template_row={template_row} target_row={target_row} — "
+        f"блоки: {'; '.join(written_block_values) if written_block_values else 'пусто'}"
+    )
+
 
 async def process_methods_table_columns(
     protocol: Protocol,
@@ -2677,25 +2873,59 @@ async def process_methods_table_columns(
         return current_sheet
 
     valid_calculations = _collect_valid_calculations(samples)
-    matched_blocks = _match_if_col_blocks(
-        _detect_if_col_blocks(template_sheet, table_data_start, table_data_end),
-        valid_calculations,
-    )
+    detected_blocks = _detect_if_col_blocks(template_sheet, table_data_start, table_data_end)
+    matched_blocks = _match_if_col_blocks(detected_blocks, valid_calculations)
+    used_calculations = [block.calc for block in matched_blocks if block.calc is not None]
+    for block in detected_blocks:
+        if any(matched.min_col == block.min_col for matched in matched_blocks):
+            continue
+        logger.info(
+            f"[table1/columns] блок cols={block.min_col}-{block.max_col} "
+            f"условие={_format_if_conditions(block.conditions)} → нет подходящего расчёта"
+        )
     # Нет подходящих методов — таблицу 1 полностью пропустить.
     if not matched_blocks:
+        _log_table1_methods_selection(
+            samples,
+            valid_calculations,
+            used_calculations,
+            mode="columns",
+            matched_blocks=matched_blocks,
+            written_rows=0,
+        )
         _table1_column_plan_ctx.set(None)
         return current_sheet
 
     plan = _build_table1_column_plan(template_sheet, matched_blocks)
     if plan is None:
+        _log_table1_methods_selection(
+            samples,
+            valid_calculations,
+            used_calculations,
+            mode="columns",
+            matched_blocks=matched_blocks,
+            written_rows=0,
+        )
         _table1_column_plan_ctx.set(None)
         return current_sheet
 
     _table1_column_plan_ctx.set(plan)
     apply_table1_column_widths(template_sheet, current_sheet, plan)
+    logger.info(
+        f"[table1/columns] план: left_end={plan.left_end}, "
+        f"width={plan.start_width_col}-{plan.end_width_col}, "
+        f"zone_end={plan.last_zone_target_col}; блоки: "
+        + ", ".join(
+            f"{(block.calc.research_method.name if block.calc and block.calc.research_method else '?')!r} "
+            f"src={block.source_min}-{block.source_max}→"
+            f"{get_column_letter(block.target_min)}-{get_column_letter(block.target_max)}"
+            for block in plan.blocks
+        )
+    )
 
     method_ids = {block.calc.research_method.id for block in plan.blocks if block.calc.research_method}
     nd_norms = await _load_applicable_nd_norms(db, protocol, samples, method_ids)
+    written_rows = 0
 
     for template_row in range(table_data_start + 1, table_data_end):
         write_kwargs = {
@@ -2710,7 +2940,9 @@ async def process_methods_table_columns(
             plan,
             table_start=table_data_start,
             table_end=table_data_end,
+            nd_norms=nd_norms,
         ):
+            logger.info(f"[table1/columns] template_row={template_row} — пропуск (хвост vertical merge)")
             continue
 
         output_span = _method_zone_vertical_span(template_sheet, template_row, plan)
@@ -2718,6 +2950,7 @@ async def process_methods_table_columns(
         # Норма не заполнилась — блок нормы не писать.
         if _row_has_norma_markers(template_sheet, template_row):
             if not nd_norms:
+                logger.info(f"[table1/columns] template_row={template_row} — пропуск (нет подходящих НД-норм)")
                 continue
             for norm, values_by_method in nd_norms:
                 _write_column_table_row(
@@ -2741,13 +2974,19 @@ async def process_methods_table_columns(
                     output_span,
                 )
                 current_row += output_span
+                written_rows += output_span
             continue
 
         # Прочие пустые строки шаблона не переносить.
         if _template_row_is_blank(template_sheet, template_row):
+            logger.info(f"[table1/columns] template_row={template_row} — пропуск (пустая строка)")
             continue
 
         if _row_has_if_multiple_samples(template_sheet, template_row):
+            logger.info(
+                f"[table1/columns] template_row={template_row} — запись "
+                f"(multiple samples × {len(samples)}, span={output_span})"
+            )
             for sample in samples:
                 _write_column_table_row(
                     protocol,
@@ -2770,8 +3009,10 @@ async def process_methods_table_columns(
                     output_span,
                 )
                 current_row += output_span
+                written_rows += output_span
             continue
 
+        logger.info(f"[table1/columns] template_row={template_row} — запись (span={output_span})")
         _write_column_table_row(
             protocol,
             template_sheet,
@@ -2791,7 +3032,16 @@ async def process_methods_table_columns(
             output_span,
         )
         current_row += output_span
+        written_rows += output_span
 
+    _log_table1_methods_selection(
+        samples,
+        valid_calculations,
+        used_calculations,
+        mode="columns",
+        matched_blocks=matched_blocks,
+        written_rows=written_rows,
+    )
     return current_sheet
 
 
@@ -2841,6 +3091,8 @@ async def process_methods_table(
     del selection_conditions_templates  # метки таблицы 1 не используют условия отбора
     current_sheet = new_sheet
     valid_calculations = _collect_valid_calculations(samples)
+    used_calculations: list[Calculation] = []
+    used_calc_ids: set[int] = set()
 
     next_id = 1
     last_visible_output_row: int | None = None
@@ -2884,6 +3136,10 @@ async def process_methods_table(
                 merged_cells_map,
             )
             continue
+
+        if id(calc) not in used_calc_ids:
+            used_calc_ids.add(id(calc))
+            used_calculations.append(calc)
 
         has_id_marker = "{id_method}" in row_text
         if has_id_marker:
@@ -2931,6 +3187,13 @@ async def process_methods_table(
         hidden_since_last_visible = []
         current_row += 1
 
+    _log_table1_methods_selection(
+        samples,
+        valid_calculations,
+        used_calculations,
+        mode="rows",
+        written_rows=len(used_calculations),
+    )
     return current_sheet
 
 
@@ -3093,30 +3356,7 @@ def process_nd_table(
     current_row,
 ):
     """Обработать таблицу с нормативными документами."""
-    calculations = []
-    for sample in samples:
-        for calc in sample.calculations:
-            if calc.deleted_at is None and calc.research_method:
-                calculations.append(calc)
-
-    test_objects = []
-    for sample in samples:
-        if sample.test_object:
-            test_objects.append(sample.test_object)
-
-    valid_calculations = [calc for calc in calculations if check_method_name(calc.research_method.name, test_objects)]
-
-    def get_sort_key(calc):
-        method = calc.research_method
-        method_name = method.name or ""
-        method_sort_order = method.sort_order if method.sort_order is not None else 0
-        if method.groups and len(method.groups) > 0:
-            group = method.groups[0]
-            group_sort_order = group.sort_order if group.sort_order is not None else method_sort_order
-            return (group_sort_order, method_sort_order, method_name)
-        return (method_sort_order, 0, method_name)
-
-    valid_calculations.sort(key=get_sort_key)
+    valid_calculations = _collect_valid_calculations(samples)
 
     nd_list = []
     seen_nd = set()
