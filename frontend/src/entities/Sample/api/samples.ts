@@ -68,18 +68,18 @@ export interface SampleUpdate {
   sample_type?: string | null;
   test_purpose?: string | null;
   test_object?: string;
-  sampling_date?: string;
-  receiving_date?: string;
+  sampling_date?: string | null;
+  receiving_date?: string | null;
   indicators_count?: number | null;
-  branch_id?: number;
-  sampling_location_id?: number;
-  well?: string;
-  mode?: string;
-  phone?: string;
+  branch_id?: number | null;
+  sampling_location_id?: number | null;
+  well?: string | null;
+  mode?: string | null;
+  phone?: string | null;
   test_object_nd?: string | null;
-  selection_conditions?: Record<string, unknown>;
+  selection_conditions?: Record<string, unknown> | null;
   laboratory_id?: number;
-  department_id?: number;
+  department_id?: number | null;
 }
 
 /** Фильтры списка проб. */

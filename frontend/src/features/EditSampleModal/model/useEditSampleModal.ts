@@ -266,6 +266,7 @@ export const useEditSampleModal = ({
       }
     });
 
+    // null — явная очистка nullable-поля в PATCH; undefined — поле не трогаем
     const sampleData: SampleUpdate = {
       registration_number: formData.registration_number,
       sample_type: formData.sample_type ?? null,
@@ -273,22 +274,24 @@ export const useEditSampleModal = ({
       test_object: formData.test_object,
       sampling_date: formData.sampling_date
         ? dayjs(formData.sampling_date).format('YYYY-MM-DD')
-        : undefined,
+        : null,
       receiving_date: formData.receiving_date
         ? dayjs(formData.receiving_date).format('YYYY-MM-DD')
-        : undefined,
-      branch_id: formData.branch_id || undefined,
-      sampling_location_id: formData.sampling_location_id || undefined,
-      well: formData.well || undefined,
-      mode: formData.mode || undefined,
+        : null,
+      branch_id: formData.branch_id ?? null,
+      sampling_location_id: formData.sampling_location_id ?? null,
+      well: optionalText(formData.well) ?? null,
+      mode: formData.mode ?? null,
       indicators_count: canShow('indicators_count')
         ? (formData.indicators_count ?? null)
         : undefined,
-      test_object_nd: optionalText(formData.test_object_nd),
+      test_object_nd: optionalText(formData.test_object_nd) ?? null,
       selection_conditions:
         Object.keys(processedSelectionConditions).length > 0
           ? processedSelectionConditions
-          : undefined,
+          : selectionConditionsFields.length > 0
+            ? null
+            : undefined,
     };
 
     try {

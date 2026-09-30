@@ -54,8 +54,8 @@ export interface ProtocolCreate {
 
 /** Данные для обновления протокола. */
 export interface ProtocolUpdate {
-  test_protocol_number?: string;
-  test_protocol_date?: string;
+  test_protocol_number?: string | null;
+  test_protocol_date?: string | null;
   is_accredited?: boolean;
   sampling_act_number?: string;
   sampling_act_date?: string | null;
@@ -63,13 +63,13 @@ export interface ProtocolUpdate {
   sampling_request_date?: string | null;
   sampling_method_nd?: string | null;
   sampling_plan_number?: string | null;
-  issued?: string;
-  approved?: string;
-  issued_position?: string;
-  approved_position?: string;
-  protocol_template_id?: number;
+  issued?: string | null;
+  approved?: string | null;
+  issued_position?: string | null;
+  approved_position?: string | null;
+  protocol_template_id?: number | null;
   laboratory_id?: number;
-  department_id?: number;
+  department_id?: number | null;
   samples?: number[];
 }
 

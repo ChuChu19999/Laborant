@@ -232,28 +232,29 @@ export const useEditProtocolModal = ({
       return;
     }
 
+    // null — явная очистка nullable-поля в PATCH; samples всегда шлём, в т.ч. [] для снятия привязок
     const protocolData: ProtocolUpdate = {
-      test_protocol_number: formData.test_protocol_number || undefined,
+      test_protocol_number: optionalText(formData.test_protocol_number) ?? null,
       test_protocol_date: formData.test_protocol_date
         ? formData.test_protocol_date.format('YYYY-MM-DD')
-        : undefined,
+        : null,
       is_accredited: formData.is_accredited,
       sampling_act_number: formData.sampling_act_number,
       sampling_act_date: formData.sampling_act_date
         ? formData.sampling_act_date.format('YYYY-MM-DD')
-        : undefined,
-      sampling_request_number: optionalText(formData.sampling_request_number),
+        : null,
+      sampling_request_number: optionalText(formData.sampling_request_number) ?? null,
       sampling_request_date: formData.sampling_request_date
         ? formData.sampling_request_date.format('YYYY-MM-DD')
-        : undefined,
-      sampling_method_nd: optionalText(formData.sampling_method_nd),
-      sampling_plan_number: optionalText(formData.sampling_plan_number),
-      issued: formData.issued?.hsnils || undefined,
-      approved: formData.approved?.hsnils || undefined,
-      issued_position: formData.issued_position || undefined,
-      approved_position: formData.approved_position || undefined,
-      protocol_template_id: formData.protocol_template_id || undefined,
-      samples: formData.samples.length > 0 ? formData.samples : undefined,
+        : null,
+      sampling_method_nd: optionalText(formData.sampling_method_nd) ?? null,
+      sampling_plan_number: optionalText(formData.sampling_plan_number) ?? null,
+      issued: formData.issued?.hsnils ?? null,
+      approved: formData.approved?.hsnils ?? null,
+      issued_position: formData.issued_position ?? null,
+      approved_position: formData.approved_position ?? null,
+      protocol_template_id: formData.protocol_template_id ?? null,
+      samples: formData.samples,
     };
 
     try {
