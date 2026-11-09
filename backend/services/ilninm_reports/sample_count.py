@@ -504,8 +504,8 @@ def _build_ois_en_yaha(
     lines = [f"{len(items)} шт"]
     for loc_name in sorted(by_loc.keys()):
         loc_samples = by_loc[loc_name]
-        pok = sum(_sample_indicators_count(s) for s in loc_samples)
-        lines.append(f"{loc_name} по {pok} пок")
+        for part in _build_pok_distribution_lines(loc_samples):
+            lines.append(f"{loc_name} {part}")
     return "\n".join(lines), items
 
 

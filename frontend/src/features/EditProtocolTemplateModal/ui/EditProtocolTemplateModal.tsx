@@ -1,3 +1,4 @@
+import { InputNumber } from 'antd';
 import { ExcelEditor } from '@/entities/Protocol';
 import { Button } from '@/shared/ui/Button';
 import { FormField } from '@/shared/ui/FormField';
@@ -168,6 +169,30 @@ const EditProtocolTemplateModal = ({
                     </div>
                   )}
                 </FormField>
+
+                <FormField
+                  label="Размер шрифта нижнего колонтитула, pt"
+                  labelClassName="edit-protocol-template-form-label"
+                  itemClassName="edit-protocol-template-form-group"
+                  error={
+                    modal.errors.footer_font_size ? (
+                      <div className="form-error">{modal.errors.footer_font_size}</div>
+                    ) : undefined
+                  }
+                >
+                  {fieldId => (
+                    <InputNumber
+                      id={fieldId}
+                      min={1}
+                      max={72}
+                      value={modal.footerFontSize}
+                      onChange={modal.updateFooterFontSize}
+                      className="footer-font-size-input"
+                      style={{ width: '100%' }}
+                      status={modal.errors.footer_font_size ? 'error' : undefined}
+                    />
+                  )}
+                </FormField>
               </>
             )}
           </div>
@@ -185,6 +210,29 @@ const EditProtocolTemplateModal = ({
           </div>
         ) : !modal.selectedSection ? (
           <div className="sections-list">
+            <FormField
+              label="Размер шрифта нижнего колонтитула, pt"
+              labelClassName="edit-protocol-template-form-label"
+              itemClassName="edit-protocol-template-form-group"
+              error={
+                modal.errors.footer_font_size ? (
+                  <div className="form-error">{modal.errors.footer_font_size}</div>
+                ) : undefined
+              }
+            >
+              {fieldId => (
+                <InputNumber
+                  id={fieldId}
+                  min={1}
+                  max={72}
+                  value={modal.footerFontSize}
+                  onChange={modal.updateFooterFontSize}
+                  className="footer-font-size-input"
+                  style={{ width: '100%' }}
+                  status={modal.errors.footer_font_size ? 'error' : undefined}
+                />
+              )}
+            </FormField>
             {modal.sections.map(section => (
               <button
                 type="button"

@@ -1,6 +1,7 @@
 from __future__ import annotations
 import pendulum
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, cast, func, select
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from models.nd_norm import NdNorm
@@ -111,6 +112,16 @@ async def get_nd_norms(
 
     items = await execute_scalars_all(db, query)
     return items, total
+
+
+async def get_nd_norms_by_method_id(db: AsyncSession, method_id: int) -> list[NdNorm]:
+    """Вернуть активные нормы НД, в method_data которых есть указанный method_id."""
+    query = (
+        filter_not_deleted(select(NdNorm), NdNorm.deleted_at)
+        .where(cast(NdNorm.method_data, JSONB).contains([{"method_id": method_id}]))
+        .options(selectinload(NdNorm.laboratory), selectinload(NdNorm.department))
+    )
+    return await execute_scalars_all(db, query)
 
 
 async def add_nd_norm(db: AsyncSession, nd_norm: NdNorm) -> NdNorm:

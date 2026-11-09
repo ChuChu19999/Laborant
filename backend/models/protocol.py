@@ -87,6 +87,13 @@ class ProtocolTemplate(BaseModel):
     version: Mapped[str] = mapped_column(String(8), nullable=False, comment="Версия шаблона (например, v1)")
     file: Mapped[str] = mapped_column(String, nullable=False, comment="xlsx файл")
     file_name: Mapped[str] = mapped_column(String(100), nullable=False, comment="Имя файла")
+    footer_font_size: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=11,
+        server_default="11",
+        comment="Размер шрифта нижнего колонтитула (pt)",
+    )
     laboratory_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey(f"{get_database_schema()}.laboratories.id", ondelete="CASCADE"),

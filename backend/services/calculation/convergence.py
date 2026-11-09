@@ -71,34 +71,34 @@ def evaluate_convergence(
             logger.error("Ошибка при проверке условия повторяемости: {}", e)
             raise DomainValidationError(f"Ошибка при проверке условия повторяемости: {e!s}") from e
 
+    # Приоритет: absence → traces → custom → unsatisfactory → satisfactory.
     convergence_result = "satisfactory"
     custom_value: str | None = None
-    for condition in formulas:
-        if condition.get("convergence_value") != "custom" or not condition.get("custom_value"):
-            continue
-        formula = str(condition.get("formula") or "").strip()
-        if not formula:
-            continue
-        entry = cached.get(id(condition))
-        try:
-            if entry is not None and entry[0] == "ok":
-                condition_result = entry[1]
-            else:
-                condition_result = bool(evaluate_formula(formula, variables_rounded, is_condition=True))
-            if condition_result:
-                convergence_result = "custom"
-                custom_value = condition["custom_value"]
-                break
-        except CALC_ERRORS as e:
-            logger.error("Ошибка при проверке особого условия: {}", e)
-            continue
-
-    if convergence_result != "custom":
-        if "absence" in satisfied_conditions:
-            convergence_result = "absence"
-        elif "traces" in satisfied_conditions:
-            convergence_result = "traces"
-        elif "unsatisfactory" in satisfied_conditions:
+    if "absence" in satisfied_conditions:
+        convergence_result = "absence"
+    elif "traces" in satisfied_conditions:
+        convergence_result = "traces"
+    else:
+        for condition in formulas:
+            if condition.get("convergence_value") != "custom" or not condition.get("custom_value"):
+                continue
+            formula = str(condition.get("formula") or "").strip()
+            if not formula:
+                continue
+            entry = cached.get(id(condition))
+            try:
+                if entry is not None and entry[0] == "ok":
+                    condition_result = entry[1]
+                else:
+                    condition_result = bool(evaluate_formula(formula, variables_rounded, is_condition=True))
+                if condition_result:
+                    convergence_result = "custom"
+                    custom_value = condition["custom_value"]
+                    break
+            except CALC_ERRORS as e:
+                logger.error("Ошибка при проверке особого условия: {}", e)
+                continue
+        if convergence_result != "custom" and "unsatisfactory" in satisfied_conditions:
             convergence_result = "unsatisfactory"
 
     logger.debug(

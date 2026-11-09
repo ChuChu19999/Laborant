@@ -537,11 +537,9 @@ export const useCreateResearchMethodModal = ({
           notify.error('Выбранные объекты испытаний не найдены в справочнике');
           return;
         }
-        const groupId = loadedMethod.groups?.find(group => group.deleted_at == null)?.id;
         const response = await replaceResearchMethodMutation.mutateAsync({
           editMethodId,
           data: dataToSend,
-          groupId,
         });
         onSuccess?.(response);
         onClose();

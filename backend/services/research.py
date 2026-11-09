@@ -23,6 +23,7 @@ from schemas.research import (
 )
 from services.department import require_department_by_id
 from services.laboratory import require_laboratory_by_id
+from services.nd_norm import remap_nd_norm_method_ids
 from services.sample.service import require_sample_by_id
 from services.test_object import (
     resolve_tag_by_name,
@@ -212,6 +213,39 @@ async def delete_research_method(db: AsyncSession, method: ResearchMethod) -> No
     """Мягко удалить метод исследования."""
     method.soft_delete()
     await flush_entity(db)
+
+
+async def replace_research_method(
+    db: AsyncSession,
+    old_method: ResearchMethod,
+    method_data: ResearchMethodCreate,
+) -> ResearchMethod:
+    """
+    Заменить метод новой версией.
+
+    Создаёт новый метод, переносит method_id в нормах НД, обновляет состав активной
+    группы (если была) и мягко удаляет старую версию.
+    """
+    active_group = next((group for group in (old_method.groups or []) if group.deleted_at is None), None)
+    new_method = await create_research_method(db, method_data)
+    await remap_nd_norm_method_ids(db, old_method.id, new_method.id)
+
+    if active_group is not None:
+        group_with_all = await get_research_method_group_by_id(db, active_group.id, include_deleted=True)
+        if not group_with_all:
+            raise NotFoundError("Группа методов исследования не найдена")
+        method_ids = [method.id for method in group_with_all.methods]
+        replaced_ids = [new_method.id if method_id == old_method.id else method_id for method_id in method_ids]
+        if old_method.id not in replaced_ids:
+            replaced_ids.append(old_method.id)
+        await update_research_method_group(
+            db,
+            active_group,
+            ResearchMethodGroupUpdate(name=None, method_ids=replaced_ids),
+        )
+
+    await delete_research_method(db, old_method)
+    return await require_research_method_by_id(db, new_method.id)
 
 
 def resolve_research_method_update_scope(

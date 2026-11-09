@@ -117,6 +117,12 @@ class ProtocolTemplateCreate(ProtocolTemplateBase):
     file: NonEmptyStr = Field(..., description="xlsx файл (base64 или путь)")
     laboratory_id: int = Field(..., description="ID лаборатории")
     department_id: int | None = Field(None, description="ID подразделения")
+    footer_font_size: int = Field(
+        11,
+        ge=1,
+        le=72,
+        description="Размер шрифта нижнего колонтитула (pt)",
+    )
 
 
 class ProtocolTemplateUpdate(BaseModel):
@@ -125,6 +131,7 @@ class ProtocolTemplateUpdate(BaseModel):
     name: OptionalNonEmptyStr = Field(None, max_length=100)
     file: OptionalNonEmptyStr = None
     file_name: OptionalNonEmptyStr = Field(None, max_length=100)
+    footer_font_size: int | None = Field(None, ge=1, le=72)
 
 
 class ProtocolTemplateResponse(ProtocolTemplateBase):
@@ -134,6 +141,7 @@ class ProtocolTemplateResponse(ProtocolTemplateBase):
 
     id: int
     version: str
+    footer_font_size: int
     laboratory_id: int
     department_id: int | None = None
     laboratory: Any = Field(default=None, exclude=True)

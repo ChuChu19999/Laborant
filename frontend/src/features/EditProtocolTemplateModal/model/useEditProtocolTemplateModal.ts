@@ -5,6 +5,7 @@ import {
   useCreateProtocolTemplate,
   useProtocolTemplate,
   useSaveProtocolTemplateExcelSection,
+  useUpdateProtocolTemplate,
 } from '@/entities/Protocol';
 import { extractErrorMessage } from '@/shared/lib/errors';
 import { notify } from '@/shared/lib/notify';
@@ -16,6 +17,8 @@ export const PROTOCOL_TEMPLATE_SECTIONS = [
     description: 'Редактирование шапки протокола',
   },
 ] as const;
+
+export const DEFAULT_FOOTER_FONT_SIZE = 11;
 
 export type ProtocolTemplateSection = (typeof PROTOCOL_TEMPLATE_SECTIONS)[number];
 
@@ -56,11 +59,13 @@ export const useEditProtocolTemplateModal = ({
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [newTemplateName, setNewTemplateName] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [footerFontSize, setFooterFontSize] = useState(DEFAULT_FOOTER_FONT_SIZE);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [excelData, setExcelData] = useState<(string | null)[][] | null>(null);
   const [cellStyles, setCellStyles] = useState<Record<string, CellStyle>>({});
 
   const createTemplateMutation = useCreateProtocolTemplate();
+  const updateTemplateMutation = useUpdateProtocolTemplate();
   const saveExcelSectionMutation = useSaveProtocolTemplateExcelSection();
 
   const { data: availableTemplates = [], isLoading: templatesLoading } =
@@ -79,17 +84,25 @@ export const useEditProtocolTemplateModal = ({
       setIsCreatingNew(false);
       setNewTemplateName('');
       setSelectedFile(null);
+      setFooterFontSize(DEFAULT_FOOTER_FONT_SIZE);
       setErrors({});
       setExcelData(null);
       setCellStyles({});
     }
   }, [open]);
 
+  useEffect(() => {
+    if (activeTemplate?.footer_font_size != null) {
+      setFooterFontSize(activeTemplate.footer_font_size);
+    }
+  }, [activeTemplate?.id, activeTemplate?.footer_font_size]);
+
   const handleTemplateChange = (value: unknown) => {
     if (value === 'new') {
       setIsCreatingNew(true);
       setSelectedTemplateId(null);
       setSelectedSection(null);
+      setFooterFontSize(DEFAULT_FOOTER_FONT_SIZE);
     } else if (typeof value === 'number') {
       setIsCreatingNew(false);
       setSelectedTemplateId(value);
@@ -112,6 +125,11 @@ export const useEditProtocolTemplateModal = ({
     setErrors(prev => ({ ...prev, name: '' }));
   };
 
+  const updateFooterFontSize = (value: number | null) => {
+    setFooterFontSize(value ?? DEFAULT_FOOTER_FONT_SIZE);
+    setErrors(prev => ({ ...prev, footer_font_size: '' }));
+  };
+
   const handleCreateNewTemplate = async () => {
     if (!newTemplateName.trim()) {
       setErrors(prev => ({ ...prev, name: 'Введите название шаблона' }));
@@ -120,6 +138,14 @@ export const useEditProtocolTemplateModal = ({
 
     if (!selectedFile) {
       setErrors(prev => ({ ...prev, file: 'Выберите файл шаблона' }));
+      return;
+    }
+
+    if (!Number.isInteger(footerFontSize) || footerFontSize < 1 || footerFontSize > 72) {
+      setErrors(prev => ({
+        ...prev,
+        footer_font_size: 'Укажите размер шрифта от 1 до 72',
+      }));
       return;
     }
 
@@ -133,11 +159,13 @@ export const useEditProtocolTemplateModal = ({
         file: fileBase64,
         laboratory_id: laboratoryId,
         department_id: departmentId,
+        footer_font_size: footerFontSize,
       });
       setSelectedTemplateId(createdTemplate.id);
       setIsCreatingNew(false);
       setNewTemplateName('');
       setSelectedFile(null);
+      setFooterFontSize(createdTemplate.footer_font_size ?? DEFAULT_FOOTER_FONT_SIZE);
       notify.success('Шаблон успешно добавлен');
     } catch (error) {
       notify.error(extractErrorMessage(error, 'Не удалось добавить шаблон'));
@@ -168,6 +196,36 @@ export const useEditProtocolTemplateModal = ({
     setSelectedSection(null);
   };
 
+  const handleSaveFooterFontSize = async () => {
+    if (!activeTemplate) {
+      return;
+    }
+    if (!Number.isInteger(footerFontSize) || footerFontSize < 1 || footerFontSize > 72) {
+      setErrors(prev => ({
+        ...prev,
+        footer_font_size: 'Укажите размер шрифта от 1 до 72',
+      }));
+      return;
+    }
+    if (footerFontSize === activeTemplate.footer_font_size) {
+      notify.info('Размер шрифта колонтитула не изменился');
+      return;
+    }
+    setLoading(true);
+    try {
+      const updated = await updateTemplateMutation.mutateAsync({
+        id: activeTemplate.id,
+        data: { footer_font_size: footerFontSize },
+      });
+      setFooterFontSize(updated.footer_font_size);
+      notify.success('Размер шрифта колонтитула сохранён');
+    } catch (error) {
+      notify.error(extractErrorMessage(error, 'Не удалось сохранить размер шрифта'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSave = async () => {
     try {
       if (isCreatingNew) {
@@ -181,7 +239,7 @@ export const useEditProtocolTemplateModal = ({
       }
 
       if (!selectedSection) {
-        notify.info('Выберите раздел для редактирования');
+        await handleSaveFooterFontSize();
         return;
       }
 
@@ -223,6 +281,7 @@ export const useEditProtocolTemplateModal = ({
     setIsCreatingNew(false);
     setNewTemplateName('');
     setSelectedFile(null);
+    setFooterFontSize(DEFAULT_FOOTER_FONT_SIZE);
     setErrors({});
     setExcelData(null);
     setCellStyles({});
@@ -236,6 +295,7 @@ export const useEditProtocolTemplateModal = ({
     isCreatingNew,
     newTemplateName,
     selectedFile,
+    footerFontSize,
     errors,
     templates,
     templatesLoading,
@@ -246,6 +306,7 @@ export const useEditProtocolTemplateModal = ({
     handleFileSelect,
     clearSelectedFile,
     updateNewTemplateName,
+    updateFooterFontSize,
     handleSectionSelect,
     handleDataChange,
     handleBackToSections,

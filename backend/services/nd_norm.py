@@ -159,6 +159,48 @@ async def update_nd_norm(
     return await require_nd_norm_by_id(db, nd_norm.id)
 
 
+async def remap_nd_norm_method_ids(
+    db: AsyncSession,
+    old_method_id: int,
+    new_method_id: int,
+) -> int:
+    """
+    Перенести method_id в нормах НД со старого метода на новый.
+
+    Старую норму мягко удаляет и создаёт новую с обновлённым method_data.
+    """
+    if old_method_id == new_method_id:
+        return 0
+    norms = await nd_norm_repo.get_nd_norms_by_method_id(db, old_method_id)
+    replaced = 0
+    for norm in norms:
+        changed = False
+        new_data: list[dict] = []
+        for item in norm.method_data or []:
+            entry = dict(item)
+            if entry.get("method_id") == old_method_id:
+                entry["method_id"] = new_method_id
+                changed = True
+            new_data.append(entry)
+        if not changed:
+            continue
+        norm.soft_delete()
+        await nd_norm_repo.add_nd_norm(
+            db,
+            NdNorm(
+                name=norm.name,
+                test_object=norm.test_object,
+                laboratory_id=norm.laboratory_id,
+                department_id=norm.department_id,
+                method_data=new_data,
+            ),
+        )
+        replaced += 1
+    if replaced:
+        await flush_entity(db)
+    return replaced
+
+
 async def delete_nd_norm(db: AsyncSession, nd_norm: NdNorm) -> None:
     """Мягко удалить норму НД."""
     nd_norm.soft_delete()

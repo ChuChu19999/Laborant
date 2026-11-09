@@ -92,6 +92,7 @@ export interface ProtocolTemplate {
   name: string;
   file_name: string;
   version: string;
+  footer_font_size: number;
   laboratory_id: number;
   department_id?: number;
   laboratory_name?: string;
@@ -299,6 +300,7 @@ export const protocolsApi = {
     file: string;
     laboratory_id: number;
     department_id?: number;
+    footer_font_size?: number;
   }): Promise<ProtocolTemplate> => {
     const response = await axiosInstance.post<ProtocolTemplate>('/api/protocol-templates/', data);
     return response.data;

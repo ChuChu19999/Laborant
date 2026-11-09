@@ -18,6 +18,7 @@ export {
   useDeleteProtocol,
   useGenerateProtocolExcel,
   useCreateProtocolTemplate,
+  useUpdateProtocolTemplate,
   useSaveProtocolTemplateExcelSection,
 } from './model/useProtocolsMutations';
 export { useProtocolsQueryStore } from './model/protocolsQueryStore';

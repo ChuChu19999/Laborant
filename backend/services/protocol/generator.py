@@ -37,6 +37,7 @@ from utils.calculation.fractional_keys import normalize_fractional_key
 from utils.date import ensure_datetime
 from utils.excel_typing import require_worksheet
 from utils.protocol.template_markers import (
+    CELL_NEWLINE_MARKER,
     END_WIDTH_MARKER,
     START_WIDTH_MARKER,
     adjust_cell_height_if_needed,
@@ -48,8 +49,10 @@ from utils.protocol.template_markers import (
     copy_row_formatting,
     copy_row_with_styles,
     copy_sheet_page_settings,
+    enable_wrap_text_if_multiline,
     find_protocol_end_row,
     format_measurement_error_value,
+    format_measurement_method_display,
     format_protocol_calculation_result,
     get_row_copy_max_col,
     get_template_content_bounds,
@@ -60,6 +63,8 @@ from utils.protocol.template_markers import (
     parse_if_col_condition,
     parse_if_line_condition,
     purge_sheet_cells_beyond,
+    replace_measurement_method_placeholder,
+    strip_cell_newline_marker,
     strip_if_line_marker,
     strip_table1_structural_markers,
     template_contains_marker,
@@ -316,6 +321,16 @@ async def get_marker_value_title(
         return ""
 
 
+def _selection_condition_bu_fallback(cell_value: str) -> str | None:
+    """При отсутствии условия отбора подставить б/у, если в ячейке есть и sel_cond, и {bu}."""
+    if "{bu}" not in cell_value or "{sel_cond_" not in cell_value:
+        return None
+    result = re.sub(r"\{sel_cond_[^}]+\}", "", cell_value)
+    result = result.replace("{bu}", "б/у")
+    result = re.sub(r"[ \t]{2,}", " ", result).strip()
+    return result if result else "б/у"
+
+
 def process_selection_conditions_row(
     samples: list[Sample],
     cell_value: str,
@@ -394,7 +409,7 @@ def process_selection_conditions_row(
 
     if not all_conditions:
         if has_condition_tags:
-            return None
+            return _selection_condition_bu_fallback(cell_value)
         if "{bu}" in cell_value:
             return cell_value.replace("{bu}", "б/у")
         return cell_value
@@ -406,16 +421,16 @@ def process_selection_conditions_row(
             break
 
     if has_condition_tags and current_index is None:
-        return None
+        return _selection_condition_bu_fallback(cell_value)
 
     if current_index is not None and current_index > len(all_conditions):
-        return None
+        return _selection_condition_bu_fallback(cell_value)
 
     if current_index is not None and current_index <= len(all_conditions):
         condition = all_conditions[current_index - 1]
 
         if not condition["value"] or condition["value"].strip() == "":
-            return None
+            return _selection_condition_bu_fallback(cell_value)
 
         result = cell_value
         name_aliases = {"name", "var", "variable"}
@@ -593,6 +608,17 @@ async def process_header_and_conditions(
     return last_row
 
 
+def _footer_font_size_mark(protocol: Protocol) -> str:
+    """Вернуть код размера шрифта колонтитула Excel (&N) из шаблона протокола."""
+    size = 11
+    template = getattr(protocol, "protocol_template", None)
+    if template is not None:
+        raw = getattr(template, "footer_font_size", None)
+        if isinstance(raw, int) and 1 <= raw <= 72:
+            size = raw
+    return f"&{size}"
+
+
 async def process_footer_test_protocol_number(protocol: Protocol, samples: list[Sample], text) -> _HeaderFooterPart:
     """Подставить номер протокола и аббревиатуру в тексте колонтитула."""
     orig_text = text
@@ -614,7 +640,7 @@ async def process_footer_test_protocol_number(protocol: Protocol, samples: list[
     result = result.replace("{date_protocol}", date_protocol)
 
     prefix = '&"Times New Roman,Обычный"'
-    size_mark = "&11"
+    size_mark = _footer_font_size_mark(protocol)
     if result.startswith(prefix):
         after = result[len(prefix) :]
         if after.startswith("&") and len(after) > 1 and after[1].isdigit():
@@ -915,6 +941,7 @@ def _fill_method_row_placeholders(
                 "{fractional_result}",
                 "{fractional_error}",
                 "{fractional_measurement_method}",
+                CELL_NEWLINE_MARKER,
             ):
                 value = value.replace(marker, "")
             cell.value = value.strip() or None
@@ -922,6 +949,7 @@ def _fill_method_row_placeholders(
 
         if "{id_method}" in value:
             value = value.replace("{id_method}", method_id if method_id is not None else "")
+        height_text: str | None = None
         if calc is not None:
             if "{name_method}" in value:
                 value = value.replace("{name_method}", calc.research_method.name or "")
@@ -938,8 +966,7 @@ def _fill_method_row_placeholders(
                 )
             if "{measurement_method}" in value:
                 measurement_method = calc.research_method.measurement_method or "-"
-                value = value.replace("{measurement_method}", measurement_method)
-                adjust_cell_height_if_needed(current_sheet, row_num, col, measurement_method)
+                value, height_text = replace_measurement_method_placeholder(value, measurement_method)
         else:
             for marker in (
                 "{result}",
@@ -950,7 +977,11 @@ def _fill_method_row_placeholders(
                 "{group_name}",
             ):
                 value = value.replace(marker, "")
+            value = strip_cell_newline_marker(value)
         cell.value = value.strip() if value.strip() else None
+        if height_text is not None:
+            enable_wrap_text_if_multiline(cell, height_text)
+            adjust_cell_height_if_needed(current_sheet, row_num, col, height_text)
 
 
 def _hide_template_row(
@@ -2464,10 +2495,12 @@ def _resolve_column_cell_value_sync(
             value = value.replace("{unit}", "")
 
     if "{measurement_method}" in value and calc and calc.research_method:
-        value = value.replace(
-            "{measurement_method}",
+        value, _ = replace_measurement_method_placeholder(
+            value,
             calc.research_method.measurement_method or "-",
         )
+    elif CELL_NEWLINE_MARKER in value:
+        value = strip_cell_newline_marker(value)
 
     if "{result}" in value:
         if method_calc:
@@ -2726,11 +2759,15 @@ def _write_column_table_row(
                 if template_value and (
                     "{measurement_method}" in str(template_value) or "{nd_code}" in str(template_value)
                 ):
-                    height_text = (
-                        (block.calc.research_method.nd_code or "")
-                        if "{nd_code}" in str(template_value)
-                        else (block.calc.research_method.measurement_method or "-")
-                    )
+                    template_text = str(template_value)
+                    if "{nd_code}" in template_text:
+                        height_text = block.calc.research_method.nd_code or ""
+                    else:
+                        height_text = format_measurement_method_display(
+                            block.calc.research_method.measurement_method or "-",
+                            break_parenthetical=CELL_NEWLINE_MARKER in template_text,
+                        )
+                    enable_wrap_text_if_multiline(cell, height_text)
                     adjust_cell_height_if_needed(
                         current_sheet,
                         target_row,
@@ -2833,11 +2870,14 @@ def _write_column_table_row(
             and isinstance(main_template_value, str)
             and ("{measurement_method}" in main_template_value or "{nd_code}" in main_template_value)
         ):
-            height_text = (
-                (block.calc.research_method.nd_code or "")
-                if "{nd_code}" in main_template_value
-                else (block.calc.research_method.measurement_method or "-")
-            )
+            if "{nd_code}" in main_template_value:
+                height_text = block.calc.research_method.nd_code or ""
+            else:
+                height_text = format_measurement_method_display(
+                    block.calc.research_method.measurement_method or "-",
+                    break_parenthetical=CELL_NEWLINE_MARKER in main_template_value,
+                )
+            enable_wrap_text_if_multiline(anchor, height_text)
             adjust_cell_height_if_needed(
                 current_sheet,
                 target_row,

@@ -22,6 +22,7 @@ from services.research import (
     delete_research_method,
     get_available_research_methods,
     get_research_methods,
+    replace_research_method,
     require_research_method_by_id,
     resolve_research_method_update_scope,
     update_research_method,
@@ -168,6 +169,35 @@ async def update_research_method_endpoint(
     lab_id, dept_id = resolve_research_method_update_scope(method, method_data)
     enforce_lab_management_access(effective, lab_id, dept_id)
     return await update_research_method(db, method, method_data)
+
+
+@router.post(
+    "/research-methods/{method_id:int}/replace/",
+    response_model=ResearchMethodResponse,
+    status_code=201,
+    summary="Замена метода исследования новой версией",
+    description=(
+        "Создаёт новую версию метода, переносит привязки норм НД на новый id, "
+        "обновляет состав группы при необходимости и мягко удаляет старую версию."
+    ),
+    responses={
+        201: {"description": "Метод исследования успешно заменён"},
+        400: {"description": "Некорректные данные для замены метода исследования"},
+        403: {"description": "Отказано в доступе"},
+        404: {"description": "Метод исследования не найден"},
+    },
+)
+# @IsAuthenticated
+async def replace_research_method_endpoint(
+    method_id: int,
+    method_data: ResearchMethodCreate,
+    db: DbSession,
+    effective: UserPermissions,
+):
+    old_method = await require_research_method_by_id(db, method_id)
+    enforce_lab_management_access(effective, old_method.laboratory_id, old_method.department_id)
+    enforce_lab_management_access(effective, method_data.laboratory_id, method_data.department_id)
+    return await replace_research_method(db, old_method, method_data)
 
 
 @router.delete(

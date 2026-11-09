@@ -139,6 +139,7 @@ async def save_excel_section(
         version=next_version,
         file=file_base64,
         file_name=current_template.file_name,
+        footer_font_size=current_template.footer_font_size,
         laboratory_id=current_template.laboratory_id,
         department_id=current_template.department_id,
     )

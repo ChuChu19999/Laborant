@@ -1370,3 +1370,51 @@ Verify: `npm run lint` OK.
 - `services/test_object._drop_branch_links_outside_visibility` — решение по `is_visible_in_scope`; `branch_repo.get_branches_by_ids`; association-repo только `get_branch_ids_linked_to_test_object` / `delete_test_object_branch_links_for_branches`.
 - GET/PUT `/branches/{id}/test-objects/`: service принимает уже загруженный `branch` (как delete).
 
+---
+
+## 09.11.2026
+
+### Backend
+
+#### §142. ОИС Ен-Яха: показатели без суммирования по пробам (09.11.2026)
+
+**Причина:** в `_build_ois_en_yaha` число показателей суммировалось по всем пробам места отбора (`sum(indicators_count)`), из‑за чего при одинаковом `indicators_count` получалось «показатели × пробы».
+
+**Сделано:** для каждого места отбора — `_build_pok_distribution_lines` (формат `место по N пок M шт`), как в соседних строках отчёта учёта проб.
+
+#### §143. `{measurement_method} {\n}` — перенос скобок в ячейке (09.11.2026)
+
+**Причина:** для текстов вроде «ГОСТ 33 (метод А)» нужен опциональный перенос фрагмента в скобках на новую строку внутри ячейки Excel.
+
+**Сделано:** при наличии служебной метки `{\n}` рядом с `{measurement_method}` — `format_measurement_method_display` переносит `(...)` через `\n`, включает `wrap_text`, правит высоту строки; без `{\n}` текст остаётся в одну строку. Обработка в `_fill_method_row_placeholders` и `_resolve_column_cell_value_sync`.
+
+#### §144. Пробел после «±» в `{measurement_error}` (09.11.2026)
+
+**Причина:** в ячейке `{result} {measurement_error}` могло получиться `125 ±2` без пробела после знака.
+
+**Сделано:** `format_measurement_error_value` всегда нормализует к `± N` (и если в значении уже был `±`/`± `).
+
+#### §145. Перенос норм НД при замене метода исследования (09.11.2026)
+
+**Причина:** при редактировании метод создавался с новым `id`, а `nd_norms.method_data[].method_id` оставался на старой (удалённой) версии.
+
+**Сделано:** `POST /research-methods/{id}/replace/` — создание новой версии, `remap_nd_norm_method_ids`, обновление группы, soft-delete старого; фронт `useReplaceResearchMethod` ходит в один эндпоинт и инвалидирует `ndNormKeys`.
+
+#### §147. Перепривязка норм НД через soft-delete + create (09.11.2026)
+
+**Причина:** при смене `method_id` нельзя править старую норму на месте — нужна новая версия записи.
+
+**Сделано:** `remap_nd_norm_method_ids` и скрипт `remap_nd_norm_methods.py` — soft-delete старой нормы и создание новой с обновлённым `method_data`.
+
+#### §148. Приоритет сходимости: absence/traces выше custom (09.11.2026)
+
+**Причина:** при одновременном срабатывании `absence` и `custom` (массовая доля воды: V₀=0 и Xср≤0,03) отдавался текст custom вместо «отсутствие».
+
+**Сделано:** в `evaluate_convergence` порядок `absence → traces → custom → unsatisfactory → satisfactory`.
+
+#### §146. Размер шрифта нижнего колонтитула в шаблоне протокола (09.11.2026)
+
+**Причина:** размер `&11` был захардкожен в генераторе; нужен настраиваемый параметр шаблона.
+
+**Сделано:** `protocol_templates.footer_font_size` (миграция `c0d1e2f3a4b5`, server_default 11 для существующих); Create/Update/Response; копирование при новой версии Excel; генератор берёт размер из шаблона; UI в модалке шаблона (создание и редактирование), по умолчанию 11.
+

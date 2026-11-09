@@ -169,6 +169,17 @@ export const researchApi = {
     return response.data;
   },
 
+  replaceResearchMethod: async (
+    id: number,
+    data: ResearchMethodCreate
+  ): Promise<ResearchMethod> => {
+    const response = await axiosInstance.post<ResearchMethod>(
+      `/api/research-methods/${id}/replace/`,
+      data
+    );
+    return response.data;
+  },
+
   deleteResearchMethod: async (id: number): Promise<void> => {
     await axiosInstance.delete(`/api/research-methods/${id}/`);
   },

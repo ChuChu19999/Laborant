@@ -71,6 +71,7 @@ type CreateProtocolTemplateVariables = {
   file: string;
   laboratory_id: number;
   department_id?: number;
+  footer_font_size?: number;
 };
 
 /** Создаёт шаблон протокола. */
@@ -79,6 +80,15 @@ export const useCreateProtocolTemplate = () => {
     data => protocolsApi.createProtocolTemplate(data),
     [protocolKeys.templates.all]
   );
+};
+
+/** Обновляет шаблон протокола. */
+export const useUpdateProtocolTemplate = () => {
+  return useAutoInvalidateMutation<
+    ProtocolTemplate,
+    unknown,
+    { id: number; data: Partial<ProtocolTemplate> & { file?: string } }
+  >(({ id, data }) => protocolsApi.updateProtocolTemplate(id, data), [protocolKeys.templates.all]);
 };
 
 /** Сохраняет секцию Excel шаблона протокола. */

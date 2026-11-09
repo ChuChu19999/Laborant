@@ -87,6 +87,7 @@ async def create_protocol_template(db: AsyncSession, template_data: ProtocolTemp
         version=next_version,
         file=sanitized_file,
         file_name=template_data.file_name,
+        footer_font_size=template_data.footer_font_size,
         laboratory_id=template_data.laboratory_id,
         department_id=template_data.department_id,
     )

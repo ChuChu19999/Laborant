@@ -1,3 +1,4 @@
+import { ndNormKeys } from '@/entities/NdNorm/@x/ResearchMethod';
 import { notify } from '@/shared/lib/notify';
 import { useAutoInvalidateMutation } from '@/shared/model';
 import {
@@ -75,7 +76,7 @@ export const useDeleteResearchMethodGroup = () => {
   );
 };
 
-/** Заменяет метод новой версией (создаёт новый, обновляет группу, затем удаляет старый). */
+/** Заменяет метод новой версией (бэкенд: создание, перенос норм НД, группа, удаление старого). */
 export const useReplaceResearchMethod = () => {
   return useAutoInvalidateMutation<
     ResearchMethod,
@@ -83,31 +84,10 @@ export const useReplaceResearchMethod = () => {
     {
       editMethodId: number;
       data: ResearchMethodCreate;
-      groupId?: number;
     }
   >(
-    async ({ editMethodId, data, groupId }) => {
-      let groupMethodIds: number[] | null = null;
-      if (groupId != null) {
-        const group = await researchApi.getResearchMethodGroup(groupId, {
-          include_deleted: true,
-        });
-        groupMethodIds = group.methods.map(m => m.id);
-      }
-      // Сначала создаём новую версию: при ошибке валидации старый метод и группа не страдают.
-      const response = await researchApi.createResearchMethod(data);
-      if (groupId != null && groupMethodIds != null) {
-        const newMethodIds = groupMethodIds.map(id => (id === editMethodId ? response.id : id));
-        // Старая версия остаётся в связях группы (после удаления ниже).
-        if (!newMethodIds.includes(editMethodId)) {
-          newMethodIds.push(editMethodId);
-        }
-        await researchApi.updateResearchMethodGroup(groupId, { method_ids: newMethodIds });
-      }
-      await researchApi.deleteResearchMethod(editMethodId);
-      return response;
-    },
-    [researchMethodKeys.all, researchMethodGroupKeys.all],
+    ({ editMethodId, data }) => researchApi.replaceResearchMethod(editMethodId, data),
+    [researchMethodKeys.all, researchMethodGroupKeys.all, ndNormKeys.all],
     {
       onSuccess: () => {
         notify.success('Метод исследования успешно обновлён');

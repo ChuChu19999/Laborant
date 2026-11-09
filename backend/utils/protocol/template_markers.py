@@ -6,7 +6,7 @@ from io import BytesIO
 from math import ceil
 import re
 import openpyxl
-from openpyxl.styles import Font
+from openpyxl.styles import Alignment, Font
 from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.worksheet.cell_range import CellRange
 from openpyxl.worksheet.dimensions import RowDimension
@@ -35,7 +35,10 @@ IF_LINE_CONDITION_PATTERN = re.compile(
     r"(name_method|group_name)\s*=\s*[\"“«]([^\"”»]+)[\"”»]",
     re.IGNORECASE,
 )
+# «ГОСТ 33 (метод А)» → перенос скобок на новую строку при наличии метки {\n}.
+_PARENTHETICAL_GROUP_RE = re.compile(r"\s+(\([^)]*\))")
 IF_MULTIPLE_SAMPLES_MARKER = "{if multiple samples line}"
+CELL_NEWLINE_MARKER = r"{\n}"
 START_WIDTH_MARKER = "{{start_width}}"
 END_WIDTH_MARKER = "{{end_width}}"
 TABLE1_STRUCTURAL_MARKERS = (
@@ -131,6 +134,63 @@ def strip_table1_structural_markers(cell_text: str) -> str:
     return value.strip()
 
 
+def strip_cell_newline_marker(cell_text: str) -> str:
+    """Убирает служебную метку {\\n} из текста ячейки."""
+    if not cell_text or not isinstance(cell_text, str):
+        return cell_text
+    return cell_text.replace(CELL_NEWLINE_MARKER, "").strip()
+
+
+def format_measurement_method_display(text: str, *, break_parenthetical: bool) -> str:
+    """Вернуть текст метода измерения; при флаге — фрагмент в скобках с новой строки."""
+    if not break_parenthetical or not text:
+        return text
+    return _PARENTHETICAL_GROUP_RE.sub(r"\n\1", text)
+
+
+def replace_measurement_method_placeholder(
+    cell_text: str,
+    measurement_method: str,
+    *,
+    marker: str = "{measurement_method}",
+) -> tuple[str, str]:
+    """
+    Подставить marker в текст ячейки.
+
+    Если в ячейке есть {\\n}, фрагмент в скобках переносится на новую строку
+    (например «ГОСТ 33 (метод А)» → две строки), метка {\\n} удаляется.
+    Без {\\n} текст остаётся в одну строку.
+    """
+    if marker not in cell_text:
+        return cell_text, measurement_method
+    break_parenthetical = CELL_NEWLINE_MARKER in cell_text
+    display = format_measurement_method_display(
+        measurement_method,
+        break_parenthetical=break_parenthetical,
+    )
+    value = cell_text.replace(marker, display)
+    if break_parenthetical:
+        value = strip_cell_newline_marker(value)
+    return value, display
+
+
+def enable_wrap_text_if_multiline(cell, text: str) -> None:
+    """Включить перенос текста в ячейке, если в значении есть перевод строки."""
+    if not text or "\n" not in text:
+        return
+    current = cell.alignment
+    if current is not None and current.wrap_text:
+        return
+    cell.alignment = Alignment(
+        horizontal=current.horizontal if current else None,
+        vertical=current.vertical if current else None,
+        textRotation=current.textRotation if current else 0,
+        wrap_text=True,
+        shrinkToFit=current.shrinkToFit if current else None,
+        indent=current.indent if current else 0,
+    )
+
+
 def normalize_protocol_label(value: str | None) -> str:
     """
     Нормализовать подпись метода/группы для сравнения с метками шаблона.
@@ -158,11 +218,15 @@ def group_name_matches(required: str, actual: str) -> bool:
 
 
 def format_measurement_error_value(error_value: str | None) -> str:
-    """Форматирует погрешность для ячейки протокола."""
+    """Форматирует погрешность для ячейки протокола (всегда «± N», с пробелом после знака)."""
     if error_value and error_value.startswith("-"):
         return error_value
     if error_value and error_value != "-":
-        return f"±{error_value}"
+        text = str(error_value).strip()
+        if text.startswith("±"):
+            rest = text[1:].lstrip()
+            return f"± {rest}" if rest else "±"
+        return f"± {text}"
     return "-"
 
 
