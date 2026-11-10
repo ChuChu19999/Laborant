@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter, Query
+from core.auth_decorators import IsAuthenticated
 from core.deps import CalculationListFiltersDep, DbSession, UserPermissions
 from schemas.calculation import (
     CalculateRequest,
@@ -45,7 +46,7 @@ router = APIRouter()
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_calculations(
     db: DbSession,
     effective: UserPermissions,
@@ -84,7 +85,7 @@ async def list_calculations(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_calculations_by_sample_endpoint(
     sample_id: int,
     db: DbSession,
@@ -118,7 +119,7 @@ async def get_calculations_by_sample_endpoint(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_calculation_endpoint(
     calculation_data: CalculationCreate,
     db: DbSession,
@@ -147,7 +148,7 @@ async def create_calculation_endpoint(
         404: {"description": "Расчёт или метод не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_calculation_methodology_choice_endpoint(
     calculation_id: int,
     db: DbSession,
@@ -175,7 +176,7 @@ async def get_calculation_methodology_choice_endpoint(
         404: {"description": "Расчёт не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_calculation(
     calculation_id: int,
     db: DbSession,
@@ -203,7 +204,7 @@ async def get_calculation(
         404: {"description": "Расчёт не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_calculation_endpoint(
     calculation_id: int,
     calculation_data: CalculationUpdate,
@@ -227,7 +228,7 @@ async def update_calculation_endpoint(
         404: {"description": "Расчёт не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_calculation_endpoint(
     calculation_id: int,
     db: DbSession,
@@ -292,7 +293,7 @@ async def replace_calculation_endpoint(
         404: {"description": "Метод исследования не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def calculate_endpoint(
     request: CalculateRequest,
     db: DbSession,

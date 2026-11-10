@@ -1,6 +1,7 @@
 from __future__ import annotations
 from fastapi import APIRouter
 from starlette.responses import Response
+from core.auth_decorators import IsAuthenticated
 from core.deps import DbSession, ProtocolListFiltersDep, UserPermissions
 from core.responses import build_attachment_response
 from schemas.pagination import PaginatedResponse, build_paginated_response
@@ -38,7 +39,7 @@ router = APIRouter()
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_protocols(
     db: DbSession,
     effective: UserPermissions,
@@ -85,7 +86,7 @@ async def list_protocols(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_protocol_endpoint(
     protocol_data: ProtocolCreate,
     db: DbSession,
@@ -112,7 +113,7 @@ async def create_protocol_endpoint(
         404: {"description": "Протокол не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_protocol(
     protocol_id: int,
     db: DbSession,
@@ -140,7 +141,7 @@ async def get_protocol(
         404: {"description": "Протокол не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_protocol_endpoint(
     protocol_id: int,
     protocol_data: ProtocolUpdate,
@@ -164,7 +165,7 @@ async def update_protocol_endpoint(
         404: {"description": "Протокол не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_protocol_endpoint(
     protocol_id: int,
     db: DbSession,
@@ -196,7 +197,7 @@ async def delete_protocol_endpoint(
         404: {"description": "Протокол не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def generate_protocol_excel_endpoint(
     protocol_id: int,
     db: DbSession,

@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter
+from core.auth_decorators import IsAuthenticated
 from core.deps import BranchItemListFiltersDep, DbSession, UserPermissions
 from schemas.well_mode import WellModeCreate, WellModeResponse, WellModeUpdate
 from services.access_control import enforce_crud_access
@@ -22,7 +23,7 @@ router = APIRouter()
     description=("Возвращает список режимов скважин. Поддерживает фильтрацию по филиалам, поиск и сортировку."),
     responses={200: {"description": "Список режимов скважин успешно получен"}},
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_well_modes(
     db: DbSession,
     _effective: UserPermissions,
@@ -49,7 +50,7 @@ async def list_well_modes(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_well_mode(
     well_mode_data: WellModeCreate,
     db: DbSession,
@@ -76,7 +77,7 @@ async def create_well_mode(
         404: {"description": "Режим скважины не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_well_mode(
     well_mode_id: int,
     db: DbSession,
@@ -96,7 +97,7 @@ async def get_well_mode(
         404: {"description": "Режим скважины не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_well_mode(
     well_mode_id: int,
     well_mode_data: WellModeUpdate,
@@ -126,7 +127,7 @@ async def update_well_mode(
         404: {"description": "Режим скважины не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_well_mode(
     well_mode_id: int,
     db: DbSession,

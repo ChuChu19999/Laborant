@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter
+from core.auth_decorators import IsAuthenticated
 from core.deps import DbSession, RoleListFiltersDep, UserPermissions, require_admin
 from schemas.pagination import PaginatedResponse, build_paginated_response
 from schemas.role import RoleCreate, RoleResponse, RoleUpdate
@@ -29,7 +30,7 @@ router = APIRouter()
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_roles(
     db: DbSession,
     effective: UserPermissions,
@@ -59,7 +60,7 @@ async def list_roles(
         404: {"description": "Роль не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_role_endpoint(
     role_id: int,
     db: DbSession,
@@ -81,7 +82,7 @@ async def get_role_endpoint(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_role_endpoint(
     data: RoleCreate,
     db: DbSession,
@@ -102,7 +103,7 @@ async def create_role_endpoint(
         404: {"description": "Роль не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_role_endpoint(
     role_id: int,
     data: RoleUpdate,
@@ -125,7 +126,7 @@ async def update_role_endpoint(
         404: {"description": "Роль не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_role_endpoint(
     role_id: int,
     db: DbSession,

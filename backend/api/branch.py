@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter
+from core.auth_decorators import IsAuthenticated
 from core.deps import BranchListFiltersDep, DbSession, UserPermissions
 from schemas.branch import (
     BranchCreate,
@@ -31,7 +32,7 @@ router = APIRouter()
     ),
     responses={200: {"description": "Список филиалов успешно получен"}},
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_branches(
     db: DbSession,
     _effective: UserPermissions,
@@ -59,7 +60,7 @@ async def list_branches(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_branch(
     branch_data: BranchCreate,
     db: DbSession,
@@ -86,7 +87,7 @@ async def create_branch(
         404: {"description": "Филиал не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_branch_test_objects(
     branch_id: int,
     db: DbSession,
@@ -115,7 +116,7 @@ async def list_branch_test_objects(
         404: {"description": "Филиал не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def put_branch_test_objects(
     branch_id: int,
     data: BranchTestObjectsUpdate,
@@ -144,7 +145,7 @@ async def put_branch_test_objects(
         404: {"description": "Филиал не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_branch(
     branch_id: int,
     branch_data: BranchUpdate,
@@ -173,7 +174,7 @@ async def update_branch(
         404: {"description": "Филиал не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_branch(
     branch_id: int,
     db: DbSession,

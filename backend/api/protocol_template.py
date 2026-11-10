@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter, Form, Query
+from core.auth_decorators import IsAuthenticated
 from core.deps import DbSession, ScopeSortIncludeDeletedFiltersDep, UserPermissions
 from core.responses import build_attachment_response
 from schemas.pagination import PaginatedResponse, build_paginated_response
@@ -40,7 +41,7 @@ router = APIRouter()
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_protocol_templates(
     db: DbSession,
     effective: UserPermissions,
@@ -76,7 +77,7 @@ async def list_protocol_templates(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_available_protocol_templates(
     db: DbSession,
     effective: UserPermissions,
@@ -105,7 +106,7 @@ async def get_available_protocol_templates(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_protocol_template_endpoint(
     template_data: ProtocolTemplateCreate,
     db: DbSession,
@@ -139,7 +140,7 @@ async def create_protocol_template_endpoint(
         404: {"description": "Шаблон протокола не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_excel_styles_endpoint(
     db: DbSession,
     effective: UserPermissions,
@@ -163,7 +164,7 @@ async def get_excel_styles_endpoint(
         404: {"description": "Шаблон протокола не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_protocol_template(
     template_id: int,
     db: DbSession,
@@ -198,7 +199,7 @@ async def get_protocol_template(
         404: {"description": "Шаблон протокола не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_protocol_template_endpoint(
     template_id: int,
     template_data: ProtocolTemplateUpdate,
@@ -234,7 +235,7 @@ async def update_protocol_template_endpoint(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def save_excel_section_endpoint(
     db: DbSession,
     effective: UserPermissions,

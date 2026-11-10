@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter
+from core.auth_decorators import IsAuthenticated
 from core.deps import BranchListFiltersDep, DbSession, UserPermissions
 from schemas.sample_type import SampleTypeCreate, SampleTypeResponse, SampleTypeUpdate
 from services.access_control import enforce_crud_access
@@ -22,7 +23,7 @@ router = APIRouter()
     description="Возвращает справочник типов проб. Фильтруется по лаборатории и подразделению.",
     responses={200: {"description": "Список типов проб успешно получен"}},
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_sample_types(
     db: DbSession,
     effective: UserPermissions,
@@ -51,7 +52,7 @@ async def list_sample_types(
         409: {"description": "Тип пробы с таким названием уже существует"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_sample_type_endpoint(
     data: SampleTypeCreate,
     db: DbSession,
@@ -71,7 +72,7 @@ async def create_sample_type_endpoint(
         404: {"description": "Тип пробы не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_sample_type(
     sample_type_id: int,
     db: DbSession,
@@ -93,7 +94,7 @@ async def get_sample_type(
         404: {"description": "Тип пробы не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_sample_type_endpoint(
     sample_type_id: int,
     data: SampleTypeUpdate,
@@ -117,7 +118,7 @@ async def update_sample_type_endpoint(
         404: {"description": "Тип пробы не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_sample_type_endpoint(
     sample_type_id: int,
     db: DbSession,

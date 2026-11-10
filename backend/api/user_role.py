@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter
+from core.auth_decorators import IsAuthenticated
 from core.deps import CurrentUser, DbSession
 from schemas.role import UserPermissionsResponse
 from services.user_permissions import get_user_permissions_or_raise
@@ -18,7 +19,7 @@ router = APIRouter()
     ),
     responses={200: {"description": "Права успешно получены"}},
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_my_permissions(
     db: DbSession,
     decoded_token: CurrentUser,

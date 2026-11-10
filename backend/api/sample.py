@@ -1,6 +1,7 @@
 from __future__ import annotations
 from typing import Annotated
 from fastapi import APIRouter, Depends
+from core.auth_decorators import IsAuthenticated
 from core.deps import (
     DbSession,
     RegistrationNumbersFiltersDep,
@@ -76,7 +77,7 @@ async def _samples_export_prepared(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_samples(
     db: DbSession,
     effective: UserPermissions,
@@ -121,7 +122,7 @@ async def list_samples(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def export_samples(
     prepared: Annotated[SamplesExportPrepared, Depends(_samples_export_prepared)],
 ):
@@ -146,7 +147,7 @@ async def export_samples(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_sample_endpoint(
     sample_data: SampleCreate,
     db: DbSession,
@@ -184,7 +185,7 @@ async def create_sample_endpoint(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_registration_numbers(
     db: DbSession,
     effective: UserPermissions,
@@ -211,7 +212,7 @@ async def get_registration_numbers(
         404: {"description": "Проба не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_sample(
     sample_id: int,
     db: DbSession,
@@ -233,7 +234,7 @@ async def get_sample(
         404: {"description": "Проба не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_sample_endpoint(
     sample_id: int,
     sample_data: SampleUpdate,
@@ -256,7 +257,7 @@ async def update_sample_endpoint(
         404: {"description": "Проба не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_sample_endpoint(
     sample_id: int,
     db: DbSession,

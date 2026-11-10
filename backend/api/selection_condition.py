@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter
+from core.auth_decorators import IsAuthenticated
 from core.deps import DbSession, ScopeSortPaginationDep, UserPermissions
 from schemas.pagination import PaginatedResponse, build_paginated_response
 from schemas.selection_conditions import (
@@ -37,7 +38,7 @@ router = APIRouter()
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_selection_conditions(
     db: DbSession,
     effective: UserPermissions,
@@ -68,7 +69,7 @@ async def list_selection_conditions(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_selection_conditions_endpoint(
     conditions_data: SelectionConditionsCreate,
     db: DbSession,
@@ -89,7 +90,7 @@ async def create_selection_conditions_endpoint(
         404: {"description": "Условия отбора не найдены"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_selection_conditions_endpoint(
     conditions_id: int,
     conditions_data: SelectionConditionsUpdate,
@@ -113,7 +114,7 @@ async def update_selection_conditions_endpoint(
         404: {"description": "Условия отбора не найдены"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_selection_conditions_endpoint(
     conditions_id: int,
     db: DbSession,

@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter, Query
+from core.auth_decorators import IsAuthenticated
 from core.deps import DbSession, UserPermissions
 from schemas.fixtures import (
     FixtureDataResponse,
@@ -34,7 +35,7 @@ router = APIRouter()
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_fixture_directories_endpoint(
     effective: UserPermissions,
     laboratory_name: str = Query(..., description="Название лаборатории"),
@@ -57,7 +58,7 @@ async def get_fixture_directories_endpoint(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_research_methods_tree(
     db: DbSession,
     effective: UserPermissions,
@@ -80,7 +81,7 @@ async def get_research_methods_tree(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_fixtures(
     effective: UserPermissions,
     laboratory_name: str | None = Query(None, description="Название лаборатории (например, ИЛНиНМ)"),
@@ -105,7 +106,7 @@ async def get_fixtures(
         404: {"description": "Каталог фикстуры не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_fixture_files_endpoint(
     fixture_path: str,
     effective: UserPermissions,
@@ -128,7 +129,7 @@ async def list_fixture_files_endpoint(
         404: {"description": "Фикстура не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_fixture(
     fixture_path: str,
     effective: UserPermissions,

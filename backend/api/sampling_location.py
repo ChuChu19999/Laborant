@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter
+from core.auth_decorators import IsAuthenticated
 from core.deps import BranchItemListFiltersDep, DbSession, UserPermissions
 from schemas.sampling_location import (
     SamplingLocationCreate,
@@ -26,7 +27,7 @@ router = APIRouter()
     description=("Возвращает список мест отбора проб. Поддерживает фильтрацию по филиалам, поиск и сортировку."),
     responses={200: {"description": "Список мест отбора проб успешно получен"}},
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_sampling_locations(
     db: DbSession,
     _effective: UserPermissions,
@@ -53,7 +54,7 @@ async def list_sampling_locations(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_sampling_location(
     sampling_location_data: SamplingLocationCreate,
     db: DbSession,
@@ -80,7 +81,7 @@ async def create_sampling_location(
         404: {"description": "Место отбора проб не найдено"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_sampling_location(
     sampling_location_id: int,
     db: DbSession,
@@ -100,7 +101,7 @@ async def get_sampling_location(
         404: {"description": "Место отбора проб не найдено"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_sampling_location(
     sampling_location_id: int,
     sampling_location_data: SamplingLocationUpdate,
@@ -130,7 +131,7 @@ async def update_sampling_location(
         404: {"description": "Место отбора проб не найдено"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_sampling_location(
     sampling_location_id: int,
     db: DbSession,

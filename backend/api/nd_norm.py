@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter
+from core.auth_decorators import IsAuthenticated
 from core.deps import DbSession, NdNormListFiltersDep, UserPermissions
 from schemas.nd_norm import NdNormCreate, NdNormResponse, NdNormUpdate
 from schemas.pagination import PaginatedResponse, build_paginated_response
@@ -30,7 +31,7 @@ router = APIRouter()
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_nd_norms(
     db: DbSession,
     effective: UserPermissions,
@@ -72,7 +73,7 @@ async def list_nd_norms(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_nd_norm_endpoint(
     nd_norm_data: NdNormCreate,
     db: DbSession,
@@ -99,7 +100,7 @@ async def create_nd_norm_endpoint(
         404: {"description": "Норма НД не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_nd_norm(
     nd_norm_id: int,
     db: DbSession,
@@ -127,7 +128,7 @@ async def get_nd_norm(
         404: {"description": "Норма НД не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_nd_norm_endpoint(
     nd_norm_id: int,
     nd_norm_data: NdNormUpdate,
@@ -151,7 +152,7 @@ async def update_nd_norm_endpoint(
         404: {"description": "Норма НД не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_nd_norm_endpoint(
     nd_norm_id: int,
     db: DbSession,

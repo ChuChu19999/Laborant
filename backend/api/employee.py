@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter, Query
+from core.auth_decorators import IsAuthenticated
 from schemas.employee import EmployeeResponse, EmployeesByHsnilsRequest, EmployeesByHsnilsResponse
 from services.employee import (
     get_employees_by_hsnils,
@@ -39,7 +40,7 @@ router = APIRouter()
         503: {"description": "Ошибка при обращении к HR API"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def search_employees(
     search_fio: str = Query(
         ...,
@@ -86,7 +87,7 @@ async def search_employees(
         503: {"description": "Ошибка при обращении к HR API"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def search_employees_by_laboratory(
     search_fio: str = Query(
         ...,
@@ -139,7 +140,7 @@ async def search_employees_by_laboratory(
         503: {"description": "Ошибка при обращении к HR API"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_employee(
     hsnils: str,
     include_photo: bool = Query(
@@ -181,7 +182,7 @@ async def get_employee(
         503: {"description": "Ошибка при обращении к HR API"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_employees_by_hsnils_endpoint(
     request: EmployeesByHsnilsRequest,
 ) -> EmployeesByHsnilsResponse:

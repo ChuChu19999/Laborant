@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter, Query
+from core.auth_decorators import IsAuthenticated
 from core.deps import DbSession, PaginationSearchSortDep, UserPermissions
 from schemas.pagination import PaginatedResponse, build_paginated_response
 from schemas.research import (
@@ -36,7 +37,7 @@ router = APIRouter()
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_research_method_groups(
     db: DbSession,
     effective: UserPermissions,
@@ -66,7 +67,7 @@ async def list_research_method_groups(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_research_method_group_endpoint(
     group_data: ResearchMethodGroupCreate,
     db: DbSession,
@@ -87,7 +88,7 @@ async def create_research_method_group_endpoint(
         404: {"description": "Группа методов исследования не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_research_method_group(
     group_id: int,
     db: DbSession,
@@ -112,7 +113,7 @@ async def get_research_method_group(
         404: {"description": "Группа методов исследования не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_research_method_group_endpoint(
     group_id: int,
     group_data: ResearchMethodGroupUpdate,
@@ -135,7 +136,7 @@ async def update_research_method_group_endpoint(
         404: {"description": "Группа методов исследования не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_research_method_group_endpoint(
     group_id: int,
     db: DbSession,

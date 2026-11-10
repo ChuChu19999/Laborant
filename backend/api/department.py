@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter, Query
+from core.auth_decorators import IsAuthenticated
 from core.deps import DbSession, DepartmentListFiltersDep, UserPermissions, require_admin
 from schemas.department import DepartmentCreate, DepartmentResponse, DepartmentUpdate
 from schemas.pagination import PaginatedResponse, build_paginated_response
@@ -26,7 +27,7 @@ router = APIRouter()
     ),
     responses={200: {"description": "Список подразделений успешно получен"}},
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_departments(
     db: DbSession,
     _effective: UserPermissions,
@@ -51,7 +52,7 @@ async def list_departments(
     description="Возвращает список подразделений для указанной лаборатории.",
     responses={200: {"description": "Список подразделений успешно получен"}},
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_departments_by_laboratory(
     db: DbSession,
     _effective: UserPermissions,
@@ -73,7 +74,7 @@ async def get_departments_by_laboratory(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_department(
     department_data: DepartmentCreate,
     db: DbSession,
@@ -94,7 +95,7 @@ async def create_department(
         404: {"description": "Подразделение не найдено"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_department(
     department_id: int,
     department_data: DepartmentUpdate,
@@ -118,7 +119,7 @@ async def update_department(
         404: {"description": "Подразделение не найдено"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_department(
     department_id: int,
     db: DbSession,

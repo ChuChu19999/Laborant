@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter
+from core.auth_decorators import IsAuthenticated
 from core.deps import DbSession, MassFractionListFiltersDep, UserPermissions
 from schemas.mass_fraction import (
     MassFractionOilRefractionTableBulkUpdate,
@@ -37,7 +38,7 @@ router = APIRouter()
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_mass_fraction_oil_refraction_tables(
     db: DbSession,
     effective: UserPermissions,
@@ -67,7 +68,7 @@ async def list_mass_fraction_oil_refraction_tables(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_mass_fraction_oil_refraction_table_endpoint(
     table_data: MassFractionOilRefractionTableCreate,
     db: DbSession,
@@ -87,7 +88,7 @@ async def create_mass_fraction_oil_refraction_table_endpoint(
         404: {"description": "Точка градуировочного графика не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_mass_fraction_oil_refraction_table_endpoint(
     table_id: int,
     table_data: MassFractionOilRefractionTableUpdate,
@@ -108,7 +109,7 @@ async def update_mass_fraction_oil_refraction_table_endpoint(
         404: {"description": "Точка градуировочного графика не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_mass_fraction_oil_refraction_table_endpoint(
     table_id: int,
     db: DbSession,
@@ -131,7 +132,7 @@ async def delete_mass_fraction_oil_refraction_table_endpoint(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def bulk_update_mass_fraction_oil_refraction_tables_endpoint(
     bulk_data: MassFractionOilRefractionTableBulkUpdate,
     db: DbSession,

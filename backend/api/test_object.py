@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter
+from core.auth_decorators import IsAuthenticated
 from core.deps import (
     DbSession,
     TestObjectListFiltersDep,
@@ -42,7 +43,7 @@ router = APIRouter()
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_test_objects(
     db: DbSession,
     effective: UserPermissions,
@@ -70,7 +71,7 @@ async def list_test_objects(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_test_objects_for_select(
     db: DbSession,
     effective: UserPermissions,
@@ -95,7 +96,7 @@ async def list_test_objects_for_select(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_test_object_names(
     db: DbSession,
     effective: UserPermissions,
@@ -121,7 +122,7 @@ async def list_test_object_names(
         404: {"description": "Объект испытаний не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_test_object_endpoint(
     test_object_id: int,
     db: DbSession,
@@ -143,7 +144,7 @@ async def get_test_object_endpoint(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_test_object_endpoint(
     data: TestObjectCreate,
     db: DbSession,
@@ -164,7 +165,7 @@ async def create_test_object_endpoint(
         404: {"description": "Объект испытаний не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_test_object_endpoint(
     test_object_id: int,
     data: TestObjectUpdate,
@@ -186,7 +187,7 @@ async def update_test_object_endpoint(
         404: {"description": "Объект испытаний не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_test_object_endpoint(
     test_object_id: int,
     db: DbSession,

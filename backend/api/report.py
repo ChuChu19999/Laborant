@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter, Query
+from core.auth_decorators import IsAuthenticated
 from core.deps import DbSession, ScopeSortIncludeDeletedFiltersDep, UserPermissions
 from core.responses import build_attachment_response
 from schemas.pagination import PaginatedResponse, build_paginated_response
@@ -42,7 +43,7 @@ router = APIRouter()
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_report_templates(
     db: DbSession,
     effective: UserPermissions,
@@ -72,7 +73,7 @@ async def list_report_templates(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_available_report_templates(
     db: DbSession,
     effective: UserPermissions,
@@ -101,7 +102,7 @@ async def get_available_report_templates(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_report_template_endpoint(
     template_data: ReportTemplateCreate,
     db: DbSession,
@@ -125,7 +126,7 @@ async def create_report_template_endpoint(
         404: {"description": "Шаблон отчёта не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_report_template(
     template_id: int,
     db: DbSession,
@@ -151,7 +152,7 @@ async def get_report_template(
         404: {"description": "Шаблон отчёта не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_report_template_endpoint(
     template_id: int,
     template_data: ReportTemplateUpdate,
@@ -180,7 +181,7 @@ async def update_report_template_endpoint(
         404: {"description": "Лаборатория или шаблон не найдены"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def generate_sample_count_report(
     body: GenerateSampleCountReportRequest,
     db: DbSession,
@@ -208,7 +209,7 @@ async def generate_sample_count_report(
         404: {"description": "Лаборатория или шаблон не найдены"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def generate_physicochemical_report(
     body: GeneratePhysicochemicalReportRequest,
     db: DbSession,
@@ -236,7 +237,7 @@ async def generate_physicochemical_report(
         404: {"description": "Лаборатория или шаблон не найдены"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def generate_kgs_report(
     body: GenerateKgsReportRequest,
     db: DbSession,
@@ -264,7 +265,7 @@ async def generate_kgs_report(
         404: {"description": "Лаборатория или шаблон не найдены"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def generate_nks_report(
     body: GenerateNksReportRequest,
     db: DbSession,

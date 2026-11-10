@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter
+from core.auth_decorators import IsAuthenticated
 from core.deps import CurrentUser
 from schemas.user import UserResponse
 from services.user import build_user_response_from_token
@@ -31,6 +32,6 @@ router = APIRouter()
         401: {"description": "Токен отсутствует или невалидный"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_current_user_info(decoded_token: CurrentUser) -> UserResponse:
     return build_user_response_from_token(decoded_token)

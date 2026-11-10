@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter
+from core.auth_decorators import IsAuthenticated
 from core.deps import BranchListFiltersDep, DbSession, UserPermissions
 from schemas.test_purpose import TestPurposeCreate, TestPurposeResponse, TestPurposeUpdate
 from services.access_control import enforce_crud_access
@@ -22,7 +23,7 @@ router = APIRouter()
     description="Возвращает справочник целей испытаний. Фильтруется по лаборатории и подразделению.",
     responses={200: {"description": "Список целей испытаний успешно получен"}},
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_test_purposes(
     db: DbSession,
     effective: UserPermissions,
@@ -51,7 +52,7 @@ async def list_test_purposes(
         409: {"description": "Цель испытаний с таким названием уже существует"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_test_purpose_endpoint(
     data: TestPurposeCreate,
     db: DbSession,
@@ -71,7 +72,7 @@ async def create_test_purpose_endpoint(
         404: {"description": "Цель испытаний не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_test_purpose(
     test_purpose_id: int,
     db: DbSession,
@@ -93,7 +94,7 @@ async def get_test_purpose(
         404: {"description": "Цель испытаний не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_test_purpose_endpoint(
     test_purpose_id: int,
     data: TestPurposeUpdate,
@@ -117,7 +118,7 @@ async def update_test_purpose_endpoint(
         404: {"description": "Цель испытаний не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_test_purpose_endpoint(
     test_purpose_id: int,
     db: DbSession,

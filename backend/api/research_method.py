@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter, Query
+from core.auth_decorators import IsAuthenticated
 from core.deps import DbSession, ResearchMethodListFiltersDep, UserPermissions
 from schemas.pagination import PaginatedResponse, build_paginated_response
 from schemas.research import (
@@ -46,7 +47,7 @@ router = APIRouter()
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_research_methods(
     db: DbSession,
     effective: UserPermissions,
@@ -79,7 +80,7 @@ async def list_research_methods(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_research_method_endpoint(
     method_data: ResearchMethodCreate,
     db: DbSession,
@@ -103,7 +104,7 @@ async def create_research_method_endpoint(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_available_research_methods_endpoint(
     db: DbSession,
     effective: UserPermissions,
@@ -131,7 +132,7 @@ async def get_available_research_methods_endpoint(
         404: {"description": "Метод исследования не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_research_method(
     method_id: int,
     db: DbSession,
@@ -158,7 +159,7 @@ async def get_research_method(
         404: {"description": "Метод исследования не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_research_method_endpoint(
     method_id: int,
     method_data: ResearchMethodUpdate,
@@ -187,7 +188,7 @@ async def update_research_method_endpoint(
         404: {"description": "Метод исследования не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def replace_research_method_endpoint(
     method_id: int,
     method_data: ResearchMethodCreate,
@@ -211,7 +212,7 @@ async def replace_research_method_endpoint(
         404: {"description": "Метод исследования не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_research_method_endpoint(
     method_id: int,
     db: DbSession,
@@ -233,7 +234,7 @@ async def delete_research_method_endpoint(
         404: {"description": "Метод исследования не найден"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_research_method_sort_order_endpoint(
     method_id: int,
     sort_data: ResearchMethodSortOrderUpdate,
@@ -269,7 +270,7 @@ async def update_research_method_sort_order_endpoint(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def batch_update_sort_order_endpoint(
     batch_data: SortOrderBatchUpdate,
     db: DbSession,

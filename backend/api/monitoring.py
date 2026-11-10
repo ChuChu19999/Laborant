@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter, status
+from core.auth_decorators import IsAuthenticated
 from core.deps import (
     CurrentUser,
     DbSession,
@@ -41,7 +42,7 @@ router = APIRouter()
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def monitoring_overview(
     db: DbSession,
     effective: UserPermissions,
@@ -61,7 +62,7 @@ async def monitoring_overview(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_monitoring_errors(
     db: DbSession,
     effective: UserPermissions,
@@ -97,7 +98,7 @@ async def list_monitoring_errors(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def cleanup_closed_monitoring_errors_endpoint(
     db: DbSession,
     effective: UserPermissions,
@@ -117,7 +118,7 @@ async def cleanup_closed_monitoring_errors_endpoint(
         404: {"description": "Ошибка не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_monitoring_error_status_endpoint(
     error_id: int,
     payload: MonitoringErrorStatusUpdate,
@@ -147,7 +148,7 @@ async def update_monitoring_error_status_endpoint(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def report_client_error(
     payload: ClientErrorReportCreate,
     db: DbSession,
@@ -174,7 +175,7 @@ async def report_client_error(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def presence_heartbeat(
     db: DbSession,
     decoded_token: CurrentUser,
