@@ -1,5 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter
+from core.auth_decorators import IsAuthenticated
 from core.deps import DbSession, PaginationSearchSortDep, UserPermissions, require_admin
 from schemas.laboratory import LaboratoryCreate, LaboratoryResponse, LaboratoryUpdate
 from schemas.pagination import PaginatedResponse, build_paginated_response
@@ -26,7 +27,7 @@ router = APIRouter()
     ),
     responses={200: {"description": "Список лабораторий успешно получен"}},
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def list_laboratories(
     db: DbSession,
     _effective: UserPermissions,
@@ -55,7 +56,7 @@ async def list_laboratories(
         403: {"description": "Отказано в доступе"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def create_laboratory(
     laboratory_data: LaboratoryCreate,
     db: DbSession,
@@ -75,7 +76,7 @@ async def create_laboratory(
         404: {"description": "Лаборатория не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def get_laboratory(
     laboratory_id: int,
     db: DbSession,
@@ -95,7 +96,7 @@ async def get_laboratory(
         404: {"description": "Лаборатория не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def update_laboratory(
     laboratory_id: int,
     laboratory_data: LaboratoryUpdate,
@@ -118,7 +119,7 @@ async def update_laboratory(
         404: {"description": "Лаборатория не найдена"},
     },
 )
-# @IsAuthenticated
+@IsAuthenticated
 async def delete_laboratory(
     laboratory_id: int,
     db: DbSession,
