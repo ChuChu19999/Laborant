@@ -1,8 +1,13 @@
 export { userRoleApi } from './api/userRole';
 export { userRoleKeys } from './api/userRoleKeys';
+export { authApi } from './api/auth';
+export { authKeys } from './api/authKeys';
 export { useCurrentPermissions } from './model/useCurrentPermissions';
-export { useKeycloak } from './model/useKeycloak';
+export { useAuthBootstrap } from './model/useAuthBootstrap';
 export { useAxiosInterceptors } from './model/useAxiosInterceptors';
+export { setupAuthInterceptors } from './model/setupAuthInterceptors';
 export { PermissionsProvider } from './ui/PermissionsProvider';
 export { ProtectedRoute } from './ui/ProtectedRoute';
+export { DevAuthGate } from './ui/DevAuthGate';
 export type { UserPermissions } from '@/entities/Role';
+export type { CurrentUserInfo, DevLoginResponse, TokenGenerationRequest } from './api/auth';

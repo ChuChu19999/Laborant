@@ -3,13 +3,20 @@ import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp, ConfigProvider } from 'antd';
 import ruRU from 'antd/locale/ru_RU';
+import { AccessDeniedPage } from '@/pages/AccessDeniedPage';
 import { LoadingPage } from '@/pages/LoadingPage';
 import { sidebarRoutes } from '@/widgets/SideBar';
 import { installClientErrorReporter } from '@/entities/Monitoring';
 import { NotifyProvider } from '@/shared/lib/notify';
 import { RouteFallback } from '@/shared/ui/RouteFallback';
 import { AppErrorBoundary } from './AppErrorBoundary';
-import { ProtectedRoute, useAxiosInterceptors, useCurrentPermissions, useKeycloak } from './auth';
+import {
+  DevAuthGate,
+  ProtectedRoute,
+  useAuthBootstrap,
+  useAxiosInterceptors,
+  useCurrentPermissions,
+} from './auth';
 import { AppLayout } from './layouts';
 import {
   AdminPage,
@@ -38,6 +45,8 @@ import type { UserPermissions } from './auth';
 import type { SidebarRouteItem } from '@/widgets/SideBar';
 import '@/shared/assets';
 import './App.css';
+
+const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -122,7 +131,7 @@ function AppRoutes({
 
   if (!permissionsData.access_granted) {
     return (
-      <BrowserRouter>
+      <BrowserRouter basename={routerBasename}>
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="*" element={<ForbiddenPage />} />
@@ -139,7 +148,7 @@ function AppRoutes({
   );
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={routerBasename}>
       <PresenceHeartbeat enabled={permissionsData.access_granted} />
       <Routes>
         <Route
@@ -287,18 +296,27 @@ function AppRoutes({
 }
 
 function AppContent() {
-  const { isLoading: isKeycloakLoading, username } = useKeycloak();
   useAxiosInterceptors();
+  const { isReady, needsDevLogin, accessDenied, username, markDevLoginDone, retryLogin } =
+    useAuthBootstrap();
 
   const { isLoading: isPermissionsLoading, data: permissionsData } = useCurrentPermissions({
-    isKeycloakReady: !isKeycloakLoading,
+    isAuthReady: isReady && !needsDevLogin && !accessDenied,
   });
 
   useEffect(() => {
     installClientErrorReporter();
   }, []);
 
-  if (isKeycloakLoading || isPermissionsLoading) {
+  if (needsDevLogin) {
+    return <DevAuthGate onSuccess={markDevLoginDone} />;
+  }
+
+  if (accessDenied) {
+    return <AccessDeniedPage onRetryLogin={retryLogin} />;
+  }
+
+  if (!isReady || isPermissionsLoading) {
     return <LoadingPage isLoading />;
   }
 

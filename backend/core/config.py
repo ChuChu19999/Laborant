@@ -39,6 +39,22 @@ class Settings(BaseSettings):
 
     CERT_PATH: str
 
+    JWT_SELF_SIGNED_SECRET: str
+    JWT_SELF_SIGNED_ISSUER: str
+
+    # BFF-сессия (подписанная cookie). Без секрета SessionMiddleware не поднимать.
+    SESSION_SECRET: str
+    SESSION_COOKIE_NAME: str = "laborant_bff_session"
+    SESSION_MAX_AGE_SECONDS: int = 60 * 60 * 8
+
+    # OIDC (Keycloak). Пустой CLIENT_ID — login в проде недоступен, DEV работает через /dev-login.
+    OIDC_AUTHORITY: str = ""
+    OIDC_CLIENT_ID: str = ""
+    OIDC_CLIENT_SECRET: str = ""
+    OIDC_REDIRECT_URI: str = ""
+    # offline_access — чтобы Keycloak стабильно отдавал refresh_token.
+    OIDC_SCOPES: str = "openid profile email offline_access"
+
     HR_API_URL: str
 
     LOG_HEADERS: bool

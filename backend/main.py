@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError, ResponseValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
+from starlette.middleware.sessions import SessionMiddleware
 from api import api_router
 from core.config import settings
 from core.exception_handlers import (
@@ -16,8 +17,10 @@ from core.exception_handlers import (
     validation_exception_handler,
 )
 from core.exceptions import BusinessLogicError
+from core.frontend_static import setup_frontend_static
 from core.http_clients import close_all_clients, init_hr_client
 from core.middleware import LogHeadersMiddleware
+from core.path_prefix import StripPublicPathPrefixMiddleware
 from core.responses import ORJSONResponse
 from core.swagger import setup_swagger_ui
 from self_check import assert_all_self_checks
@@ -65,6 +68,9 @@ def custom_openapi() -> dict[str, Any]:
 
 app.openapi = custom_openapi
 
+if not settings.SESSION_SECRET.strip():
+    raise RuntimeError("SESSION_SECRET обязателен для BFF cookie-сессии")
+
 app.add_middleware(LogHeadersMiddleware)
 
 app.add_middleware(
@@ -75,10 +81,22 @@ app.add_middleware(
     allow_headers=settings.CORS_ALLOW_HEADERS,
     expose_headers=["Content-Disposition", "X-Export-Total"],
 )
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.SESSION_SECRET,
+    session_cookie=settings.SESSION_COOKIE_NAME,
+    max_age=settings.SESSION_MAX_AGE_SECONDS,
+    same_site="lax",
+    https_only=not settings.DEBUG,
+)
+# Последний add_middleware выполняется первым.
+# Компенсация HAProxy: /dev/fhi(/dev/fhi)/... → /api, /assets, /.
+app.add_middleware(StripPublicPathPrefixMiddleware)
 
 app.include_router(api_router)
 
 setup_swagger_ui(app)
+setup_frontend_static(app)
 
 app.add_exception_handler(RequestValidationError, cast(Any, validation_exception_handler))
 app.add_exception_handler(ResponseValidationError, cast(Any, response_validation_exception_handler))

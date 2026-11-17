@@ -1418,3 +1418,83 @@ Verify: `npm run lint` OK.
 
 **Сделано:** `protocol_templates.footer_font_size` (миграция `c0d1e2f3a4b5`, server_default 11 для существующих); Create/Update/Response; копирование при новой версии Excel; генератор берёт размер из шаблона; UI в модалке шаблона (создание и редактирование), по умолчанию 11.
 
+#### §149. Auth: Keycloak JS → APISIX session cookie + SelfSigned DEV (09.11.2026)
+
+**Причина:** требования ФСТЭК — SPA не хранит и не передаёт JWT; токены на стороне APISIX (HttpOnly session cookie). Локально session cookie cross-origin не работает.
+
+**Сделано:**
+
+- **Backend:** две схемы JWT в `verify_token` — Keycloak (RS256) и SelfSigned (HS256); `POST /api/auth/generate-token/`; env `JWT_SELF_SIGNED_SECRET` / `JWT_SELF_SIGNED_ISSUER`.
+- **Frontend PROD** (`VITE_DEV !== '3'`, хост **`app.gdu.ru`**): `withCredentials`, без Bearer; 401 → `/auth/login?return_to=...` (общий Auth Service на `app.gdu.ru`).
+- **Frontend DEV** (`VITE_DEV=3`, localhost): самописный Bearer в `localStorage`, экран `DevAuthGate`, без `keycloak-js`.
+- Удалены `shared/lib/keycloak`, `useKeycloak`, `silent-check-sso.html`, зависимость `keycloak-js`.
+- ФИО из `GET /api/me/`.
+
+**Решение по хосту:** продуктив только `app.gdu.ru`. На `itc-fhi-dev` `/auth` нет (404) — не целевой хост.
+
+#### §150. Убран mock-токен, включён `@IsAuthenticated` (10.11.2026)
+
+**Причина:** при SelfSigned DEV-токене mock больше не нужен; без auth на api защита токена бесполезна.
+
+**Сделано:**
+
+- `verify_token`: без mock; нет/битый токен → **401**; без подмешивания fake `hashSnils`/`fullName`.
+- Раскомментированы все `@IsAuthenticated` (135) + импорт `core.auth_decorators` в api-модулях.
+- `POST /api/auth/generate-token/` без `@IsAuthenticated` (публичный выпуск DEV-токена).
+- `/api/health/` и индекс `/api/` без декоратора.
+
+**Не входило / ждёт решения:** строгая проверка подписи/exp Keycloak JWT (`verify_signature`/`verify_exp`); ограничение `generate-token` только DEBUG; роуты APISIX на `app.gdu.ru`.
+
+#### §151. DevAuthGate: автовыпуск токена без формы (10.11.2026)
+
+**Сделано:** при `VITE_DEV=3` без токена — автовызов `generate-token` с дефолтами (`dev.user` / admin / hashSnils); форма убрана; при ошибке — кнопка «Повторить».
+
+#### §152. Убрана кнопка выхода из SideBar (10.11.2026)
+
+**Сделано:** удалены `onLogout` в SideBar/AppLayout и неиспользуемый `redirectToLogout`.
+
+#### §153. Auth: фабрика ключей /me + анти-цикл DEV login (10.11.2026)
+
+**Сделано:**
+- `authKeys.me()` вместо строкового `['auth', 'me']`.
+- После DEV 401 — `devLoginBlock` в sessionStorage: автовыпуск не крутится в reload-цикле, только «Повторить».
+- 401 на `generate-token` не вызывает reload.
+- §149: убрана устаревшая формулировка про logout в SideBar.
+
+**WONT_FIX (решение пользователя):** слабая проверка Keycloak JWT (`verify_signature`/`verify_exp` выкл.) — отложено.
+
+#### §154. Auth: BFF Keycloak OIDC + cookie-сессия (как OfficeGymnastics) (16.11.2026)
+
+**Причина:** перенести в Laborant ту же схему, что в OfficeGymnastics: SPA не держит JWT; бэкенд — BFF с Authorization Code, userinfo → signed cookie-сессия.
+
+**Сделано:**
+
+- **Backend:** `SessionMiddleware` + `core/bff_session.py`, `core/oidc_client.py`, `services/auth_bff.py`; эндпоинты `GET /api/auth/login`, `/callback`, `POST /logout`, `POST /dev-login`; `generate-token` только при `DEBUG`; `verify_token` сначала cookie-сессия, затем Bearer; RS256 с проверкой подписи и `exp` (как в OG).
+- **Env:** `SESSION_*`, `OIDC_*`; cookie `laborant_bff_session`; `itsdangerous` в requirements.
+- **Frontend:** единый axios с `withCredentials`; Vite proxy `/api`; `DevAuthGate` → `/api/auth/dev-login`; bootstrap 401 → DevAuthGate (DEV) / OIDC login (PROD); `AccessDeniedPage` + анти-цикл редиректа; убран JWT из `localStorage`.
+- `isLocalDev` = `import.meta.env.DEV` (без `VITE_DEV=3` — иначе `.env` зашивает DEV в Docker-сборку).
+
+**Не входило / ждёт решения:** реальные `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` / `OIDC_REDIRECT_URI` в проде; RP-initiated logout через Keycloak `end_session_endpoint`; refresh access-токена в сессии (как в OG — функция есть, не вызывается).
+
+#### §155. Docker: один контейнер API+SPA, порт 8012 (16.11.2026)
+
+**Причина:** деплой Laborant на app.gdu.ru/dev/laborant по той же схеме, что OfficeGymnastics, без суффикса `-prod`.
+
+**Сделано:**
+
+- Каталог `docker/`: `Dockerfile`, `docker-compose.yml`, `docker-compose-linux.yml`, `build.sh`, `run.sh`, `root.crt`, `.env` (VITE_*).
+- Хост-порт **8012** → 8000; image `laborant/laborant_fastapi`; `--root-path /dev/laborant`.
+- Backend: `frontend_static.py` + `StripPublicPathPrefixMiddleware` (`/dev/laborant`).
+- Frontend: `VITE_BASE_PATH` в Vite `base`, `BrowserRouter` basename из `BASE_URL`.
+- Корневой `.dockerignore`.
+
+#### §156. Публичный путь /dev/fhi и Harbor laborant_itc (17.11.2026)
+
+**Причина:** в §155 ошибочно стояли `/dev/laborant` и проект Harbor `laborant`; фактический адрес — `app.gdu.ru/dev/fhi`, образ — `laborant_itc`.
+
+**Сделано:**
+
+- `PUBLIC_PATH_PREFIX` / `--root-path` / `VITE_API_URL` / `VITE_BASE_PATH` → `/dev/fhi`.
+- Image: `harbor.gd-urengoy.gazprom.ru/laborant_itc/laborant_fastapi:latest`.
+- `OIDC_REDIRECT_URI` в `.env.example` → `.../dev/fhi/api/auth/callback`.
+

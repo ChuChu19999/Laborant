@@ -14,7 +14,7 @@ const pkg = JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'ut
 };
 
 export default defineConfig({
-  base: '/',
+  base: process.env.VITE_BASE_PATH || '/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
@@ -25,6 +25,13 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // Same-origin /api → cookie BFF-сессии работает в DEV (иначе localhost:5173 ↔ :8000).
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+      },
+    },
   },
   build: {
     outDir: 'dist',

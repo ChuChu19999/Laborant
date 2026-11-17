@@ -1,6 +1,7 @@
 from __future__ import annotations
 from fastapi import APIRouter, Request
 from api import (
+    auth,
     branch,
     calculation,
     department,
@@ -34,6 +35,7 @@ from services.meta import build_api_index
 
 api_router = APIRouter(prefix="/api")
 
+api_router.include_router(auth.router, tags=["auth"])
 api_router.include_router(user.router, tags=["user"])
 api_router.include_router(user_role.router, tags=["user_roles"])
 api_router.include_router(employee.router, tags=["employees"])

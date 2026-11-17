@@ -4,7 +4,7 @@ import { userRoleApi } from '../api/userRole';
 import { userRoleKeys } from '../api/userRoleKeys';
 
 interface UseCurrentPermissionsProps {
-  isKeycloakReady: boolean;
+  isAuthReady: boolean;
 }
 
 interface UseCurrentPermissionsResult {
@@ -30,14 +30,14 @@ const deniedDefaults = (): UserPermissions => ({
   },
 });
 
-/** Загружает права текущего пользователя после готовности Keycloak. */
+/** Загружает права текущего пользователя после готовности auth. */
 export const useCurrentPermissions = ({
-  isKeycloakReady,
+  isAuthReady,
 }: UseCurrentPermissionsProps): UseCurrentPermissionsResult => {
   const query = useQuery({
     queryKey: userRoleKeys.me(),
     queryFn: () => userRoleApi.getMyPermissions(),
-    enabled: isKeycloakReady,
+    enabled: isAuthReady,
     staleTime: 60 * 1000,
     retry: 1,
   });
@@ -45,7 +45,7 @@ export const useCurrentPermissions = ({
   const data = query.data ?? deniedDefaults();
 
   return {
-    isLoading: !isKeycloakReady || query.isLoading,
+    isLoading: !isAuthReady || query.isLoading,
     error: query.error instanceof Error ? query.error : null,
     data,
     accessGranted: data.access_granted,

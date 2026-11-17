@@ -1,4 +1,5 @@
 from __future__ import annotations
+from schemas.auth import DevLoginResponse, TokenGenerationRequest, TokenGenerationResponse
 from schemas.branch import (
     BranchCreate,
     BranchResponse,
@@ -159,6 +160,7 @@ __all__ = [
     "DepartmentCreate",
     "DepartmentResponse",
     "DepartmentUpdate",
+    "DevLoginResponse",
     "EmployeeResponse",
     "EmployeesByHsnilsRequest",
     "EquipmentCreate",
@@ -247,6 +249,8 @@ __all__ = [
     "TestPurposeCreate",
     "TestPurposeResponse",
     "TestPurposeUpdate",
+    "TokenGenerationRequest",
+    "TokenGenerationResponse",
     "UserPermissionsResponse",
     "UserResponse",
     "VisibilityScope",
