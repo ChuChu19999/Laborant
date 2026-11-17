@@ -18,7 +18,7 @@ from core.exception_handlers import (
 )
 from core.exceptions import BusinessLogicError
 from core.frontend_static import setup_frontend_static
-from core.http_clients import close_all_clients, init_hr_client
+from core.http_clients import close_all_clients, init_all_clients
 from core.middleware import LogHeadersMiddleware
 from core.path_prefix import StripPublicPathPrefixMiddleware
 from core.responses import ORJSONResponse
@@ -33,7 +33,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Запустить и остановить приложение."""
     assert_all_self_checks()
     register_backend_monitoring_recorder(record_unhandled_backend_error)
-    init_hr_client()
+    init_all_clients()
     yield
     await close_all_clients()
 

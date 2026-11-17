@@ -57,6 +57,10 @@ class Settings(BaseSettings):
 
     HR_API_URL: str
 
+    # IDM: роли приложения. В DEBUG роли берутся из DevAuthGate, URL не вызывается.
+    IDM_API_URL: str
+    IDM_APP_ID: int = 1040
+
     LOG_HEADERS: bool
 
 

@@ -1498,3 +1498,14 @@ Verify: `npm run lint` OK.
 - Image: `harbor.gd-urengoy.gazprom.ru/laborant_itc/laborant_fastapi:latest`.
 - `OIDC_REDIRECT_URI` в `.env.example` → `.../dev/fhi/api/auth/callback`.
 
+#### §157. Роли из IDM по hashSnils (17.11.2026)
+
+**Причина:** `appRoleName` больше не приходит в токене/сессии в проде; источник — IDM `GET {IDM_API_URL}/api/v1/Users/{appId}/user-roles?hashSnils=...`.
+
+**Сделано:**
+
+- `core/idm_client.py` + клиент в `http_clients.py` (`IDM_API_URL`, `IDM_APP_ID=1040`).
+- `resolve_user_permissions`: PROD → IDM → `appRoleName`; DEBUG → роли из DevAuthGate (`access_groups`).
+- Склейка нескольких ролей и admin — без изменений логики.
+- Env: `IDM_API_URL`, `IDM_APP_ID` в `.env` / `.env.example`.
+

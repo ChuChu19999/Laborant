@@ -1,8 +1,10 @@
 from __future__ import annotations
 from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
+from core.config import settings
 from core.exceptions import ForbiddenError
-from core.security import get_user_roles, is_admin_user
+from core.idm_client import fetch_app_role_names
+from core.security import get_user_roles, is_admin_role
 from repositories import role as role_repo
 from schemas.role import (
     RolePermissions,
@@ -74,20 +76,31 @@ def scopes_dicts_from_bindings(
     ]
 
 
+async def _resolve_role_names(decoded_token: dict) -> list[str]:
+    """Вернуть имена ролей: в DEBUG из сессии/токена, иначе из IDM по hashSnils."""
+    if settings.DEBUG:
+        return get_user_roles(decoded_token)
+
+    hash_snils = decoded_token.get("hashSnils")
+    if not isinstance(hash_snils, str) or not hash_snils.strip():
+        return []
+    return await fetch_app_role_names(hash_snils)
+
+
 async def resolve_user_permissions(
     db: AsyncSession,
     decoded_token: dict,
 ) -> dict[str, Any]:
-    """Собрать права пользователя из токена и справочника ролей."""
-    token_roles = get_user_roles(decoded_token)
-    if not token_roles:
+    """Собрать права пользователя из ролей (IDM / DEV) и справочника."""
+    role_names = await _resolve_role_names(decoded_token)
+    if not role_names:
         return _denied_payload()
 
-    if is_admin_user(decoded_token):
+    if any(is_admin_role(name) for name in role_names):
         return {
             "access_granted": True,
             "is_admin": True,
-            "role_names": token_roles,
+            "role_names": role_names,
             "role_types": ["admin"],
             "scopes": [],
             "permissions": full_admin_permissions(),
@@ -97,9 +110,9 @@ async def resolve_user_permissions(
             },
         }
 
-    catalog_roles = await role_repo.get_roles_by_names(db, token_roles)
+    catalog_roles = await role_repo.get_roles_by_names(db, role_names)
     found_names = {role.name for role in catalog_roles}
-    if len(found_names) != len(set(token_roles)):
+    if len(found_names) != len(set(role_names)):
         return _denied_payload()
 
     merged_scopes = merge_role_scopes([normalize_role_scopes(role.scopes) for role in catalog_roles])

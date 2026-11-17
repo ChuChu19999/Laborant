@@ -161,7 +161,7 @@ async def verify_token(
 
 
 def get_user_roles(decoded_token: dict) -> list[str]:
-    """Извлечь роли пользователя из токена (appRoleName)."""
+    """Извлечь роли из claims сессии/токена (DEV: access_groups.appRoleName)."""
     access_groups = decoded_token.get("access_groups", [])
     if not isinstance(access_groups, list):
         return []
@@ -181,7 +181,7 @@ def is_admin_role(role_name: str) -> bool:
 
 
 def is_admin_user(decoded_token: dict) -> bool:
-    """Проверить, есть ли у пользователя admin-роль в токене."""
+    """Проверить admin по ролям в claims (только DEV-сессия / legacy-токен)."""
     return any(is_admin_role(role) for role in get_user_roles(decoded_token))
 
 
