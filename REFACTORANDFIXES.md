@@ -1509,3 +1509,13 @@ Verify: `npm run lint` OK.
 - Склейка нескольких ролей и admin — без изменений логики.
 - Env: `IDM_API_URL`, `IDM_APP_ID` в `.env` / `.env.example`.
 
+#### §158. Claims Keycloak: username / hsnils / ФИО из частей (17.11.2026)
+
+**Причина:** в userinfo приходят `username`, `hsnils`, `last_name`/`first_name`/`middle_name`; `email`, `personnelNumber`, `departmentNumber` не нужны.
+
+**Сделано:**
+
+- `normalize_oidc_user_claims`: `username` → `preferred_username`, `hsnils` → `hashSnils`, ФИО = `last_name first_name middle_name`.
+- Внутренний shape сессии без изменений; роли по-прежнему из IDM.
+- `/api/me/` не отдает personnel/department/email из сессии OIDC.
+

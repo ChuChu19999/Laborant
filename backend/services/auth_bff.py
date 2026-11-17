@@ -29,30 +29,42 @@ def build_user_claims_from_dev_request(body: TokenGenerationRequest) -> dict[str
     return claims
 
 
-def normalize_oidc_user_claims(raw: dict[str, Any]) -> dict[str, Any]:
-    """Привести OIDC/userinfo claims к внутреннему shape (fullName, hashSnils, …)."""
-    preferred = raw.get("preferred_username") or raw.get("ad_login") or raw.get("sub")
-    if not isinstance(preferred, str) or not preferred.strip():
-        raise ValueError("В userinfo нет preferred_username / sub")
+def _claim_str(raw: dict[str, Any], *keys: str) -> str:
+    """Вернуть первую непустую строку claim по списку ключей."""
+    for key in keys:
+        value = raw.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
 
-    full_name = raw.get("fullName") or raw.get("name") or raw.get("full_name") or ""
-    hash_snils = raw.get("hashSnils") or raw.get("hash_snils") or ""
-    claims: dict[str, Any] = {
-        "preferred_username": preferred.strip(),
-        "fullName": full_name if isinstance(full_name, str) else "",
-        "hashSnils": hash_snils if isinstance(hash_snils, str) else "",
-        "access_groups": raw.get("access_groups") if isinstance(raw.get("access_groups"), list) else [],
+
+def _full_name_from_parts(raw: dict[str, Any]) -> str:
+    """Собрать ФИО из last_name + first_name + middle_name."""
+    parts = [
+        _claim_str(raw, "last_name"),
+        _claim_str(raw, "first_name"),
+        _claim_str(raw, "middle_name"),
+    ]
+    return " ".join(part for part in parts if part)
+
+
+def normalize_oidc_user_claims(raw: dict[str, Any]) -> dict[str, Any]:
+    """Привести userinfo Keycloak к внутреннему shape сессии.
+
+    Keycloak: username, hsnils, last_name/first_name/middle_name.
+    Внутри: preferred_username, hashSnils, fullName (роли — из IDM, не из токена).
+    """
+    username = _claim_str(raw, "username", "preferred_username", "sub")
+    if not username:
+        raise ValueError("В userinfo нет username")
+
+    hash_snils = _claim_str(raw, "hsnils", "hashSnils", "hash_snils")
+    return {
+        "preferred_username": username,
+        "fullName": _full_name_from_parts(raw),
+        "hashSnils": hash_snils,
+        "access_groups": [],
     }
-    email = raw.get("email")
-    if isinstance(email, str) and email.strip():
-        claims["email"] = email.strip()
-    personnel = raw.get("personnelNumber") or raw.get("personnel_number")
-    if isinstance(personnel, str) and personnel.strip():
-        claims["personnelNumber"] = personnel.strip()
-    department = raw.get("departmentNumber") or raw.get("department_number")
-    if isinstance(department, int):
-        claims["departmentNumber"] = department
-    return claims
 
 
 async def build_oidc_authorize_url(*, state: str) -> str:
