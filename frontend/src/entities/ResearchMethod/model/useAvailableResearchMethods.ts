@@ -32,7 +32,11 @@ export const useAvailableResearchMethods = (
     },
     {
       enabled: isQueryEnabled,
+      staleTime: 60 * 1000,
       refetchInterval: false,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+      retry: 1,
     }
   );
 };

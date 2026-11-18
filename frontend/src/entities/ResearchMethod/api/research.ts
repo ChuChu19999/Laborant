@@ -303,7 +303,7 @@ export const researchApi = {
         equipment_data_default?: number[];
         sort_order?: number;
       }[];
-    }>('/api/research-methods/available/', { params });
+    }>('/api/research-methods/available/', { params, timeout: 15_000 });
     return response.data;
   },
 };

@@ -58,6 +58,10 @@
   font-family: 'HeliosCondC';
 }
 
+.calculations-page-methods-error {
+  color: #ff4d4f;
+}
+
 .calculations-page-spinner {
   display: flex;
   align-items: center;

@@ -564,11 +564,13 @@ export const useCalculationsWorkspace = () => {
     if (methodologyChoiceError) {
       return extractErrorMessage(methodologyChoiceError, 'Не удалось загрузить варианты методик');
     }
-    if (availableMethodsError) {
-      return extractErrorMessage(availableMethodsError, 'Не удалось загрузить методы исследования');
-    }
     return null;
-  }, [scopeError, editCalculationError, methodologyChoiceError, availableMethodsError]);
+  }, [scopeError, editCalculationError, methodologyChoiceError]);
+
+  const availableMethodsErrorMessage =
+    !isEditMode && availableMethodsError
+      ? extractErrorMessage(availableMethodsError, 'Не удалось загрузить методы исследования')
+      : null;
 
   const isWaitingCreateBootstrap =
     !isEditMode && !createBootstrapDone && availableMethodsResponse != null;
@@ -584,15 +586,19 @@ export const useCalculationsWorkspace = () => {
     isWaitingCreateBootstrap ||
     isWaitingEditBootstrap;
 
+  // Спиннер списка — только первая загрузка без данных, без ожидания bootstrap-флага.
   const isLoadingMethodsList =
-    (!isEditMode && (isLoadingAvailableMethods || isWaitingCreateBootstrap)) ||
+    (!isEditMode &&
+      isLoadingAvailableMethods &&
+      availableMethodsResponse == null &&
+      availableMethodsErrorMessage == null) ||
     (isEditMode && (isLoadingEditCalculation || isWaitingEditBootstrap));
 
   const isLoading =
     isLoadingMethod ||
     (isEditMode &&
       (isLoadingEditCalculation || (editCalculation != null && isLoadingMethodologyChoice))) ||
-    (!isEditMode && isLoadingAvailableMethods);
+    (!isEditMode && isLoadingAvailableMethods && availableMethodsResponse == null);
 
   const currentMethodGroup = useMemo(() => {
     if (!currentMethod) {
@@ -649,6 +655,7 @@ export const useCalculationsWorkspace = () => {
     isLoadingSample,
     isLoading,
     isLoadingMethodsList,
+    availableMethodsErrorMessage,
     queryErrorMessage,
     breadcrumbs,
     title,

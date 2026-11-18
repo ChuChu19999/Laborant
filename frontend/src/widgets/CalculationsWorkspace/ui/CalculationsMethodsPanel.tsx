@@ -6,6 +6,7 @@ export type { AvailableMethod };
 
 interface CalculationsMethodsPanelProps {
   isLoading: boolean;
+  errorMessage?: string | null;
   availableMethods: AvailableMethod[];
   selectedMethodId: number | null;
   onMethodClick: (methodId: number) => void;
@@ -23,6 +24,7 @@ const formatMethodName = (name: string): string => {
 
 const CalculationsMethodsPanel = ({
   isLoading,
+  errorMessage,
   availableMethods,
   selectedMethodId,
   onMethodClick,
@@ -38,6 +40,10 @@ const CalculationsMethodsPanel = ({
             <Spin spinning>
               <div className="calculations-page-spinner-placeholder" />
             </Spin>
+          </div>
+        ) : errorMessage ? (
+          <div className="calculations-page-empty calculations-page-methods-error">
+            {errorMessage}
           </div>
         ) : availableMethods.length === 0 ? (
           <div className="calculations-page-empty">Нет доступных методов исследования</div>

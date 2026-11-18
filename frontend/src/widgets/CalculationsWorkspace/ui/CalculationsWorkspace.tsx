@@ -38,6 +38,7 @@ const CalculationsWorkspace = () => {
   const leftPanel = (
     <CalculationsMethodsPanel
       isLoading={workspace.isLoadingMethodsList}
+      errorMessage={workspace.availableMethodsErrorMessage}
       availableMethods={workspace.availableMethods}
       selectedMethodId={workspace.selectedMethodId}
       onMethodClick={methodId => {
