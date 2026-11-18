@@ -38,10 +38,11 @@ export const useCurrentPermissions = ({
     queryKey: userRoleKeys.me(),
     queryFn: () => userRoleApi.getMyPermissions(),
     enabled: isAuthReady,
-    staleTime: 60 * 1000,
+    staleTime: 5 * 60 * 1000,
     retry: 1,
     // Фновый refetch не должен размонтировать приложение через LoadingPage.
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   const data = query.data ?? deniedDefaults();

@@ -12,6 +12,10 @@ export const useDepartmentsByLaboratory = (laboratoryId: number | undefined, ena
       }
       return departmentsApi.getDepartmentsByLaboratory(laboratoryId);
     },
-    { enabled: isQueryEnabled }
+    {
+      enabled: isQueryEnabled,
+      refetchInterval: false,
+      refetchOnWindowFocus: false,
+    }
   );
 };

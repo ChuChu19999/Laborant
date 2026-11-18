@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp, ConfigProvider } from 'antd';
@@ -43,10 +43,16 @@ import { preloadAppPages } from './preloadPages';
 import { PresenceHeartbeat } from './PresenceHeartbeat';
 import type { UserPermissions } from './auth';
 import type { SidebarRouteItem } from '@/widgets/SideBar';
+import type { ReactElement } from 'react';
 import '@/shared/assets';
 import './App.css';
 
 const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;
+
+/** Стабильный element для Route — иначе при ререндере App страница размонтируется и снова крутит лоадер. */
+const wrapRoute = (path: string, element: ReactElement) => (
+  <ProtectedRoute path={path}>{element}</ProtectedRoute>
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -75,7 +81,7 @@ function AppRoutes({
   }, []);
 
   const getAllRoutes = useMemo(() => {
-    const elementByPath: Record<string, React.ReactElement> = {
+    const elementByPath: Record<string, ReactElement> = {
       '/': <MainPage />,
       '/samples': <SamplesPage />,
       '/protocols': <ProtocolsPage />,
@@ -95,8 +101,8 @@ function AppRoutes({
     const getAllRoutesRecursive = (
       routes: SidebarRouteItem[],
       basePath = ''
-    ): { path: string; element: React.ReactElement }[] => {
-      let allRoutes: { path: string; element: React.ReactElement }[] = [];
+    ): { path: string; element: ReactElement }[] => {
+      let allRoutes: { path: string; element: ReactElement }[] = [];
 
       routes.forEach(route => {
         if (route.menuGroup) {
@@ -111,12 +117,7 @@ function AppRoutes({
         if (!element) {
           return;
         }
-        const protectedElement = (
-          <ProtectedRoute permissionsData={permissionsData} path={fullPath}>
-            {element}
-          </ProtectedRoute>
-        );
-        allRoutes.push({ path: fullPath, element: protectedElement });
+        allRoutes.push({ path: fullPath, element: wrapRoute(fullPath, element) });
 
         if (route.children) {
           allRoutes = allRoutes.concat(getAllRoutesRecursive(route.children, fullPath));
@@ -127,7 +128,139 @@ function AppRoutes({
     };
 
     return getAllRoutesRecursive(sidebarRoutes);
-  }, [permissionsData]);
+  }, []);
+
+  const scopedRoutes = useMemo(
+    () => (
+      <>
+        <Route
+          path="/roles/:roleId/permissions"
+          element={wrapRoute('/roles/:roleId/permissions', <RolePermissionsPage />)}
+        />
+        <Route
+          path="/admin/laboratory/:laboratoryId"
+          element={wrapRoute('/admin/laboratory/:laboratoryId', <AdminPage />)}
+        />
+        <Route
+          path="/admin/laboratory/:laboratoryId/department/:departmentId"
+          element={wrapRoute(
+            '/admin/laboratory/:laboratoryId/department/:departmentId',
+            <AdminPage />
+          )}
+        />
+        <Route
+          path="/samples/laboratory/:laboratoryId/calculations"
+          element={wrapRoute(
+            '/samples/laboratory/:laboratoryId/calculations',
+            <CalculationsPage />
+          )}
+        />
+        <Route
+          path="/samples/laboratory/:laboratoryId"
+          element={wrapRoute('/samples/laboratory/:laboratoryId', <SamplesPage />)}
+        />
+        <Route
+          path="/samples/laboratory/:laboratoryId/department/:departmentId"
+          element={wrapRoute(
+            '/samples/laboratory/:laboratoryId/department/:departmentId',
+            <SamplesPage />
+          )}
+        />
+        <Route
+          path="/samples/laboratory/:laboratoryId/department/:departmentId/calculations"
+          element={wrapRoute(
+            '/samples/laboratory/:laboratoryId/department/:departmentId/calculations',
+            <CalculationsPage />
+          )}
+        />
+        <Route
+          path="/protocols/laboratory/:laboratoryId"
+          element={wrapRoute('/protocols/laboratory/:laboratoryId', <ProtocolsPage />)}
+        />
+        <Route
+          path="/protocols/laboratory/:laboratoryId/department/:departmentId"
+          element={wrapRoute(
+            '/protocols/laboratory/:laboratoryId/department/:departmentId',
+            <ProtocolsPage />
+          )}
+        />
+        <Route
+          path="/equipment/laboratory/:laboratoryId"
+          element={wrapRoute('/equipment/laboratory/:laboratoryId', <EquipmentPage />)}
+        />
+        <Route
+          path="/equipment/laboratory/:laboratoryId/department/:departmentId"
+          element={wrapRoute(
+            '/equipment/laboratory/:laboratoryId/department/:departmentId',
+            <EquipmentPage />
+          )}
+        />
+        <Route
+          path="/sampling-locations/laboratory/:laboratoryId"
+          element={wrapRoute(
+            '/sampling-locations/laboratory/:laboratoryId',
+            <SamplingLocationsPage />
+          )}
+        />
+        <Route
+          path="/sampling-locations/laboratory/:laboratoryId/department/:departmentId"
+          element={wrapRoute(
+            '/sampling-locations/laboratory/:laboratoryId/department/:departmentId',
+            <SamplingLocationsPage />
+          )}
+        />
+        <Route
+          path="/nd-norms/laboratory/:laboratoryId"
+          element={wrapRoute('/nd-norms/laboratory/:laboratoryId', <NdNormsPage />)}
+        />
+        <Route
+          path="/nd-norms/laboratory/:laboratoryId/department/:departmentId"
+          element={wrapRoute(
+            '/nd-norms/laboratory/:laboratoryId/department/:departmentId',
+            <NdNormsPage />
+          )}
+        />
+        <Route
+          path="/sample-types/laboratory/:laboratoryId"
+          element={wrapRoute('/sample-types/laboratory/:laboratoryId', <SampleTypesPage />)}
+        />
+        <Route
+          path="/sample-types/laboratory/:laboratoryId/department/:departmentId"
+          element={wrapRoute(
+            '/sample-types/laboratory/:laboratoryId/department/:departmentId',
+            <SampleTypesPage />
+          )}
+        />
+        <Route
+          path="/test-purposes/laboratory/:laboratoryId"
+          element={wrapRoute('/test-purposes/laboratory/:laboratoryId', <TestPurposesPage />)}
+        />
+        <Route
+          path="/test-purposes/laboratory/:laboratoryId/department/:departmentId"
+          element={wrapRoute(
+            '/test-purposes/laboratory/:laboratoryId/department/:departmentId',
+            <TestPurposesPage />
+          )}
+        />
+        <Route
+          path="/refraction-tables/laboratory/:laboratoryId"
+          element={wrapRoute(
+            '/refraction-tables/laboratory/:laboratoryId',
+            <RefractionTablesPage />
+          )}
+        />
+        <Route
+          path="/refraction-tables/laboratory/:laboratoryId/department/:departmentId"
+          element={wrapRoute(
+            '/refraction-tables/laboratory/:laboratoryId/department/:departmentId',
+            <RefractionTablesPage />
+          )}
+        />
+        <Route path="*" element={<NotFoundPage />} />
+      </>
+    ),
+    []
+  );
 
   if (!permissionsData.access_granted) {
     return (
@@ -140,12 +273,6 @@ function AppRoutes({
       </BrowserRouter>
     );
   }
-
-  const wrap = (path: string, element: React.ReactElement) => (
-    <ProtectedRoute permissionsData={permissionsData} path={path}>
-      {element}
-    </ProtectedRoute>
-  );
 
   return (
     <BrowserRouter basename={routerBasename}>
@@ -163,132 +290,10 @@ function AppRoutes({
         >
           <Route path="/reload" element={<Navigate to="/" replace />} />
           <Route path="/403" element={<ForbiddenPage />} />
-          <>
-            {getAllRoutes.map((item, index) => (
-              <Route key={`${item.path}-${index}`} path={item.path} element={item.element} />
-            ))}
-            <Route
-              path="/roles/:roleId/permissions"
-              element={wrap('/roles/:roleId/permissions', <RolePermissionsPage />)}
-            />
-            <Route
-              path="/admin/laboratory/:laboratoryId"
-              element={wrap('/admin/laboratory/:laboratoryId', <AdminPage />)}
-            />
-            <Route
-              path="/admin/laboratory/:laboratoryId/department/:departmentId"
-              element={wrap(
-                '/admin/laboratory/:laboratoryId/department/:departmentId',
-                <AdminPage />
-              )}
-            />
-            <Route
-              path="/samples/laboratory/:laboratoryId/calculations"
-              element={wrap('/samples/laboratory/:laboratoryId/calculations', <CalculationsPage />)}
-            />
-            <Route
-              path="/samples/laboratory/:laboratoryId"
-              element={wrap('/samples/laboratory/:laboratoryId', <SamplesPage />)}
-            />
-            <Route
-              path="/samples/laboratory/:laboratoryId/department/:departmentId"
-              element={wrap(
-                '/samples/laboratory/:laboratoryId/department/:departmentId',
-                <SamplesPage />
-              )}
-            />
-            <Route
-              path="/samples/laboratory/:laboratoryId/department/:departmentId/calculations"
-              element={wrap(
-                '/samples/laboratory/:laboratoryId/department/:departmentId/calculations',
-                <CalculationsPage />
-              )}
-            />
-            <Route
-              path="/protocols/laboratory/:laboratoryId"
-              element={wrap('/protocols/laboratory/:laboratoryId', <ProtocolsPage />)}
-            />
-            <Route
-              path="/protocols/laboratory/:laboratoryId/department/:departmentId"
-              element={wrap(
-                '/protocols/laboratory/:laboratoryId/department/:departmentId',
-                <ProtocolsPage />
-              )}
-            />
-            <Route
-              path="/equipment/laboratory/:laboratoryId"
-              element={wrap('/equipment/laboratory/:laboratoryId', <EquipmentPage />)}
-            />
-            <Route
-              path="/equipment/laboratory/:laboratoryId/department/:departmentId"
-              element={wrap(
-                '/equipment/laboratory/:laboratoryId/department/:departmentId',
-                <EquipmentPage />
-              )}
-            />
-            <Route
-              path="/sampling-locations/laboratory/:laboratoryId"
-              element={wrap(
-                '/sampling-locations/laboratory/:laboratoryId',
-                <SamplingLocationsPage />
-              )}
-            />
-            <Route
-              path="/sampling-locations/laboratory/:laboratoryId/department/:departmentId"
-              element={wrap(
-                '/sampling-locations/laboratory/:laboratoryId/department/:departmentId',
-                <SamplingLocationsPage />
-              )}
-            />
-            <Route
-              path="/nd-norms/laboratory/:laboratoryId"
-              element={wrap('/nd-norms/laboratory/:laboratoryId', <NdNormsPage />)}
-            />
-            <Route
-              path="/nd-norms/laboratory/:laboratoryId/department/:departmentId"
-              element={wrap(
-                '/nd-norms/laboratory/:laboratoryId/department/:departmentId',
-                <NdNormsPage />
-              )}
-            />
-            <Route
-              path="/sample-types/laboratory/:laboratoryId"
-              element={wrap('/sample-types/laboratory/:laboratoryId', <SampleTypesPage />)}
-            />
-            <Route
-              path="/sample-types/laboratory/:laboratoryId/department/:departmentId"
-              element={wrap(
-                '/sample-types/laboratory/:laboratoryId/department/:departmentId',
-                <SampleTypesPage />
-              )}
-            />
-            <Route
-              path="/test-purposes/laboratory/:laboratoryId"
-              element={wrap('/test-purposes/laboratory/:laboratoryId', <TestPurposesPage />)}
-            />
-            <Route
-              path="/test-purposes/laboratory/:laboratoryId/department/:departmentId"
-              element={wrap(
-                '/test-purposes/laboratory/:laboratoryId/department/:departmentId',
-                <TestPurposesPage />
-              )}
-            />
-            <Route
-              path="/refraction-tables/laboratory/:laboratoryId"
-              element={wrap(
-                '/refraction-tables/laboratory/:laboratoryId',
-                <RefractionTablesPage />
-              )}
-            />
-            <Route
-              path="/refraction-tables/laboratory/:laboratoryId/department/:departmentId"
-              element={wrap(
-                '/refraction-tables/laboratory/:laboratoryId/department/:departmentId',
-                <RefractionTablesPage />
-              )}
-            />
-            <Route path="*" element={<NotFoundPage />} />
-          </>
+          {getAllRoutes.map((item, index) => (
+            <Route key={`${item.path}-${index}`} path={item.path} element={item.element} />
+          ))}
+          {scopedRoutes}
         </Route>
       </Routes>
     </BrowserRouter>
@@ -304,6 +309,12 @@ function AppContent() {
     isAuthReady: isReady && !needsDevLogin && !accessDenied,
   });
 
+  // После первого успешного входа больше не возвращаемся на LoadingPage при фоновом refetch.
+  const hasBootstrappedRef = useRef(false);
+  if (isReady && !isPermissionsLoading && !needsDevLogin && !accessDenied) {
+    hasBootstrappedRef.current = true;
+  }
+
   useEffect(() => {
     installClientErrorReporter();
   }, []);
@@ -316,7 +327,7 @@ function AppContent() {
     return <AccessDeniedPage onRetryLogin={retryLogin} />;
   }
 
-  if (!isReady || isPermissionsLoading) {
+  if (!hasBootstrappedRef.current && (!isReady || isPermissionsLoading)) {
     return <LoadingPage isLoading />;
   }
 

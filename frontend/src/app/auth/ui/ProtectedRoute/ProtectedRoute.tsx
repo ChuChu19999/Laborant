@@ -2,18 +2,20 @@ import { Navigate } from 'react-router-dom';
 import {
   getNavigationPermission,
   resolveNavigationKey,
-  type UserPermissions,
+  usePermissionsContext,
 } from '@/entities/Role';
 
 interface ProtectedRouteProps {
-  permissionsData: UserPermissions;
   path: string;
   children: React.ReactElement;
 }
 
 const FORBIDDEN_PATH = '/403';
 
-const ProtectedRoute = ({ permissionsData, path, children }: ProtectedRouteProps) => {
+/** Guard маршрута: права из PermissionsProvider (без пересоздания element при refetch). */
+const ProtectedRoute = ({ path, children }: ProtectedRouteProps) => {
+  const { permissionsData } = usePermissionsContext();
+
   if (!permissionsData.access_granted) {
     return <Navigate to={FORBIDDEN_PATH} replace />;
   }

@@ -21,6 +21,10 @@ export const useLaboratory = (id: number | undefined, enabled = true) => {
       }
       return laboratoriesApi.getLaboratory(id);
     },
-    { enabled: isQueryEnabled }
+    {
+      enabled: isQueryEnabled,
+      refetchInterval: false,
+      refetchOnWindowFocus: false,
+    }
   );
 };

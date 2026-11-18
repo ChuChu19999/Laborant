@@ -147,12 +147,14 @@ export const useResearchMethod = (
     },
     {
       enabled: isQueryEnabled,
+      refetchInterval: false,
+      refetchOnWindowFocus: false,
     }
   );
 
   return {
     data: queryResult.data,
-    isLoading: queryResult.isLoading,
+    isLoading: queryResult.isLoading && queryResult.data == null,
     error: queryResult.error,
     refetch: queryResult.refetch,
   };

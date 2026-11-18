@@ -37,7 +37,11 @@ export const useCalculation = (id: number | undefined, enabled = true) => {
       }
       return calculationApi.getCalculation(id);
     },
-    { enabled: isQueryEnabled }
+    {
+      enabled: isQueryEnabled,
+      refetchInterval: false,
+      refetchOnWindowFocus: false,
+    }
   );
 };
 
@@ -52,6 +56,10 @@ export const useMethodologyChoice = (calculationId: number | undefined, enabled 
       }
       return calculationApi.getMethodologyChoice(calculationId);
     },
-    { enabled: isQueryEnabled }
+    {
+      enabled: isQueryEnabled,
+      refetchInterval: false,
+      refetchOnWindowFocus: false,
+    }
   );
 };

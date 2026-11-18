@@ -93,12 +93,14 @@ export const useSample = (id: number | null, enabled: boolean = true) => {
     },
     {
       enabled: isQueryEnabled,
+      refetchInterval: false,
+      refetchOnWindowFocus: false,
     }
   );
 
   return {
     data: queryResult.data,
-    isLoading: queryResult.isLoading,
+    isLoading: queryResult.isLoading && queryResult.data == null,
     error: queryResult.error,
     refetch: queryResult.refetch,
   };
