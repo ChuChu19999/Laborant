@@ -40,12 +40,18 @@ export const useCurrentPermissions = ({
     enabled: isAuthReady,
     staleTime: 60 * 1000,
     retry: 1,
+    // Фновый refetch не должен размонтировать приложение через LoadingPage.
+    refetchOnWindowFocus: false,
   });
 
   const data = query.data ?? deniedDefaults();
 
+  // Только первый запрос без данных. isFetching на фоне не трогаем UI:
+  // иначе App снова крутит LoadingPage и сбрасывает черновики форм.
+  const isLoading = query.data == null && (!isAuthReady || query.isFetching);
+
   return {
-    isLoading: !isAuthReady || query.isLoading,
+    isLoading,
     error: query.error instanceof Error ? query.error : null,
     data,
     accessGranted: data.access_granted,

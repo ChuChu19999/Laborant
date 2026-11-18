@@ -91,8 +91,9 @@ export const useCalculationPanel = ({
     return groups.find(group => group.methods.some(gm => gm.id === currentMethod.id));
   }, [groups, currentMethod]);
 
+  // Сброс только при смене id метода (или снятии выбора), не при новой ссылке на тот же метод после refetch.
   useEffect(() => {
-    if (selectedMethodId && currentMethod) {
+    if (selectedMethodId != null) {
       if (calculationFormPrefill && calculationFormPrefill.methodId === selectedMethodId) {
         return;
       }
@@ -105,20 +106,19 @@ export const useCalculationPanel = ({
         return newResults;
       });
       mfOilNumericCRef.current = {};
-    } else if (!selectedMethodId) {
-      form.resetFields();
-      setFormValues({});
-      mfOilNumericCRef.current = {};
-      setWaxPrecipitation(false);
+      return;
     }
-  }, [selectedMethodId, currentMethod, form, calculationFormPrefill]);
+    form.resetFields();
+    setFormValues({});
+    mfOilNumericCRef.current = {};
+    setWaxPrecipitation(false);
+  }, [selectedMethodId, form, calculationFormPrefill]);
 
   useEffect(() => {
     if (
       !calculationFormPrefill ||
-      !selectedMethodId ||
-      calculationFormPrefill.methodId !== selectedMethodId ||
-      !currentMethod
+      selectedMethodId == null ||
+      calculationFormPrefill.methodId !== selectedMethodId
     ) {
       return;
     }
@@ -142,7 +142,7 @@ export const useCalculationPanel = ({
     }
 
     setWaxPrecipitation(calculationFormPrefill.waxPrecipitation === true);
-  }, [calculationFormPrefill, selectedMethodId, currentMethod, form]);
+  }, [calculationFormPrefill, selectedMethodId, form]);
 
   const onLoadRegistrationDataRef = useRef(onLoadRegistrationData);
   onLoadRegistrationDataRef.current = onLoadRegistrationData;
