@@ -1474,7 +1474,7 @@ Verify: `npm run lint` OK.
 - **Frontend:** единый axios с `withCredentials`; Vite proxy `/api`; `DevAuthGate` → `/api/auth/dev-login`; bootstrap 401 → DevAuthGate (DEV) / OIDC login (PROD); `AccessDeniedPage` + анти-цикл редиректа; убран JWT из `localStorage`.
 - `isLocalDev` = `import.meta.env.DEV` (без `VITE_DEV=3` — иначе `.env` зашивает DEV в Docker-сборку).
 
-**Не входило / ждёт решения:** реальные `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` / `OIDC_REDIRECT_URI` в проде; RP-initiated logout через Keycloak `end_session_endpoint`; refresh access-токена в сессии (как в OG — функция есть, не вызывается).
+**Не входило / ждёт решения:** реальные `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` / `OIDC_REDIRECT_URI` в проде; RP-initiated logout через Keycloak `end_session_endpoint`. Silent refresh — закрыт в §159.
 
 #### §155. Docker: один контейнер API+SPA, порт 8012 (16.11.2026)
 
@@ -1518,4 +1518,17 @@ Verify: `npm run lint` OK.
 - `normalize_oidc_user_claims`: `username` → `preferred_username`, `hsnils` → `hashSnils`, ФИО = `last_name first_name middle_name`.
 - Внутренний shape сессии без изменений; роли по-прежнему из IDM.
 - `/api/me/` не отдает personnel/department/email из сессии OIDC.
+
+#### §159. BFF silent refresh через Keycloak (20.11.2026)
+
+**Причина:** на сервере TTL access (~5 мин) сбрасывал cookie-сессию без refresh → 401 → полный редирект на IdP → `LoadingPage`. Локально DEV TTL 8ч, поэтому баг не проявлялся. Голое увеличение TTL без проверки IdP опасно для уволенных.
+
+**Сделано:**
+
+- OIDC callback пишет зашифрованный `refresh_token` в cookie-сессию (`bff_rt`, Fernet от `SESSION_SECRET`); access JWT по-прежнему не кладем.
+- `resolve_session_user`: за минуту до exp access — silent `refresh_token` + проверка `userinfo`; успех → новый TTL; отказ IdP (в т.ч. disabled) → сброс сессии → 401.
+- Lock по username против гонки параллельных refresh; ротация refresh из ответа Keycloak.
+- Cookie-сессия по-прежнему ограничена `SESSION_MAX_AGE_SECONDS` (8ч).
+
+**Не входило / ждёт решения:** серверное хранилище refresh при слишком большом токене для cookie; RP-initiated logout.
 
