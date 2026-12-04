@@ -23,3 +23,4 @@ export {
   formatFixtureTreeTitle,
   updateFixtureTreeChildren,
 } from './fixtureTree';
+export { treeNodeTitleFields } from './wrapTreeNodeTitle';

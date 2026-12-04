@@ -6,8 +6,10 @@ import orjson
 from core.exceptions import DomainValidationError
 from core.logger import logger
 from schemas.calculation import CalculateResponse
+from utils.calculation.constants import METHOD_FRACTIONAL_KGS
 from utils.calculation.engine import (
     get_temperature_correction,
+    get_temperature_correction_kpa,
     parse_decimal_value,
     round_decimal_half_up,
 )
@@ -129,12 +131,27 @@ def _extract_parallel_cards(input_data: dict[str, Any]) -> tuple[dict[str, Any],
     return card_1, card_2
 
 
+def _thermometer_correction(card_data: dict[str, Any], field_name: str) -> Decimal:
+    """Вернуть поправку на термометр Пt для поля (ключ «Пt <имя поля» или общий «Пt»)."""
+    for key in (f"Пt {field_name}", "Пt"):
+        raw = card_data.get(key)
+        if _is_nonempty_numeric(raw):
+            try:
+                return parse_decimal_value(raw)
+            except _CALC_ERRORS as e:
+                raise DomainValidationError(f"Некорректная поправка на термометр «{key}»: {raw!r}") from e
+    return Decimal("0")
+
+
 def _correct_temperatures(
     card_data: dict[str, Any],
     field_names: tuple[str, ...],
     patm: Any,
+    *,
+    use_kpa_table: bool = False,
+    use_10mmhg_column: bool = False,
 ) -> dict[str, Any]:
-    """Применить поправку температуры по атмосферному давлению к заполненным полям."""
+    """Применить Пt и поправку по атмосферному давлению к заполненным полям."""
     corrected: dict[str, Any] = {}
     for field_name in field_names:
         temp_value = card_data.get(field_name, "0")
@@ -142,8 +159,15 @@ def _correct_temperatures(
             corrected[field_name] = temp_value
             continue
         try:
-            temp_decimal = parse_decimal_value(temp_value)
-            correction = get_temperature_correction(temp_decimal, patm)
+            temp_decimal = parse_decimal_value(temp_value) + _thermometer_correction(card_data, field_name)
+            if use_kpa_table:
+                correction = get_temperature_correction_kpa(
+                    temp_decimal,
+                    patm,
+                    use_10mmhg_column=use_10mmhg_column,
+                )
+            else:
+                correction = get_temperature_correction(temp_decimal, patm)
             corrected[field_name] = temp_decimal + correction
         except _CALC_ERRORS as e:
             raise DomainValidationError(f"Ошибка поправки температуры для «{field_name}»: {temp_value!r}") from e
@@ -196,7 +220,15 @@ def _average_optional_pair(
         raise DomainValidationError("Ошибка усреднения объёмных долей") from e
 
 
-def _temps_to_intermediate(average_temps: dict[str, Any]) -> dict[str, str]:
+def _format_temp_str(value: Any, *, half_degree: bool) -> str:
+    """Отформатировать температуру: при шаге 0,5 — всегда один знак (152,0 / 131,5)."""
+    decimal_value = parse_decimal_value(value)
+    if half_degree:
+        return format(decimal_value, ".1f")
+    return str(int(decimal_value))
+
+
+def _temps_to_intermediate(average_temps: dict[str, Any], *, half_degree: bool = False) -> dict[str, str]:
     """Перевести средние температуры в строковые промежуточные результаты."""
     intermediate: dict[str, str] = {}
     for field_name, value in average_temps.items():
@@ -204,7 +236,7 @@ def _temps_to_intermediate(average_temps: dict[str, Any]) -> dict[str, str]:
             continue
         key = normalize_fractional_key(field_name)
         try:
-            intermediate[key] = str(int(parse_decimal_value(value)))
+            intermediate[key] = _format_temp_str(value, half_degree=half_degree)
         except _CALC_ERRORS as e:
             raise DomainValidationError(f"Ошибка форматирования температуры «{field_name}»") from e
     return intermediate
@@ -308,3 +340,119 @@ def calculate_fractional_oil(input_data: dict[str, Any]) -> CalculateResponse:
     except _CALC_ERRORS as e:
         logger.error("Ошибка при расчёте фракционного состава нефти: {}", e)
         raise DomainValidationError(f"Ошибка при расчёте фракционного состава нефти: {e!s}") from e
+
+
+def _is_pt_field_name(field_name: str) -> bool:
+    """Определить поле поправки на термометр (не усреднять как показатель протокола)."""
+    return field_name == "Пt" or field_name.startswith("Пt ")
+
+
+def _is_temperature_field_name(field_name: str) -> bool:
+    """Определить, что поле — температура (нужна поправка по Pатм)."""
+    lowered = field_name.lower()
+    if field_name == "Pатм" or _is_pt_field_name(field_name):
+        return False
+    return "температура" in lowered or "отгона при температуре" in lowered or lowered.endswith("при температуре")
+
+
+def _volume_rounder_for_field(field_name: str) -> Callable[[Any], Any]:
+    """Выбрать округление для объёмного/прочего поля фракционного состава."""
+    lowered = field_name.lower()
+    if "остаток" in lowered or "потер" in lowered:
+        return round_to_one_decimal
+    if "выход" in lowered or "отгон" in lowered:
+        return round_condensate_distillate_volume
+    return round_to_half
+
+
+def calculate_fractional_generic(
+    input_data: dict[str, Any],
+    *,
+    method_name: str | None = None,
+) -> CalculateResponse:
+    """Посчитать фракционный состав по полям карточек (общий путь без тетради УМТСиК)."""
+    logger.info("Начало универсального расчёта фракционного состава")
+    try:
+        card_1, card_2 = _extract_parallel_cards(input_data)
+        all_keys = {*(card_1.keys()), *(card_2.keys())}
+        all_keys.discard("Pатм")
+
+        temp_fields = tuple(sorted(name for name in all_keys if _is_temperature_field_name(name)))
+        other_fields = tuple(
+            sorted(name for name in all_keys if not _is_temperature_field_name(name) and not _is_pt_field_name(name))
+        )
+
+        # УМТСиК: P в кПа, (101,3−P)·k по табл. 3, округление до 0,5 °C.
+        use_kpa_table = True
+        use_10mmhg_column = method_name == METHOD_FRACTIONAL_KGS
+        patm_1 = card_1.get("Pатм", card_2.get("Pатм", "0"))
+        patm_2 = card_2.get("Pатм", card_1.get("Pатм", "0"))
+        corrected_1 = _correct_temperatures(
+            card_1,
+            temp_fields,
+            patm_1,
+            use_kpa_table=use_kpa_table,
+            use_10mmhg_column=use_10mmhg_column,
+        )
+        corrected_2 = _correct_temperatures(
+            card_2,
+            temp_fields,
+            patm_2,
+            use_kpa_table=use_kpa_table,
+            use_10mmhg_column=use_10mmhg_column,
+        )
+        average_temps = _average_parallel_values(
+            corrected_1,
+            corrected_2,
+            rounder=round_to_half,
+        )
+
+        intermediate_results = _temps_to_intermediate(average_temps, half_degree=True)
+
+        for field_name in other_fields:
+            averaged = _average_optional_pair(
+                card_1.get(field_name, "0"),
+                card_2.get(field_name, "0"),
+                rounder=_volume_rounder_for_field(field_name),
+            )
+            if averaged is None:
+                continue
+            key = normalize_fractional_key(field_name)
+            if isinstance(averaged, int):
+                intermediate_results[key] = str(averaged)
+            else:
+                intermediate_results[key] = _format_one_decimal_str(averaged)
+
+        distillate = get_fractional_card_value(card_1, VOLUME_DISTILLATE_FIELD, default="")
+        distillate_2 = get_fractional_card_value(card_2, VOLUME_DISTILLATE_FIELD, default="")
+        residue = get_fractional_card_value(card_1, VOLUME_RESIDUE_FIELD, default="")
+        residue_2 = get_fractional_card_value(card_2, VOLUME_RESIDUE_FIELD, default="")
+        average_distillate = _average_optional_pair(
+            distillate if distillate != "" else "0",
+            distillate_2 if distillate_2 != "" else "0",
+            rounder=round_condensate_distillate_volume,
+        )
+        average_residue = _average_optional_pair(
+            residue if residue != "" else "0",
+            residue_2 if residue_2 != "" else "0",
+            rounder=round_to_one_decimal,
+        )
+        if (
+            average_distillate is not None
+            and average_residue is not None
+            and VOLUME_LOSSES_FIELD not in intermediate_results
+            and _is_nonempty_numeric(average_distillate)
+            and _is_nonempty_numeric(average_residue)
+        ):
+            intermediate_results[VOLUME_LOSSES_FIELD] = _format_one_decimal_str(
+                round_to_one_decimal(
+                    Decimal("100") - parse_decimal_value(average_distillate) - parse_decimal_value(average_residue)
+                )
+            )
+
+        return _build_fractional_response(intermediate_results)
+    except DomainValidationError:
+        raise
+    except _CALC_ERRORS as e:
+        logger.error("Ошибка при универсальном расчёте фракционного состава: {}", e)
+        raise DomainValidationError(f"Ошибка при расчёте фракционного состава: {e!s}") from e

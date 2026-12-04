@@ -1,5 +1,4 @@
 from __future__ import annotations
-from decimal import Decimal
 from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.exceptions import DomainValidationError
@@ -12,8 +11,10 @@ from services.calculation.chloride_salts import (
 from services.calculation.convergence import build_early_convergence_response, evaluate_convergence
 from services.calculation.fractional_composition import (
     calculate_fractional_condensate,
+    calculate_fractional_generic,
     calculate_fractional_oil,
 )
+from services.calculation.fractional_umtsik import calculate_fractional_umtsik
 from services.calculation.intermediate import (
     CALC_ERRORS,
     build_rounded_intermediate_display,
@@ -27,12 +28,19 @@ from services.calculation.mass_fraction_oil import (
     is_mass_fraction_oil_method,
     prepare_mass_fraction_oil_input,
 )
-from utils.calculation.constants import METHOD_FRACTIONAL_CONDENSATE, METHOD_FRACTIONAL_OIL
+from utils.calculation.constants import (
+    METHOD_FRACTIONAL_CONDENSATE,
+    METHOD_FRACTIONAL_OIL,
+    is_fractional_composition_method,
+)
 from utils.calculation.engine import (
+    count_fractional_decimal_places,
     evaluate_formula,
+    evaluate_raw_measurement_error,
     parse_decimal_value,
     round_decimal_half_up,
     round_result,
+    round_result_by_error_significant,
 )
 
 
@@ -63,6 +71,13 @@ def _dispatch_special_methods(
     if method_name == METHOD_FRACTIONAL_OIL:
         logger.debug("Специальный метод: {}", METHOD_FRACTIONAL_OIL)
         return calculate_fractional_oil(input_data)
+    if is_fractional_composition_method(method_name if isinstance(method_name, str) else None):
+        logger.debug("Специальный метод (универсальный фракционный): {}", method_name)
+        name = method_name if isinstance(method_name, str) else ""
+        umtsik = calculate_fractional_umtsik(input_data, method_name=name)
+        if umtsik is not None:
+            return umtsik
+        return calculate_fractional_generic(input_data, method_name=name or None)
     return None
 
 
@@ -84,56 +99,75 @@ def _compute_satisfactory_result_and_error(
         result_decimal_places,
     )
 
+    rounding_type = research_method["rounding_type"]
     try:
         result_unrounded_rounded = evaluate_formula(research_method["formula"], variables_rounded)
-        result = round_result(
-            result_unrounded_rounded,
-            research_method["rounding_type"],
-            research_method["rounding_decimal"],
-        )
         logger.debug(
-            "Результат: неокруглённый={}, округлённый={}, формула={}",
+            "Результат до округления итога: {}, формула={}",
             result_unrounded_rounded,
-            result,
             research_method["formula"],
         )
 
-        if result_decimal_places is not None:
-            result_decimal = parse_decimal_value(result_unrounded_rounded)
-            result_reference = round_decimal_half_up(result_decimal, result_decimal_places + 1)
+        if rounding_type == "error_significant":
+            measurement_error_raw = evaluate_raw_measurement_error(
+                research_method,
+                variables,
+                result_unrounded_rounded,
+            )
+            if measurement_error_raw is None:
+                raise DomainValidationError(
+                    "Для округления по погрешности задайте погрешность измерения (fixed или formula)"
+                )
+            result, measurement_error = round_result_by_error_significant(
+                result_unrounded_rounded,
+                measurement_error_raw,
+                research_method["rounding_decimal"],
+            )
+            places = count_fractional_decimal_places(measurement_error)
+            result_reference = round_decimal_half_up(
+                parse_decimal_value(result_unrounded_rounded),
+                places + 1,
+            )
+            logger.debug(
+                "Округление по погрешности: result={}, error={}, places={}",
+                result,
+                measurement_error,
+                places,
+            )
         else:
-            result_reference = None
+            result = round_result(
+                result_unrounded_rounded,
+                rounding_type,
+                research_method["rounding_decimal"],
+            )
+            if result_decimal_places is not None:
+                result_reference = round_decimal_half_up(
+                    parse_decimal_value(result_unrounded_rounded),
+                    result_decimal_places + 1,
+                )
+            else:
+                result_reference = None
+
+            measurement_error_raw = evaluate_raw_measurement_error(
+                research_method,
+                variables,
+                result,
+            )
+            if measurement_error_raw is None:
+                measurement_error = None
+            elif result_decimal_places is not None:
+                measurement_error = round_decimal_half_up(measurement_error_raw, result_decimal_places)
+            else:
+                measurement_error = measurement_error_raw
+
+            logger.debug("Погрешность: value={}", measurement_error)
     except CALC_ERRORS as e:
-        logger.error("Ошибка при вычислении основного результата: {}", e)
+        logger.error("Ошибка при вычислении основного результата или погрешности: {}", e)
         raise DomainValidationError(f"Ошибка при вычислении результата: {e!s}") from e
 
     intermediate_results = filter_intermediate_results_for_display(
         intermediate_results_rounded, intermediate_values_by_name
     )
-
-    try:
-        error_config = research_method.get("measurement_error") or {}
-        error_type = error_config.get("type")
-
-        if not error_type:
-            measurement_error = None
-        elif error_type == "fixed":
-            measurement_error = parse_decimal_value(error_config["value"])
-        elif error_type == "formula":
-            variables["result"] = result
-            measurement_error = evaluate_formula(error_config["value"], variables)
-        else:
-            logger.warning("Неподдерживаемый тип погрешности: {}", error_type)
-            measurement_error = Decimal("0")
-
-        if measurement_error is not None and result_decimal_places is not None:
-            measurement_error = round_decimal_half_up(measurement_error, result_decimal_places)
-
-        logger.debug("Погрешность: type={}, value={}", error_type, measurement_error)
-
-    except CALC_ERRORS as e:
-        logger.error("Ошибка при вычислении погрешности: {}", e)
-        raise DomainValidationError(f"Ошибка при вычислении погрешности: {e!s}") from e
 
     return result, result_reference, measurement_error, intermediate_results
 
@@ -166,7 +200,7 @@ async def calculate_result(
         )
         return special
 
-    if research_method["rounding_type"] not in ["decimal", "significant"]:
+    if research_method["rounding_type"] not in ["decimal", "significant", "error_significant"]:
         raise DomainValidationError(f"Неверный тип округления: {research_method['rounding_type']}")
 
     intermediate_by_name = get_intermediate_values_by_name(research_method)

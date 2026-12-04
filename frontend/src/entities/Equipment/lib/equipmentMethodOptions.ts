@@ -1,3 +1,5 @@
+import { formatGroupedMethodDisplayName } from '@/entities/ResearchMethod/@x/Equipment';
+
 export interface EquipmentMethodOption {
   id: number;
   displayName: string;
@@ -55,7 +57,7 @@ export const buildEquipmentMethodOptions = (
 
       let displayName = method.name;
       if (groupInfo && method.name) {
-        displayName = `${groupInfo.name} ${method.name.charAt(0).toLowerCase()}${method.name.slice(1)}`;
+        displayName = formatGroupedMethodDisplayName(groupInfo.name, method.name);
       }
 
       const methodData = {

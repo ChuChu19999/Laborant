@@ -1,0 +1,92 @@
+{
+    "name": "Массовая доля серы",
+    "sample_type": [
+        "diesel_fuel",
+        "liquid_hydrocarbons_mixture",
+        "condensate",
+        "spent_oil_products",
+        "oil"
+    ],
+    "formula": "Xср",
+    "measurement_error": {
+        "type": "formula",
+        "value": "(0.1215*(Xср+0.05555))/2.77*1.96"
+    },
+    "unit": "%",
+    "measurement_method": "ГОСТ Р 51947",
+    "nd_code": "ГОСТ Р 51947-2002",
+    "nd_name": "Нефть и нефтепродукты. Определение серы методом энергодисперсионной рентгенофлуоресцентной спектрометрии",
+    "input_data": {
+        "fields": [
+            {
+                "name": "X₁",
+                "unit": "%",
+                "card_index": 1,
+                "description": "Показание прибора для первой параллели"
+            },
+            {
+                "name": "X₂",
+                "unit": "%",
+                "card_index": 1,
+                "description": "Показание прибора для второй параллели"
+            }
+        ]
+    },
+    "intermediate_data": {
+        "fields": [
+            {
+                "name": "Xср",
+                "unit": "%",
+                "formula": "(X₁+X₂)/2",
+                "description": "Среднее значение",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4
+            },
+            {
+                "name": "r",
+                "unit": "%",
+                "formula": "0.02894*(Xср+0.1691)*0.84",
+                "description": "Повторяемость rл=r·0,84",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4
+            }
+        ]
+    },
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "Xср<0.015",
+                "custom_value": "менее 0,0150",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "Xср>0.1",
+                "custom_value": "более 0,10",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "(Xср>=0.015) and (Xср<=0.1) and (abs(X₁-X₂)<=r)",
+                "convergence_value": "satisfactory"
+            },
+            {
+                "formula": "(Xср>=0.015) and (Xср<=0.1) and (abs(X₁-X₂)>r)",
+                "convergence_value": "unsatisfactory"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "significant",
+    "rounding_decimal": 3,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": ""
+}

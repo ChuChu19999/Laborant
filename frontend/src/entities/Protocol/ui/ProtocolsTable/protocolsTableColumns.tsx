@@ -1,6 +1,7 @@
 import { formatDate, matchesDateRange } from '@/shared/lib/formatting';
 import { Button } from '@/shared/ui/Button';
 import { DeleteOutlined, EditOutlined, FileExcelOutlined } from '@/shared/ui/icons';
+import { Tooltip } from '@/shared/ui/Tooltip';
 import type { Protocol } from '../../api';
 import type { ColumnDef } from '@tanstack/react-table';
 
@@ -87,47 +88,59 @@ export function createProtocolsTableColumns({
     {
       id: 'actions',
       header: 'Действия',
-      cell: ({ row }) => (
-        <div className="protocols-table-actions">
-          {onGenerateExcel &&
-            row.original.protocol_template_id &&
-            row.original.has_undeleted_calculations && (
+      cell: ({ row }) => {
+        const hasTemplate = Boolean(row.original.protocol_template_id);
+        const showGenerate = Boolean(onGenerateExcel) && row.original.has_undeleted_calculations;
+        const generateButton = (
+          <Button
+            type="text"
+            size="small"
+            icon={<FileExcelOutlined />}
+            onClick={() => onGenerateExcelClick(row.original.id)}
+            loading={generatingProtocols.has(row.original.id)}
+            disabled={!hasTemplate}
+            className="protocols-table-edit-button"
+          >
+            Сформировать
+          </Button>
+        );
+
+        return (
+          <div className="protocols-table-actions">
+            {showGenerate &&
+              (hasTemplate ? (
+                generateButton
+              ) : (
+                <Tooltip title="Не выбран шаблон протокола" placement="top">
+                  {generateButton}
+                </Tooltip>
+              ))}
+            {canUpdate && (
               <Button
                 type="text"
                 size="small"
-                icon={<FileExcelOutlined />}
-                onClick={() => onGenerateExcelClick(row.original.id)}
-                loading={generatingProtocols.has(row.original.id)}
+                icon={<EditOutlined />}
+                onClick={() => onEdit(row.original.id)}
                 className="protocols-table-edit-button"
               >
-                Сформировать
+                Редактировать
               </Button>
             )}
-          {canUpdate && (
-            <Button
-              type="text"
-              size="small"
-              icon={<EditOutlined />}
-              onClick={() => onEdit(row.original.id)}
-              className="protocols-table-edit-button"
-            >
-              Редактировать
-            </Button>
-          )}
-          {canDelete && (
-            <Button
-              type="text"
-              danger
-              size="small"
-              icon={<DeleteOutlined />}
-              onClick={() => onDelete(row.original.id)}
-              className="protocols-table-delete-button"
-            >
-              Удалить
-            </Button>
-          )}
-        </div>
-      ),
+            {canDelete && (
+              <Button
+                type="text"
+                danger
+                size="small"
+                icon={<DeleteOutlined />}
+                onClick={() => onDelete(row.original.id)}
+                className="protocols-table-delete-button"
+              >
+                Удалить
+              </Button>
+            )}
+          </div>
+        );
+      },
       enableSorting: false,
       enableColumnFilter: false,
       size: 80,

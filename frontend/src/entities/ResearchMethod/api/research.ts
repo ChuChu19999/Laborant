@@ -66,7 +66,7 @@ export interface ResearchMethod {
   };
   intermediate_data: Record<string, never> | ResearchMethodIntermediateDataPayload;
   convergence_conditions: Record<string, never> | ResearchMethodConvergenceConditionsPayload;
-  rounding_type: 'decimal' | 'significant';
+  rounding_type: 'decimal' | 'significant' | 'error_significant';
   rounding_decimal: number;
   is_group_member: boolean;
   groups?: { id: number; name: string; deleted_at?: string | null }[];
@@ -99,7 +99,7 @@ export interface ResearchMethodCreate {
   };
   intermediate_data: Record<string, never> | ResearchMethodIntermediateDataPayload;
   convergence_conditions?: Record<string, never> | ResearchMethodConvergenceConditionsPayload;
-  rounding_type: 'decimal' | 'significant';
+  rounding_type: 'decimal' | 'significant' | 'error_significant';
   rounding_decimal: number;
   is_group_member?: boolean;
   equipment_data_default?: number[];

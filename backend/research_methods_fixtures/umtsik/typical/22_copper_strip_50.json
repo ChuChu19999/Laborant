@@ -1,0 +1,45 @@
+{
+    "name": "Коррозия медной пластинки при 50 °C (3 ч)",
+    "sample_type": [
+        "diesel_fuel",
+        "liquid_hydrocarbons_mixture"
+    ],
+    "formula": "X",
+    "measurement_error": {},
+    "unit": "",
+    "measurement_method": "ГОСТ 6321",
+    "nd_code": "ГОСТ 6321-92",
+    "nd_name": "Топливо для двигателей. Метод испытания на медной пластинке",
+    "input_data": {
+        "fields": [
+            {
+                "name": "X",
+                "unit": "",
+                "card_index": 1,
+                "description": "Код: 1 — класс 1; 0 — не выдерживает"
+            }
+        ]
+    },
+    "intermediate_data": {},
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "X=1",
+                "custom_value": "класс 1",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "X=0",
+                "custom_value": "не выдерживает",
+                "convergence_value": "custom"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 0,
+    "is_active": true,
+    "is_group_member": true,
+    "groups": [],
+    "group_name": ""
+}

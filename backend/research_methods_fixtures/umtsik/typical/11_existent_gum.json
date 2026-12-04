@@ -1,0 +1,178 @@
+{
+    "name": "Концентрация фактических смол",
+    "sample_type": [
+        "diesel_fuel",
+        "liquid_hydrocarbons_mixture",
+        "condensate"
+    ],
+    "formula": "Xср",
+    "measurement_error": {
+        "type": "formula",
+        "value": "Δ"
+    },
+    "unit": "мг/100 см³",
+"measurement_method": "ГОСТ 1567-97",
+        "nd_code": "ГОСТ 1567-97",
+    "nd_name": "Нефтепродукты. Бензины автомобильные и топлива авиационные. Метод определения смол выпариванием струей",
+    "input_data": {
+        "fields": [
+            {
+                "name": "m1₁",
+                "unit": "г",
+                "card_index": 1,
+                "description": "Масса стакана с остатком для первой параллели"
+            },
+            {
+                "name": "m3₁",
+                "unit": "г",
+                "card_index": 1,
+                "description": "Масса пустого стакана для первой параллели"
+            },
+            {
+                "name": "m2₁",
+                "unit": "г",
+                "card_index": 1,
+                "description": "Масса контрольного стакана после испытания для первой параллели"
+            },
+            {
+                "name": "m4₁",
+                "unit": "г",
+                "card_index": 1,
+                "description": "Масса контрольного стакана до испытания для первой параллели"
+            },
+            {
+                "name": "m1₂",
+                "unit": "г",
+                "card_index": 2,
+                "description": "Масса стакана с остатком для второй параллели"
+            },
+            {
+                "name": "m3₂",
+                "unit": "г",
+                "card_index": 2,
+                "description": "Масса пустого стакана для второй параллели"
+            },
+            {
+                "name": "m2₂",
+                "unit": "г",
+                "card_index": 2,
+                "description": "Масса контрольного стакана после испытания для второй параллели"
+            },
+            {
+                "name": "m4₂",
+                "unit": "г",
+                "card_index": 2,
+                "description": "Масса контрольного стакана до испытания для второй параллели"
+            }
+        ]
+    },
+    "intermediate_data": {
+        "fields": [
+            {
+                "name": "X₁",
+                "unit": "мг/100 см³",
+                "formula": "2000*((m1₁-m3₁)-(m2₁-m4₁))",
+                "description": "Фактические смолы для первой параллели (K=2000 — постоянная при объёме пробы 50 см³)",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            },
+            {
+                "name": "X₂",
+                "unit": "мг/100 см³",
+                "formula": "2000*((m1₂-m3₂)-(m2₂-m4₂))",
+                "description": "Фактические смолы для второй параллели (K=2000 — постоянная при объёме пробы 50 см³)",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            },
+            {
+                "name": "Xср",
+                "unit": "мг/100 см³",
+                "formula": "(X₁+X₂)/2",
+                "description": "Среднее значение",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            },
+            {
+                "name": "r",
+                "unit": "мг/100 см³",
+                "formula": "0.882+0.2746*Xср",
+                "description": "Повторяемость",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            },
+            {
+                "name": "Δ",
+                "unit": "мг/100 см³",
+                "formula": "0",
+                "description": "Погрешность R/2,77·1,96",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 0,
+                "range_calculation": {
+                    "ranges": [
+                        {
+                            "condition": "Xср<1",
+                            "formula": "0"
+                        },
+                        {
+                            "condition": "(Xср>=1) and (Xср<=10)",
+                            "formula": "(1.06+0.5567*Xср)/2.77*1.96"
+                        },
+                        {
+                            "condition": "Xср>10",
+                            "formula": "0"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "Xср<1",
+                "custom_value": "менее 1",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "Xср>10",
+                "custom_value": "более 10",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "(Xср>=1) and (Xср<=10) and (abs(X₁-X₂)<=r)",
+                "convergence_value": "satisfactory"
+            },
+            {
+                "formula": "(Xср>=1) and (Xср<=10) and (abs(X₁-X₂)>r)",
+                "convergence_value": "unsatisfactory"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 0,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": ""
+}

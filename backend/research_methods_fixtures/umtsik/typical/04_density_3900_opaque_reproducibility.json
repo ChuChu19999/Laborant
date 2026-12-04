@@ -1,0 +1,260 @@
+{
+    "name": "Непрозрачный продукт, с проверкой воспроизводимости",
+    "sample_type": [
+        "diesel_fuel",
+        "liquid_hydrocarbons_mixture",
+        "condensate",
+        "spent_oil_products",
+        "oil"
+    ],
+    "formula": "ρср",
+    "measurement_error": {
+        "type": "fixed",
+        "value": "1.1"
+    },
+    "unit": "кг/м³",
+    "measurement_method": "ГОСТ 3900 (метод 1)",
+    "nd_code": "ГОСТ 3900-2022",
+    "nd_name": "Нефть и нефтепродукты. Методы определения плотности",
+    "input_data": {
+        "fields": [
+            {
+                "name": "t₁₁",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Температура пробы в начале измерения для первой параллели"
+            },
+            {
+                "name": "t₁₂",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Температура пробы в конце измерения для первой параллели"
+            },
+            {
+                "name": "ρтар₁",
+                "unit": "кг/м³",
+                "card_index": 1,
+                "description": "Плотность по шкале ареометра при tср для первой параллели"
+            },
+            {
+                "name": "Δм₁",
+                "unit": "кг/м³",
+                "card_index": 1,
+                "description": "Поправка на мениск для первой параллели"
+            },
+            {
+                "name": "pt₁",
+                "unit": "кг/м³",
+                "card_index": 1,
+                "description": "Округлённая плотность для входа в таблицу А.2 для первой параллели"
+            },
+            {
+                "name": "p2₁",
+                "unit": "кг/м³",
+                "card_index": 1,
+                "description": "Приведённая плотность при 20 °C из таблицы А.2 для первой параллели"
+            },
+            {
+                "name": "t₂₁",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Температура пробы в начале измерения для второй параллели"
+            },
+            {
+                "name": "t₂₂",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Температура пробы в конце измерения для второй параллели"
+            },
+            {
+                "name": "ρтар₂",
+                "unit": "кг/м³",
+                "card_index": 2,
+                "description": "Плотность по шкале ареометра при tср для второй параллели"
+            },
+            {
+                "name": "Δм₂",
+                "unit": "кг/м³",
+                "card_index": 2,
+                "description": "Поправка на мениск для второй параллели"
+            },
+            {
+                "name": "pt₂",
+                "unit": "кг/м³",
+                "card_index": 2,
+                "description": "Округлённая плотность для входа в таблицу А.2 для второй параллели"
+            },
+            {
+                "name": "p2₂",
+                "unit": "кг/м³",
+                "card_index": 2,
+                "description": "Приведённая плотность при 20 °C из таблицы А.2 для второй параллели"
+            },
+            {
+                "name": "ρзав",
+                "unit": "кг/м³",
+                "card_index": 3,
+                "description": "Плотность по данным ЗПКТ (для проверки воспроизводимости)"
+            }
+        ]
+    },
+    "intermediate_data": {
+        "fields": [
+            {
+                "name": "tср₁",
+                "unit": "℃",
+                "formula": "(t₁₁+t₁₂)/2",
+                "description": "Средняя температура для первой параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            },
+            {
+                "name": "K₁",
+                "unit": "",
+                "formula": "0",
+                "description": "Поправка на расширение стекла ареометра для первой параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "range_calculation": {
+                    "ranges": [
+                        {
+                            "condition": "(tср₁>=17) and (tср₁<=23)",
+                            "formula": "1"
+                        },
+                        {
+                            "condition": "(tср₁<17) or (tср₁>23)",
+                            "formula": "1-0.000025*(tср₁-20)"
+                        }
+                    ]
+                },
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 6
+            },
+            {
+                "name": "ρ1₁",
+                "unit": "кг/м³",
+                "formula": "ρтар₁*K₁+Δм₁",
+                "description": "Скорректированная плотность для первой параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            },
+            {
+                "name": "ρ₁",
+                "unit": "кг/м³",
+                "formula": "p2₁+(ρ1₁-pt₁)",
+                "description": "Плотность при 20 °C для первой параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            },
+            {
+                "name": "tср₂",
+                "unit": "℃",
+                "formula": "(t₂₁+t₂₂)/2",
+                "description": "Средняя температура для второй параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            },
+            {
+                "name": "K₂",
+                "unit": "",
+                "formula": "0",
+                "description": "Поправка на расширение стекла ареометра для второй параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "range_calculation": {
+                    "ranges": [
+                        {
+                            "condition": "(tср₂>=17) and (tср₂<=23)",
+                            "formula": "1"
+                        },
+                        {
+                            "condition": "(tср₂<17) or (tср₂>23)",
+                            "formula": "1-0.000025*(tср₂-20)"
+                        }
+                    ]
+                },
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 6
+            },
+            {
+                "name": "ρ1₂",
+                "unit": "кг/м³",
+                "formula": "ρтар₂*K₂+Δм₂",
+                "description": "Скорректированная плотность для второй параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            },
+            {
+                "name": "ρ₂",
+                "unit": "кг/м³",
+                "formula": "p2₂+(ρ1₂-pt₂)",
+                "description": "Плотность при 20 °C для второй параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            },
+            {
+                "name": "ρср",
+                "unit": "кг/м³",
+                "formula": "(ρ₁+ρ₂)/2",
+                "description": "Среднее значение плотности",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            }
+        ]
+    },
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "(abs(ρ₁-ρ₂)<=0.6) and (abs(ρзав-ρср)<=1.5)",
+                "convergence_value": "satisfactory"
+            },
+            {
+                "formula": "abs(ρ₁-ρ₂)>0.6",
+                "convergence_value": "unsatisfactory"
+            },
+            {
+                "formula": "abs(ρзав-ρср)>1.5",
+                "convergence_value": "unsatisfactory"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 1,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": "Плотность при температуре 20 °C"
+}

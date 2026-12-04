@@ -3,8 +3,16 @@ import re
 from typing import Any
 import orjson
 from schemas.sample_export import ResearchMethodExportInfo, SampleExportCalculation
-from utils.calculation.constants import METHOD_FRACTIONAL_CONDENSATE, METHOD_FRACTIONAL_OIL
+from utils.calculation.constants import (
+    METHOD_FRACTIONAL_CONDENSATE,
+    METHOD_FRACTIONAL_OIL,
+    is_fractional_composition_method,
+)
 from utils.calculation.fractional_keys import normalize_fractional_key
+from utils.calculation.fractional_umtsik_errors import (
+    is_umtsik_fractional_method,
+    umtsik_fractional_error_for_field,
+)
 from utils.calculation.result_display import get_chloride_salts_result_display
 
 _OIL_INTEGER_FIELDS = frozenset(
@@ -31,7 +39,7 @@ def _format_number_with_minus(value: str) -> str:
 
 def _is_fractional_method(method_name: str) -> bool:
     """Проверить, что методика — фракционный состав."""
-    return "фракционный состав" in method_name.lower()
+    return is_fractional_composition_method(method_name)
 
 
 def _get_condensate_kk_measurement_error(raw_value: Any) -> str:
@@ -67,14 +75,15 @@ def _round_value_for_condensate_fractional(value: str, field_name: str) -> str:
 
 def _format_fractional_field_value(value: Any, field_name: str, method_name: str) -> str:
     """Форматирует одно значение показателя фракционного состава."""
-    is_condensate = method_name == METHOD_FRACTIONAL_CONDENSATE
     is_oil = method_name == METHOD_FRACTIONAL_OIL
+    # Конденсат и прочие варианты (ДГКЛ, бензин, ДТ, КГС) — одно правило округления.
+    use_temp_style = not is_oil
 
     if isinstance(value, (int, float)):
         val_str = str(value)
         if is_oil:
             return _round_value_for_oil_fractional(val_str, field_name)
-        if is_condensate:
+        if use_temp_style:
             return _round_value_for_condensate_fractional(val_str, field_name)
         return val_str.replace(".", ",")
 
@@ -86,7 +95,7 @@ def _format_fractional_field_value(value: Any, field_name: str, method_name: str
 
     if is_oil:
         return _round_value_for_oil_fractional(str_value, field_name)
-    if is_condensate:
+    if use_temp_style:
         return _round_value_for_condensate_fractional(str_value, field_name)
     return re.sub(r"(-?\d+)\.(\d+)", r"\1,\2", str_value)
 
@@ -157,6 +166,7 @@ def _build_fractional_error_map(parsed_result: dict[str, Any], method_name: str)
     error_map: dict[str, str] = {}
     is_condensate = method_name == METHOD_FRACTIONAL_CONDENSATE
     is_oil = method_name == METHOD_FRACTIONAL_OIL
+    is_umtsik = is_umtsik_fractional_method(method_name)
 
     for key, raw_value in parsed_result.items():
         corrected_key = normalize_fractional_key(str(key))
@@ -164,6 +174,8 @@ def _build_fractional_error_map(parsed_result: dict[str, Any], method_name: str)
             error_map[corrected_key] = _condensate_error_for_field(corrected_key, raw_value)
         elif is_oil:
             error_map[corrected_key] = _oil_error_for_field(corrected_key)
+        elif is_umtsik:
+            error_map[corrected_key] = umtsik_fractional_error_for_field(method_name, corrected_key)
     return error_map
 
 
@@ -176,8 +188,9 @@ def _format_measurement_error_text(
     if _is_fractional_method(method_name) and result:
         is_condensate = method_name == METHOD_FRACTIONAL_CONDENSATE
         is_oil = method_name == METHOD_FRACTIONAL_OIL
+        is_umtsik = is_umtsik_fractional_method(method_name)
 
-        if is_condensate or is_oil:
+        if is_condensate or is_oil or is_umtsik:
             try:
                 parsed_result = orjson.loads(result) if isinstance(result, str) else result
                 if isinstance(parsed_result, dict):

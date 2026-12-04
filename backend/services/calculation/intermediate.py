@@ -6,9 +6,12 @@ from core.logger import logger
 from services.calculation.mass_fraction_oil import is_mass_fraction_oil_input_key
 from utils.calculation.constants import INPUT_FIELD_COLOR
 from utils.calculation.engine import (
+    count_fractional_decimal_places,
     evaluate_formula,
+    evaluate_raw_measurement_error,
     round_decimal_half_up,
     round_result,
+    round_significant_half_up,
     round_value_by_params,
 )
 from utils.calculation.result_display import is_chloride_salts_input_key
@@ -275,19 +278,36 @@ def estimate_result_decimal_places(
     rounding_type = research_method["rounding_type"]
     try:
         result_unrounded = evaluate_formula(research_method["formula"], variables)
+        if rounding_type == "error_significant":
+            error_raw = evaluate_raw_measurement_error(
+                research_method,
+                variables,
+                result_unrounded,
+            )
+            if error_raw is None:
+                logger.warning("Нет погрешности для оценки знаков error_significant")
+                return research_method.get("rounding_decimal", 2)
+            error_rounded = round_significant_half_up(
+                error_raw,
+                research_method["rounding_decimal"],
+            )
+            places = count_fractional_decimal_places(error_rounded)
+            logger.debug("Знаков после запятой у итога (по погрешности): {}", places)
+            return places
+
         result_temp = round_result(
             result_unrounded,
             rounding_type,
             research_method["rounding_decimal"],
         )
-        places = len(str(result_temp).split(".")[-1]) if "." in str(result_temp) else 0
+        places = count_fractional_decimal_places(result_temp)
         logger.debug("Знаков после запятой у итога: {}", places)
         return places
     except CALC_ERRORS as e:
         if rounding_type == "decimal":
             logger.warning("Не удалось определить число знаков: {}, берём настройки метода", e)
             return research_method["rounding_decimal"]
-        logger.warning("Не удалось определить число знаков (significant): {}", e)
+        logger.warning("Не удалось определить число знаков ({}): {}", rounding_type, e)
         return research_method.get("rounding_decimal", 3)
 
 

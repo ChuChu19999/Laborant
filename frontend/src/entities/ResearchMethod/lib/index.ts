@@ -7,6 +7,12 @@ export {
   roundValue,
   roundValueForOilFractional,
   roundValueForCondensateFractional,
+  roundValueForUmtsikFractional,
+  isFractionalCompositionMethod,
+  isFractionalOilMethod,
+  isFractionalCondensateMethod,
+  isFractionalUmtsikMethod,
+  umtsikFractionalErrorForField,
   normalizeFractionalKey,
   getCardParallelLabel,
   type ConvergenceStepDisplay,
@@ -20,6 +26,10 @@ export {
   getChlorideSaltsResultDisplay,
 } from './chlorideSaltsMethod';
 export { getResearchMethodDisplayName } from './getResearchMethodDisplayName';
+export {
+  adjustMethodNameCaseAfterGroup,
+  formatGroupedMethodDisplayName,
+} from './formatGroupedMethodDisplayName';
 export {
   MASS_FRACTION_OIL_GROUP_NAME,
   isMassFractionOilResearchMethod,

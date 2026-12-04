@@ -15,6 +15,7 @@ import {
   mapInputFieldsFromApi,
   methodToFormData,
   parseMeasurementErrorFromApi,
+  treeNodeTitleFields,
   updateFixtureTreeChildren,
 } from '../lib';
 import type { FixtureTreeNode, ResearchMethodFormData } from '../lib';
@@ -74,7 +75,7 @@ export const useFixturePrefill = ({
 
     if (directories.length > 0) {
       tree.push({
-        title: 'Типовые методы расчёта по разделам',
+        ...treeNodeTitleFields('Типовые методы расчёта по разделам'),
         value: 'root-fixtures',
         key: 'root-fixtures',
         selectable: false,
@@ -82,7 +83,7 @@ export const useFixturePrefill = ({
           const paths = d.paths?.length ? d.paths : [d.path];
           const dirKey = paths.join('|');
           return {
-            title: d.label,
+            ...treeNodeTitleFields(d.label),
             value: `dir:${dirKey}`,
             key: `dir:${dirKey}`,
             selectable: false,
@@ -205,15 +206,15 @@ export const useFixturePrefill = ({
         fileEntries.flat().map(async ({ dirPath, fn }) => {
           const fullPath = `${dirPath}/${fn}`;
           const fallback = fn.replace(/\.json$/i, '');
-          let title = fallback;
+          let label = fallback;
           try {
             const data = await fetchFixture(fullPath);
-            title = formatFixtureTreeTitle(data, fallback);
+            label = formatFixtureTreeTitle(data, fallback);
           } catch {
-            title = fallback;
+            label = fallback;
           }
           return {
-            title,
+            ...treeNodeTitleFields(label),
             value: `fixture:${fullPath}`,
             key: `fixture:${fullPath}`,
             isLeaf: true,
@@ -221,7 +222,7 @@ export const useFixturePrefill = ({
         })
       );
       children.sort((a, b) =>
-        toDisplayString(a.title).localeCompare(toDisplayString(b.title), 'ru')
+        toDisplayString(a.label).localeCompare(toDisplayString(b.label), 'ru')
       );
       setLoadedDirChildren(prev => ({
         ...prev,

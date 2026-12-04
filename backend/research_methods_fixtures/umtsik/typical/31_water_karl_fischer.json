@@ -1,0 +1,122 @@
+{
+    "name": "Массовая доля воды (Карл Фишер)",
+    "sample_type": [
+        "liquid_hydrocarbons_mixture",
+        "diesel_fuel",
+        "condensate"
+    ],
+    "formula": "Xср",
+    "measurement_error": {
+        "type": "formula",
+        "value": "Δ"
+    },
+    "unit": "%",
+    "measurement_method": "ГОСТ 14870",
+    "nd_code": "ГОСТ 14870-77",
+    "nd_name": "Продукты химические. Методы определения воды",
+    "input_data": {
+        "fields": [
+            {
+                "name": "X₁",
+                "unit": "%",
+                "card_index": 1,
+                "description": "Содержание воды по прибору для первой параллели"
+            },
+            {
+                "name": "X₂",
+                "unit": "%",
+                "card_index": 2,
+                "description": "Содержание воды по прибору для второй параллели"
+            }
+        ]
+    },
+    "intermediate_data": {
+        "fields": [
+            {
+                "name": "Xср",
+                "unit": "%",
+                "formula": "(X₁+X₂)/2",
+                "description": "Среднее значение содержания воды",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4
+            },
+            {
+                "name": "r",
+                "unit": "%",
+                "formula": "Xср*0.084",
+                "description": "Повторяемость 8,4 % от среднего",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4
+            },
+            {
+                "name": "Δ",
+                "unit": "%",
+                "formula": "0",
+                "description": "Погрешность",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "range_calculation": {
+                    "ranges": [
+                        {
+                            "condition": "Xср<0.01",
+                            "formula": "0"
+                        },
+                        {
+                            "condition": "(Xср>=0.01) and (Xср<=0.1)",
+                            "formula": "Xср*0.15"
+                        },
+                        {
+                            "condition": "(Xср>0.1) and (Xср<=2)",
+                            "formula": "Xср*0.1"
+                        },
+                        {
+                            "condition": "Xср>2",
+                            "formula": "0"
+                        }
+                    ]
+                },
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4
+            }
+        ]
+    },
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "Xср<0.01",
+                "custom_value": "менее 0,01",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "Xср>2",
+                "custom_value": "более 2,0",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "abs(X₁-X₂)<=r",
+                "convergence_value": "satisfactory"
+            },
+            {
+                "formula": "abs(X₁-X₂)>r",
+                "convergence_value": "unsatisfactory"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "error_significant",
+    "rounding_decimal": 2,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": ""
+}

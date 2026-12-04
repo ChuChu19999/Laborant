@@ -97,8 +97,13 @@ async def create_protocol(db: AsyncSession, protocol_data: ProtocolCreate) -> Pr
     if protocol_data.protocol_template_id is not None:
         await require_protocol_template_by_id(db, protocol_data.protocol_template_id, include_deleted=True)
 
-    if await protocol_repo.exists_protocol_by_sampling_act(db, protocol_data.sampling_act_number):
-        raise ConflictError("Протокол с таким номером акта отбора уже существует")
+    if await protocol_repo.exists_protocol_by_sampling_act(
+        db,
+        protocol_data.sampling_act_number,
+        protocol_data.laboratory_id,
+        protocol_data.department_id,
+    ):
+        raise ConflictError("Протокол с таким номером акта отбора уже существует в этой лаборатории и подразделении")
 
     if protocol_data.samples:
         samples_list = await sample_repo.get_samples_by_ids(db, protocol_data.samples)
@@ -143,12 +148,23 @@ async def update_protocol(db: AsyncSession, protocol: Protocol, protocol_data: P
 
     update_data = protocol_data.model_dump(exclude_unset=True)
 
-    if "sampling_act_number" in update_data and await protocol_repo.exists_protocol_by_sampling_act(
+    lab_id = update_data.get("laboratory_id", protocol.laboratory_id)
+    dept_id = update_data.get("department_id", protocol.department_id)
+    act_number = update_data.get("sampling_act_number", protocol.sampling_act_number)
+
+    if protocol_data.laboratory_id is not None or protocol_data.department_id is not None:
+        await validate_lab_and_department(db, lab_id, dept_id)
+
+    if (
+        "sampling_act_number" in update_data or "laboratory_id" in update_data or "department_id" in update_data
+    ) and await protocol_repo.exists_protocol_by_sampling_act(
         db,
-        update_data["sampling_act_number"],
+        act_number,
+        lab_id,
+        dept_id,
         exclude_id=protocol.id,
     ):
-        raise ConflictError("Протокол с таким номером акта отбора уже существует")
+        raise ConflictError("Протокол с таким номером акта отбора уже существует в этой лаборатории и подразделении")
 
     if "protocol_template_id" in update_data and update_data["protocol_template_id"] is not None:
         await require_protocol_template_by_id(db, update_data["protocol_template_id"], include_deleted=True)
@@ -165,11 +181,6 @@ async def update_protocol(db: AsyncSession, protocol: Protocol, protocol_data: P
                 f"Все пробы в протоколе должны иметь одинаковый объект испытания. "
                 f"Найдены разные объекты: {', '.join(sorted(test_objects))}"
             )
-
-    if protocol_data.laboratory_id is not None or protocol_data.department_id is not None:
-        lab_id = protocol_data.laboratory_id if protocol_data.laboratory_id is not None else protocol.laboratory_id
-        dept_id = protocol_data.department_id if protocol_data.department_id is not None else protocol.department_id
-        await validate_lab_and_department(db, lab_id, dept_id)
 
     for key, value in update_data.items():
         setattr(protocol, key, value)

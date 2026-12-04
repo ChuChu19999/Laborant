@@ -177,10 +177,7 @@ export const useCalculationPanel = ({
       const inputData: Record<string, string | number | Record<string, Record<string, string>>> =
         {};
 
-      if (
-        method.name === 'Фракционный состав (конденсат)' ||
-        method.name === 'Фракционный состав (нефть)'
-      ) {
+      if (method.name.toLowerCase().includes('фракционный состав')) {
         const fieldsByCard: Record<number, typeof method.input_data.fields> = {};
         method.input_data.fields.forEach(field => {
           const cardIndex = field.card_index || 1;

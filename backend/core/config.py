@@ -1,6 +1,6 @@
 from pathlib import Path
-from typing import Annotated, Any
-from pydantic import BeforeValidator, PostgresDsn
+from typing import Annotated, Any, Self
+from pydantic import BeforeValidator, PostgresDsn, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 env_path = Path(__file__).parent.parent / ".env"
@@ -35,24 +35,23 @@ class Settings(BaseSettings):
     CORS_ALLOW_HEADERS: CorsSpaceSeparated
     CORS_ALLOW_CREDENTIALS: bool
 
-    KEYCLOAK_PUBLIC_KEY_URL: str
+    # Обязателен при DEBUG=False (проверка RS256 Bearer). При DEBUG можно оставить пустым.
+    KEYCLOAK_PUBLIC_KEY_URL: str = ""
 
-    CERT_PATH: str
+    CERT_PATH: str = ""
 
     JWT_SELF_SIGNED_SECRET: str
     JWT_SELF_SIGNED_ISSUER: str
 
-    # BFF-сессия (подписанная cookie). Без секрета SessionMiddleware не поднимать.
     SESSION_SECRET: str
     SESSION_COOKIE_NAME: str = "laborant_bff_session"
     SESSION_MAX_AGE_SECONDS: int = 60 * 60 * 8
 
-    # OIDC (Keycloak). Пустой CLIENT_ID — login в проде недоступен, DEV работает через /dev-login.
+    # OIDC: при DEBUG можно оставить заполненными или пустыми.
     OIDC_AUTHORITY: str = ""
     OIDC_CLIENT_ID: str = ""
     OIDC_CLIENT_SECRET: str = ""
     OIDC_REDIRECT_URI: str = ""
-    # offline_access — чтобы Keycloak стабильно отдавал refresh_token.
     OIDC_SCOPES: str = "openid profile email offline_access"
 
     HR_API_URL: str
@@ -62,6 +61,13 @@ class Settings(BaseSettings):
     IDM_APP_ID: int = 1040
 
     LOG_HEADERS: bool
+
+    @model_validator(mode="after")
+    def require_keycloak_url_outside_debug(self) -> Self:
+        """При DEBUG=False требовать KEYCLOAK_PUBLIC_KEY_URL для проверки RS256-токенов."""
+        if not self.DEBUG and not self.KEYCLOAK_PUBLIC_KEY_URL.strip():
+            raise ValueError("KEYCLOAK_PUBLIC_KEY_URL обязателен при DEBUG=False")
+        return self
 
 
 settings = Settings()  # type: ignore[call-arg]

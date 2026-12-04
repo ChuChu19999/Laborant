@@ -1415,12 +1415,11 @@ def _calc_method_label(calc: Calculation) -> str:
 
 
 def _fractional_composition_excluded(method_name: str) -> bool:
-    """Проверить отсев нецелевых «фракционный состав»."""
-    name_lower = method_name.lower()
-    return "фракционный состав" in name_lower and name_lower not in [
-        "фракционный состав (конденсат)",
-        "фракционный состав (нефть)",
-    ]
+    """Отсеять безымянный «фракционный состав» без варианта в скобках."""
+    name_lower = method_name.lower().strip()
+    if "фракционный состав" not in name_lower:
+        return False
+    return "(" not in name_lower
 
 
 def _format_if_conditions(conditions: dict[str, str] | None) -> str:

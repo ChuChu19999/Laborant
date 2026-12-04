@@ -1,0 +1,68 @@
+{
+    "name": "Температура помутнения",
+    "sample_type": [
+        "diesel_fuel",
+        "liquid_hydrocarbons_mixture",
+        "condensate"
+    ],
+    "formula": "Tср",
+    "measurement_error": {
+        "type": "fixed",
+        "value": "2"
+    },
+    "unit": "°C",
+    "measurement_method": "ГОСТ 5066 (метод Б)",
+    "nd_code": "ГОСТ 5066-2018",
+    "nd_name": "Топлива моторные. Методы определения температур помутнения, начала кристаллизации и замерзания",
+    "input_data": {
+        "fields": [
+            {
+                "name": "T₁",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Температура помутнения для первой параллели"
+            },
+            {
+                "name": "T₂",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Температура помутнения для второй параллели"
+            }
+        ]
+    },
+    "intermediate_data": {
+        "fields": [
+            {
+                "name": "Tср",
+                "unit": "℃",
+                "formula": "(T₁+T₂)/2",
+                "description": "Среднее значение температуры помутнения",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            }
+        ]
+    },
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "abs(T₁-T₂)<=1",
+                "convergence_value": "satisfactory"
+            },
+            {
+                "formula": "abs(T₁-T₂)>1",
+                "convergence_value": "unsatisfactory"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 0,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": ""
+}

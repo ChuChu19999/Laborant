@@ -1,0 +1,386 @@
+{
+    "name": "Фракционный состав (ДГКЛ)",
+    "sample_type": [
+        "liquid_hydrocarbons_mixture",
+        "condensate"
+    ],
+    "formula": "0.0",
+    "measurement_error": {},
+    "unit": "%",
+    "measurement_method": "ГОСТ 2177 (метод А)",
+    "nd_code": "ГОСТ 2177-99",
+    "nd_name": "Нефтепродукты. Методы определения фракционного состава",
+    "input_data": {
+        "fields": [
+            {
+                "name": "Pатм",
+                "unit": "кПа",
+                "card_index": 1,
+                "description": "Атмосферное давление"
+            },
+            {
+                "name": "Температура н.к.",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "н.к., t1"
+            },
+            {
+                "name": "Пt Температура н.к.",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt н.к., t1"
+            },
+            {
+                "name": "3% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "3 %, t1"
+            },
+            {
+                "name": "Пt 3% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 3 %, t1"
+            },
+            {
+                "name": "5% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "5 %, t1"
+            },
+            {
+                "name": "Пt 5% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 5 %, t1"
+            },
+            {
+                "name": "7% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "7 %, t1"
+            },
+            {
+                "name": "Пt 7% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 7 %, t1"
+            },
+            {
+                "name": "10% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "10 %, t1"
+            },
+            {
+                "name": "Пt 10% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 10 %, t1"
+            },
+            {
+                "name": "15% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "15 %, t1"
+            },
+            {
+                "name": "Пt 15% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 15 %, t1"
+            },
+            {
+                "name": "45% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "45 %, t1"
+            },
+            {
+                "name": "Пt 45% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 45 %, t1"
+            },
+            {
+                "name": "50% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "50 %, t1"
+            },
+            {
+                "name": "Пt 50% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 50 %, t1"
+            },
+            {
+                "name": "55% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "55 %, t1"
+            },
+            {
+                "name": "Пt 55% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 55 %, t1"
+            },
+            {
+                "name": "85% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "85 %, t1"
+            },
+            {
+                "name": "Пt 85% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 85 %, t1"
+            },
+            {
+                "name": "90% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "90 %, t1"
+            },
+            {
+                "name": "Пt 90% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 90 %, t1"
+            },
+            {
+                "name": "95% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "95 %, t1"
+            },
+            {
+                "name": "Пt 95% отгона при температуре",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 95 %, t1"
+            },
+            {
+                "name": "Температура к.к.",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "к.к., t1"
+            },
+            {
+                "name": "Пt Температура к.к.",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt к.к., t1"
+            },
+            {
+                "name": "Выход",
+                "unit": "%",
+                "card_index": 1,
+                "description": "Выход, % об. для первой параллели"
+            },
+            {
+                "name": "Остаток",
+                "unit": "%",
+                "card_index": 1,
+                "description": "Остаток, % об. для первой параллели"
+            },
+            {
+                "name": "Остаток и потери",
+                "unit": "%",
+                "card_index": 1,
+                "description": "Остаток и потери, % об. для первой параллели"
+            },
+            {
+                "name": "Температура н.к.",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "н.к., t2"
+            },
+            {
+                "name": "Пt Температура н.к.",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt н.к., t2"
+            },
+            {
+                "name": "3% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "3 %, t2"
+            },
+            {
+                "name": "Пt 3% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 3 %, t2"
+            },
+            {
+                "name": "5% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "5 %, t2"
+            },
+            {
+                "name": "Пt 5% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 5 %, t2"
+            },
+            {
+                "name": "7% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "7 %, t2"
+            },
+            {
+                "name": "Пt 7% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 7 %, t2"
+            },
+            {
+                "name": "10% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "10 %, t2"
+            },
+            {
+                "name": "Пt 10% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 10 %, t2"
+            },
+            {
+                "name": "15% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "15 %, t2"
+            },
+            {
+                "name": "Пt 15% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 15 %, t2"
+            },
+            {
+                "name": "45% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "45 %, t2"
+            },
+            {
+                "name": "Пt 45% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 45 %, t2"
+            },
+            {
+                "name": "50% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "50 %, t2"
+            },
+            {
+                "name": "Пt 50% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 50 %, t2"
+            },
+            {
+                "name": "55% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "55 %, t2"
+            },
+            {
+                "name": "Пt 55% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 55 %, t2"
+            },
+            {
+                "name": "85% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "85 %, t2"
+            },
+            {
+                "name": "Пt 85% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 85 %, t2"
+            },
+            {
+                "name": "90% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "90 %, t2"
+            },
+            {
+                "name": "Пt 90% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 90 %, t2"
+            },
+            {
+                "name": "95% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "95 %, t2"
+            },
+            {
+                "name": "Пt 95% отгона при температуре",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 95 %, t2"
+            },
+            {
+                "name": "Температура к.к.",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "к.к., t2"
+            },
+            {
+                "name": "Пt Температура к.к.",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt к.к., t2"
+            },
+            {
+                "name": "Выход",
+                "unit": "%",
+                "card_index": 2,
+                "description": "Выход, % об. для второй параллели"
+            },
+            {
+                "name": "Остаток",
+                "unit": "%",
+                "card_index": 2,
+                "description": "Остаток, % об. для второй параллели"
+            },
+            {
+                "name": "Остаток и потери",
+                "unit": "%",
+                "card_index": 2,
+                "description": "Остаток и потери, % об. для второй параллели"
+            },
+            {
+                "name": "Pатм",
+                "unit": "кПа",
+                "card_index": 2,
+                "description": "Атмосферное давление для второй параллели"
+            }
+        ]
+    },
+    "intermediate_data": {},
+    "convergence_conditions": {},
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 0,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": "Фракционный состав"
+}

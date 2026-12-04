@@ -1,0 +1,45 @@
+{
+    "name": "ДГКЛ",
+    "sample_type": [
+        "liquid_hydrocarbons_mixture",
+        "condensate"
+    ],
+    "formula": "X",
+    "measurement_error": {},
+    "unit": "",
+    "measurement_method": "ТУ 19.20.23-009-97152834-2016 (п.5.3)",
+    "nd_code": "ТУ 19.20.23-009-97152834-2016",
+    "nd_name": "Дистиллят газового конденсата легкий завода по подготовке конденсата к транспорту (ЗПКТ)",
+    "input_data": {
+        "fields": [
+            {
+                "name": "X",
+                "unit": "",
+                "card_index": 1,
+                "description": "Код: 0 — чистый, прозрачный; 1 — чистый, непрозрачный"
+            }
+        ]
+    },
+    "intermediate_data": {},
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "X=0",
+                "custom_value": "чистый, прозрачный",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "X=1",
+                "custom_value": "чистый, непрозрачный",
+                "convergence_value": "custom"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 0,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": "Внешний вид"
+}

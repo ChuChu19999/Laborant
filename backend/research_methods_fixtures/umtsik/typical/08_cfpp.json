@@ -1,0 +1,78 @@
+{
+    "name": "Предельная температура фильтруемости",
+    "sample_type": [
+        "diesel_fuel"
+    ],
+    "formula": "Tср",
+    "measurement_error": {
+        "type": "fixed",
+        "value": "2"
+    },
+    "unit": "°C",
+    "measurement_method": "ГОСТ 22254",
+    "nd_code": "ГОСТ 22254-92",
+    "nd_name": "Топливо дизельное. Метод определения предельной температуры фильтруемости на холодном фильтре",
+    "input_data": {
+        "fields": [
+            {
+                "name": "T₁",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "ПТФ для первой параллели"
+            },
+            {
+                "name": "T₂",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "ПТФ для второй параллели"
+            }
+        ]
+    },
+    "intermediate_data": {
+        "fields": [
+            {
+                "name": "Tср",
+                "unit": "℃",
+                "formula": "(T₁+T₂)/2",
+                "description": "Среднее значение ПТФ",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            },
+            {
+                "name": "r",
+                "unit": "℃",
+                "formula": "1",
+                "description": "Повторяемость r = 1 °C",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            }
+        ]
+    },
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "abs(T₁-T₂)<=r",
+                "convergence_value": "satisfactory"
+            },
+            {
+                "formula": "abs(T₁-T₂)>r",
+                "convergence_value": "unsatisfactory"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 0,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": ""
+}

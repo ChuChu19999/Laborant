@@ -40,7 +40,8 @@ export const ResearchMethodFixturePrefill = ({
             <TreeSelect
               className="method-prefill-tree-select"
               showSearch
-              treeNodeFilterProp="title"
+              treeNodeFilterProp="label"
+              treeNodeLabelProp="label"
               placeholder="Выберите, чтобы подставить готовую конфигурацию"
               allowClear
               listHeight={350}

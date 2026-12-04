@@ -4,9 +4,13 @@ import {
   formatConvergenceFormula,
   getConvergenceStepsDisplayParts,
   isMassFractionOilResearchMethod,
+  isFractionalCondensateMethod,
+  isFractionalOilMethod,
+  isFractionalUmtsikMethod,
   roundValue,
   roundValueForCondensateFractional,
   roundValueForOilFractional,
+  roundValueForUmtsikFractional,
 } from '@/entities/ResearchMethod/@x/Calculation';
 import { CircleHelpIcon } from '@/shared/ui/icons';
 import { Tooltip } from '@/shared/ui/Tooltip';
@@ -186,7 +190,7 @@ const CalculationResultCard = ({ result, currentMethod }: CalculationResultCardP
       const mainValueStr = String(value.value).replace('.', ',');
       const refValueStr = String(value.reference).replace('.', ',');
 
-      if (isFractionalComposition && currentMethod?.name === 'Фракционный состав (нефть)') {
+      if (isFractionalComposition && isFractionalOilMethod(currentMethod?.name)) {
         const mainFormatted = roundValueForOilFractional(String(value.value), name);
         const refFormatted = roundValueForOilFractional(String(value.reference), name);
         return (
@@ -201,7 +205,22 @@ const CalculationResultCard = ({ result, currentMethod }: CalculationResultCardP
           </>
         );
       }
-      if (isFractionalComposition && currentMethod?.name === 'Фракционный состав (конденсат)') {
+      if (isFractionalComposition && isFractionalUmtsikMethod(currentMethod?.name)) {
+        const mainFormatted = roundValueForUmtsikFractional(String(value.value));
+        const refFormatted = roundValueForUmtsikFractional(String(value.reference));
+        return (
+          <>
+            <span className="calculation-intermediate-main">
+              {mainFormatted}{' '}
+              <span className="calculation-intermediate-used-badge">(используется)</span>
+            </span>
+            <span className="calculation-intermediate-reference">
+              Справка (с точностью +1 знак): {refFormatted}
+            </span>
+          </>
+        );
+      }
+      if (isFractionalComposition && isFractionalCondensateMethod(currentMethod?.name)) {
         const mainFormatted = roundValueForCondensateFractional(String(value.value), name);
         const refFormatted = roundValueForCondensateFractional(String(value.reference), name);
         return (
@@ -231,10 +250,13 @@ const CalculationResultCard = ({ result, currentMethod }: CalculationResultCardP
 
     // Старый формат (строка) - для обратной совместимости
     const valueStr = typeof value === 'string' ? value : String(value);
-    if (isFractionalComposition && currentMethod?.name === 'Фракционный состав (нефть)') {
+    if (isFractionalComposition && isFractionalOilMethod(currentMethod?.name)) {
       return roundValueForOilFractional(valueStr, name);
     }
-    if (isFractionalComposition && currentMethod?.name === 'Фракционный состав (конденсат)') {
+    if (isFractionalComposition && isFractionalUmtsikMethod(currentMethod?.name)) {
+      return roundValueForUmtsikFractional(valueStr);
+    }
+    if (isFractionalComposition && isFractionalCondensateMethod(currentMethod?.name)) {
       return roundValueForCondensateFractional(valueStr, name);
     }
     if (result.result) {
@@ -253,7 +275,6 @@ const CalculationResultCard = ({ result, currentMethod }: CalculationResultCardP
 
       {!isFractionalComposition && result.conditions_info && result.conditions_info.length > 0 && (
         <div className="calculation-result-section">
-          <p className="calculation-result-section-title">Проверка повторяемости:</p>
           {result.conditions_info.map(
             (condition, condIndex) =>
               condition.satisfied && (

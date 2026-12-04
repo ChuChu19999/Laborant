@@ -1,11 +1,10 @@
 from __future__ import annotations
 import time
-from fastapi import HTTPException, Request, Security, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import HTTPException, status
+from fastapi.security import HTTPBearer
 import jwt
 import requests
 from starlette.concurrency import run_in_threadpool
-from core.bff_session import resolve_session_user
 from core.config import settings
 from core.logger import logger
 from utils.current_user import set_current_user
@@ -31,6 +30,12 @@ async def get_public_key() -> str:
     HTTP — через requests в thread pool: httpx для этого endpoint не подходит.
     """
     global _public_key_cache, _public_key_cache_expires_at
+
+    if not settings.KEYCLOAK_PUBLIC_KEY_URL.strip():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="KEYCLOAK_PUBLIC_KEY_URL не задан",
+        )
 
     current_time = time.time()
 
@@ -144,22 +149,6 @@ async def decode_access_token(token: str) -> dict:
     return decoded_token
 
 
-async def verify_token(
-    request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Security(security_optional),
-) -> dict:
-    """Проверить BFF-сессию или JWT из Authorization."""
-    session_user = await resolve_session_user(request)
-    if session_user is not None:
-        return session_user
-
-    if credentials and credentials.credentials:
-        return await decode_access_token(credentials.credentials)
-
-    logger.warning("BFF session and Authorization header are missing")
-    raise _unauthorized_exception("Not authenticated")
-
-
 def get_user_roles(decoded_token: dict) -> list[str]:
     """Извлечь роли из claims сессии/токена (DEV: access_groups.appRoleName)."""
     access_groups = decoded_token.get("access_groups", [])
@@ -185,8 +174,8 @@ def is_admin_user(decoded_token: dict) -> bool:
     return any(is_admin_role(role) for role in get_user_roles(decoded_token))
 
 
-async def get_current_user(decoded_token: dict = Security(verify_token)) -> dict:
-    """Вернуть данные текущего пользователя из сессии или токена."""
+def apply_user_context(decoded_token: dict) -> dict:
+    """Записать fullName/hashSnils в contextvars для ORM-аудита."""
     full_name = decoded_token.get("fullName") or ""
     hsnils = decoded_token.get("hashSnils") or ""
     if full_name and hsnils:

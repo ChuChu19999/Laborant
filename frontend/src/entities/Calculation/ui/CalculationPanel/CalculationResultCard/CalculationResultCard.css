@@ -70,11 +70,11 @@
 }
 
 .calculation-condition {
-  margin: 10px 0;
+  margin: 0;
   color: #2c5282;
   font-size: 14px;
   background: rgba(255, 255, 255, 0.6);
-  padding: 10px 12px;
+  padding: 10px 10px;
   border-radius: 8px;
   font-family: HeliosCondC;
   border: 1px solid rgba(64, 150, 255, 0.15);

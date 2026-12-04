@@ -623,8 +623,7 @@ export const useCalculationsWorkspace = () => {
       method =>
         method.name === 'Конденсат' ||
         method.name === 'Нефть' ||
-        method.name === 'Фракционный состав (конденсат)' ||
-        method.name === 'Фракционный состав (нефть)'
+        method.name.toLowerCase().includes('фракционный состав')
     );
 
     if (!isExcludedMethod) {

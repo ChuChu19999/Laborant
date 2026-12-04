@@ -1,0 +1,44 @@
+{
+    "name": "Смешиваемость с водой",
+    "sample_type": [
+        "liquid_hydrocarbons_mixture"
+    ],
+    "formula": "X",
+    "measurement_error": {},
+    "unit": "",
+    "measurement_method": "ГОСТ 2222 (п. 7.5)",
+    "nd_code": "ГОСТ 2222-2025",
+    "nd_name": "Метанол технический. Технические условия",
+    "input_data": {
+        "fields": [
+            {
+                "name": "X",
+                "unit": "",
+                "card_index": 1,
+                "description": "Код: 0 — отсутствие следов помутнения и опалесценции; 1 — присутствие следов"
+            }
+        ]
+    },
+    "intermediate_data": {},
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "X=0",
+                "custom_value": "отсутствие следов помутнения и опалесценции",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "X=1",
+                "custom_value": "присутствие следов помутнения и опалесценции",
+                "convergence_value": "custom"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 0,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": ""
+}

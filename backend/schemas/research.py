@@ -1,7 +1,7 @@
 from __future__ import annotations
 from datetime import datetime
-from typing import Annotated, Any, Literal
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
+from typing import Annotated, Any, Literal, Self
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 from models.research import RoundingType
 from schemas.common import (
     MethodDataDefault,
@@ -42,6 +42,13 @@ def validate_measurement_error(value: dict[str, Any]) -> dict[str, Any]:
     return value
 
 
+def _measurement_error_usable_for_error_significant(error: dict[str, Any] | None) -> bool:
+    """Проверить, что погрешность задана как fixed/formula со значением."""
+    if not error:
+        return False
+    return error.get("type") in ("fixed", "formula") and bool(error.get("value"))
+
+
 def validate_input_data(value: dict[str, Any]) -> dict[str, Any]:
     """Проверить структуру входных данных метода исследования."""
     required_keys = {"fields"}
@@ -79,7 +86,7 @@ def validate_intermediate_data(value: dict[str, Any]) -> dict[str, Any]:
             if field.get("use_multiple_rounding") or field.get("use_threshold_table"):
                 raise ValueError("Своё округление нельзя задавать вместе с кратным или табличным")
             rounding_type = field.get("rounding_type")
-            valid_types = [e.value for e in RoundingType]
+            valid_types = (RoundingType.DECIMAL.value, RoundingType.SIGNIFICANT.value)
             if rounding_type not in valid_types:
                 raise ValueError(
                     f"Неверный тип округления промежуточного поля. Допустимые значения: {', '.join(valid_types)}"
@@ -206,6 +213,18 @@ class ResearchMethodBase(BaseModel):
     def _validate_convergence_conditions(cls, value: dict[str, Any]) -> dict[str, Any]:
         return validate_convergence_conditions(value)
 
+    @model_validator(mode="after")
+    def _require_measurement_error_for_error_significant(self) -> Self:
+        """Для округления по погрешности требовать fixed/formula measurement_error."""
+        if self.rounding_type != RoundingType.ERROR_SIGNIFICANT.value:
+            return self
+        if not _measurement_error_usable_for_error_significant(self.measurement_error):
+            raise ValueError(
+                "Для округления по значащим цифрам погрешности задайте погрешность измерения "
+                "(type: fixed или formula) со значением"
+            )
+        return self
+
 
 class ResearchMethodCreate(ResearchMethodBase):
     """Запрос на создание метода исследования."""
@@ -281,6 +300,18 @@ class ResearchMethodUpdate(BaseModel):
         if value is None:
             return None
         return validate_convergence_conditions(value)
+
+    @model_validator(mode="after")
+    def _require_measurement_error_for_error_significant(self) -> Self:
+        """При смене типа на error_significant требовать погрешность в том же запросе."""
+        if self.rounding_type != RoundingType.ERROR_SIGNIFICANT.value:
+            return self
+        if not _measurement_error_usable_for_error_significant(self.measurement_error):
+            raise ValueError(
+                "Для округления по значащим цифрам погрешности задайте погрешность измерения "
+                "(type: fixed или formula) со значением"
+            )
+        return self
 
 
 class ResearchMethodGroupBase(BaseModel):

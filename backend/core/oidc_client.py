@@ -122,3 +122,51 @@ async def refresh_access_token(refresh_token: str) -> dict[str, Any]:
     if not isinstance(payload, dict) or "access_token" not in payload:
         raise RuntimeError("OIDC refresh response без access_token")
     return payload
+
+
+def _revocation_endpoint(discovery: dict[str, Any]) -> str:
+    """Вернуть URL revoke из discovery или собрать по authority."""
+    raw = discovery.get("revocation_endpoint")
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    authority = oidc_authority()
+    if not authority:
+        raise RuntimeError("OIDC authority не задан для revoke")
+    return f"{authority}/protocol/openid-connect/revoke"
+
+
+async def revoke_refresh_token(refresh_token: str) -> None:
+    """Отозвать refresh_token в Keycloak (RFC 7009)."""
+    if not refresh_token.strip():
+        return
+    if not oidc_is_configured():
+        logger.info("OIDC не настроен — revoke пропущен")
+        return
+
+    try:
+        discovery = await get_oidc_discovery()
+        revoke_url = _revocation_endpoint(discovery)
+    except RuntimeError as exc:
+        logger.warning("OIDC revoke: не удалось получить endpoint: {}", exc)
+        return
+
+    data = {
+        "token": refresh_token,
+        "token_type_hint": "refresh_token",
+        "client_id": settings.OIDC_CLIENT_ID,
+        "client_secret": settings.OIDC_CLIENT_SECRET,
+    }
+    try:
+        async with httpx.AsyncClient(timeout=30.0, verify=_tls_verify()) as client:
+            response = await client.post(revoke_url, data=data)
+        # RFC 7009: при успехе и уже отозванном токене — 200.
+        if response.status_code >= 400:
+            logger.warning(
+                "OIDC revoke failed: HTTP {} {}",
+                response.status_code,
+                response.text[:300],
+            )
+        else:
+            logger.info("OIDC refresh_token отозван")
+    except httpx.HTTPError as exc:
+        logger.warning("OIDC revoke network error: {}", exc)

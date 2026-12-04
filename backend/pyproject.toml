@@ -197,6 +197,7 @@ forbidden_modules = ["api", "services", "repositories", "schemas"]
 allow_indirect_imports = true
 ignore_imports = [
   "core.deps -> services.user_permissions",
+  "core.deps -> services.bff_session",
   "core.deps -> schemas.role",
 ]
 
@@ -204,6 +205,7 @@ ignore_imports = [
 name = "repositories are independent of each other"
 type = "independence"
 modules = [
+  "repositories.bff_session",
   "repositories.branch",
   "repositories.calculation",
   "repositories.department",

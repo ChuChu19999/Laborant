@@ -184,9 +184,102 @@ export const roundValue = (value: string, mainResult: string): string => {
   return numValue.toFixed(decimalPlaces).replace('.', ',');
 };
 
+/** Проверить, что методика — фракционный состав. */
+export const isFractionalCompositionMethod = (methodName?: string | null): boolean => {
+  if (!methodName) return false;
+  return methodName.toLowerCase().includes('фракционный состав');
+};
+
+/** Фракционный состав нефти. */
+export const isFractionalOilMethod = (methodName?: string | null): boolean => {
+  return methodName === 'Фракционный состав (нефть)';
+};
+
+/** Фракционный состав конденсата (ИЛНиНМ): температуры — целые °C. */
+export const isFractionalCondensateMethod = (methodName?: string | null): boolean => {
+  return methodName === 'Фракционный состав (конденсат)';
+};
+
+/** ФС УМТСиК (ДГКЛ, бензин, ДТ, КГС): температуры с шагом 0,5 °C. */
+export const isFractionalUmtsikMethod = (methodName?: string | null): boolean => {
+  return (
+    isFractionalCompositionMethod(methodName) &&
+    !isFractionalOilMethod(methodName) &&
+    !isFractionalCondensateMethod(methodName)
+  );
+};
+
 /** Привести название показателя фракционного состава к каноническому виду. */
 export const normalizeFractionalKey = (key: string): string => {
   return key.replace(/н,к\./g, 'н.к.').replace(/Объемная/g, 'Объёмная');
+};
+
+const METHOD_FRACTIONAL_DGKL = 'Фракционный состав (ДГКЛ)';
+const METHOD_FRACTIONAL_GASOLINE = 'Фракционный состав (бензин)';
+const METHOD_FRACTIONAL_DIESEL = 'Фракционный состав (ДТ)';
+const METHOD_FRACTIONAL_KGS = 'Фракционный состав (КГС)';
+
+/** Δ = r/2,77×1,96 для ФС УМТСиК, округление half-up до 1 знака. */
+const uncertaintyFromRepeatability = (r: number): string => {
+  const raw = (r / 2.77) * 1.96;
+  const rounded = Math.floor(raw * 10 + 0.5) / 10;
+  return `±${rounded.toFixed(1).replace('.', ',')}`;
+};
+
+const UMTSİK_DGKL_R: Record<string, number> = {
+  'Температура н.к.': 3.5,
+  '5% отгона при температуре': 4.5,
+  '10% отгона при температуре': 3,
+  '50% отгона при температуре': 2.5,
+  '90% отгона при температуре': 4,
+  'Температура к.к.': 3.5,
+};
+
+const UMTSİK_GASOLINE_R: Record<string, number> = {
+  И70: 3,
+  И100: 2,
+  И150: 2,
+  'Температура к.к.': 4,
+};
+
+const UMTSİK_DIESEL_R: Record<string, number> = {
+  'до 180 °C': 4,
+  'до 360 °C': 3,
+  Выход: 3,
+};
+
+/** Погрешность показателя ФС УМТСиК (как в backend fractional_umtsik_errors). */
+export const umtsikFractionalErrorForField = (
+  methodName: string | null | undefined,
+  fieldName: string
+): string => {
+  const key = normalizeFractionalKey(fieldName);
+  if (methodName === METHOD_FRACTIONAL_DGKL) {
+    const r = UMTSİK_DGKL_R[key];
+    if (r !== undefined) return uncertaintyFromRepeatability(r);
+    if (key === 'Выход' || key === 'Объёмная доля отгона') return '±0,5';
+    if (key === 'Остаток' || key === 'Объёмная доля остатка') return '±0,1';
+    return '-';
+  }
+  if (methodName === METHOD_FRACTIONAL_GASOLINE) {
+    const r = UMTSİK_GASOLINE_R[key];
+    if (r !== undefined) return uncertaintyFromRepeatability(r);
+    if (key === 'Остаток' || key === 'Объёмная доля остатка') return '±0,1';
+    return '-';
+  }
+  if (methodName === METHOD_FRACTIONAL_DIESEL) {
+    const r = UMTSİK_DIESEL_R[key];
+    if (r !== undefined) return uncertaintyFromRepeatability(r);
+    return '-';
+  }
+  if (methodName === METHOD_FRACTIONAL_KGS) {
+    if (key === 'до 100 °C' || key === 'до 200 °C' || key === 'до 300 °C' || key === 'до 360 °C') {
+      return '±1,4';
+    }
+    if (key === '90% отгона при температуре') return '±5';
+    return '-';
+  }
+  return '-';
 };
 
 /** Округляет значение для фракционного состава нефти. */
@@ -215,6 +308,13 @@ export const roundValueForCondensateFractional = (value: string, fieldName: stri
     return Math.round(numValue).toString();
   }
 
+  return numValue.toFixed(1).replace('.', ',');
+};
+
+/** Отформатировать значение ФС УМТСиК: всегда один знак (152 → 152,0; 131,5 → 131,5). */
+export const roundValueForUmtsikFractional = (value: string): string => {
+  const numValue = parseFloat(value.replace(',', '.'));
+  if (Number.isNaN(numValue)) return value;
   return numValue.toFixed(1).replace('.', ',');
 };
 

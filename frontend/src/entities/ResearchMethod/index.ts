@@ -38,6 +38,7 @@ export {
 } from './model/useResearchMethodLookups';
 export { useResearchMethodsQueryStore } from './model/researchMethodsQueryStore';
 export { isMassFractionOilResearchMethod } from './lib/massFractionOilMethod';
+export { formatGroupedMethodDisplayName } from './lib/formatGroupedMethodDisplayName';
 export {
   sortGroupMethods,
   getFirstGroupMethodId,

@@ -1,0 +1,80 @@
+{
+    "name": "Автомат, без проверки воспроизводимости",
+    "sample_type": [
+        "diesel_fuel",
+        "liquid_hydrocarbons_mixture",
+        "condensate",
+        "spent_oil_products",
+        "oil"
+    ],
+    "formula": "Tср",
+    "measurement_error": {
+        "type": "fixed",
+        "value": "3"
+    },
+    "unit": "℃",
+    "measurement_method": "ГОСТ 6356",
+    "nd_code": "ГОСТ 6356-2025",
+    "nd_name": "Нефтепродукты. Метод определения температуры вспышки в закрытом тигле",
+    "input_data": {
+        "fields": [
+            {
+                "name": "T₁",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Показание прибора (уже приведённое к 101,3 кПа) для первой параллели"
+            },
+            {
+                "name": "T₂",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Показание прибора (уже приведённое к 101,3 кПа) для второй параллели"
+            }
+        ]
+    },
+    "intermediate_data": {
+        "fields": [
+            {
+                "name": "Tср",
+                "unit": "℃",
+                "formula": "(T₁+T₂)/2",
+                "description": "Среднее значение температур",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            }
+        ]
+    },
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "Tср<25",
+                "custom_value": "менее 25",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "Tср>62",
+                "custom_value": "более 62",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "abs(T₁-T₂)<=2",
+                "convergence_value": "satisfactory"
+            },
+            {
+                "formula": "abs(T₁-T₂)>2",
+                "convergence_value": "unsatisfactory"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 0,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": "Температура вспышки в закрытом тигле"
+}

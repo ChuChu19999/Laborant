@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useAutoRefetchQuery } from '@/shared/model';
 import { researchApi, researchMethodGroupKeys, researchMethodKeys } from '../api';
+import { formatGroupedMethodDisplayName } from '../lib/formatGroupedMethodDisplayName';
 
 export interface ResearchMethodDisplayItem {
   id: number;
@@ -62,7 +63,7 @@ export const useResearchMethodsForLab = (
 
         let displayName = method.name;
         if (groupInfo && method.name) {
-          displayName = `${groupInfo.name} ${method.name.charAt(0).toLowerCase()}${method.name.slice(1)}`;
+          displayName = formatGroupedMethodDisplayName(groupInfo.name, method.name);
         }
 
         const methodData: ResearchMethodDisplayItem = {

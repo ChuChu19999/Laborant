@@ -65,6 +65,49 @@ def round_significant_half_up(value: Any, significant_figures: int) -> Decimal:
     return d.quantize(quant, rounding=ROUND_HALF_UP)
 
 
+def count_fractional_decimal_places(value: Any) -> int:
+    """Число знаков после запятой у числа в обычной записи (не в экспоненциальной)."""
+    d = parse_decimal_value(value)
+    if d.is_zero():
+        return 0
+    exponent = d.as_tuple().exponent
+    if not isinstance(exponent, int) or exponent >= 0:
+        return 0
+    return -exponent
+
+
+def round_result_by_error_significant(
+    result: Any,
+    measurement_error: Any,
+    significant_figures: int,
+) -> tuple[Decimal, Decimal]:
+    """Округлить погрешность до N значащих цифр и итог до того же числа знаков после запятой."""
+    error_rounded = round_significant_half_up(measurement_error, significant_figures)
+    places = count_fractional_decimal_places(error_rounded)
+    result_rounded = round_decimal_half_up(result, places)
+    return result_rounded, error_rounded
+
+
+def evaluate_raw_measurement_error(
+    research_method: dict[str, Any],
+    variables: dict[str, Any],
+    result_for_formula: Any,
+) -> Decimal | None:
+    """Посчитать сырую погрешность метода (до округления под знаки итога)."""
+    error_config = research_method.get("measurement_error") or {}
+    error_type = error_config.get("type")
+    if not error_type:
+        return None
+    if error_type == "fixed":
+        return parse_decimal_value(error_config["value"])
+    if error_type == "formula":
+        error_variables = dict(variables)
+        error_variables["result"] = result_for_formula
+        return parse_decimal_value(evaluate_formula(error_config["value"], error_variables))
+    logger.warning("Неподдерживаемый тип погрешности: {}", error_type)
+    return Decimal("0")
+
+
 def _round_to_multiple(number: Any, multiple: Any) -> Decimal:
     """Округляет число до ближайшего кратного заданному числу."""
     try:
@@ -159,7 +202,9 @@ def round_result(result, rounding_type, rounding_decimal):
     """Округляет результат по заданному типу и количеству знаков."""
     if rounding_type == "decimal":
         return round_decimal_half_up(result, rounding_decimal)
-    return round_significant_half_up(result, rounding_decimal)
+    if rounding_type == "significant":
+        return round_significant_half_up(result, rounding_decimal)
+    raise ValueError(f"неподдерживаемый тип округления результата: {rounding_type}")
 
 
 def _replace_subscript_digits(text):
@@ -206,6 +251,15 @@ def _replace_subscript_digits(text):
 
 
 _FORMULA_NUMBER_RE = re.compile(r"(?<![\w.])(-?\d+\.\d+|-?\d+\.|-?\.\d+|-?\d+)(?![\w.])")
+_FORMULA_EVAL_ERRORS = (
+    ArithmeticError,
+    InvalidOperation,
+    KeyError,
+    SyntaxError,
+    TypeError,
+    ValueError,
+    ZeroDivisionError,
+)
 
 
 def _normalize_formula_text(formula: str) -> str:
@@ -235,6 +289,80 @@ def _formula_safe_dict(decimal_vars: dict[str, Decimal]) -> dict[str, Any]:
         "min": min,
         **decimal_vars,
     }
+
+
+def _split_top_level(formula: str, separator: str) -> list[str]:
+    """Разбить формулу по разделителю только вне скобок."""
+    parts: list[str] = []
+    depth = 0
+    start = 0
+    index = 0
+    sep_len = len(separator)
+    while index < len(formula):
+        char = formula[index]
+        if char == "(":
+            depth += 1
+            index += 1
+            continue
+        if char == ")":
+            depth -= 1
+            index += 1
+            continue
+        if depth == 0 and formula.startswith(separator, index):
+            parts.append(formula[start:index].strip())
+            index += sep_len
+            start = index
+            continue
+        index += 1
+    parts.append(formula[start:].strip())
+    return parts
+
+
+def _unwrap_outer_parens(expression: str) -> str:
+    """Снять пары внешних скобок, охватывающих всё выражение."""
+    text = expression.strip()
+    while text.startswith("(") and text.endswith(")"):
+        depth = 0
+        wraps_all = True
+        for index, char in enumerate(text):
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth == 0 and index != len(text) - 1:
+                    wraps_all = False
+                    break
+                if depth < 0:
+                    wraps_all = False
+                    break
+        if not wraps_all or depth != 0:
+            break
+        text = text[1:-1].strip()
+    return text
+
+
+def _substitute_formula_variables(formula: str, variables: dict[str, Any]) -> str:
+    """Подставить значения переменных целиком, не ломая слова вроде or/and."""
+    text = formula
+    names = sorted(
+        {_replace_subscript_digits(name) for name in variables} | set(variables),
+        key=len,
+        reverse=True,
+    )
+    values_by_token: dict[str, str] = {}
+    for name, value in variables.items():
+        if isinstance(value, str):
+            value = value.strip().replace(",", ".")
+        value_text = str(value)
+        values_by_token[name] = value_text
+        values_by_token[_replace_subscript_digits(name)] = value_text
+    for token in names:
+        value_text = values_by_token.get(token)
+        if value_text is None:
+            continue
+        pattern = re.compile(rf"(?<![\w]){re.escape(token)}(?![\w])", re.UNICODE)
+        text = pattern.sub(value_text, text)
+    return text
 
 
 def evaluate_formula(formula, variables, is_condition=False, range_calculation=None, rounding_params=None):
@@ -303,64 +431,47 @@ def evaluate_formula(formula, variables, is_condition=False, range_calculation=N
         safe_dict = _formula_safe_dict(decimal_vars)
 
         if is_condition:
-            # Проверяем наличие OR в условии
-            if " or " in formula:
-                or_conditions = formula.split(" or ")
-                for or_condition in or_conditions:
-                    # Для каждого OR условия проверяем AND условия
-                    and_conditions = or_condition.strip().split(" and ")
-                    all_and_conditions_met = True
-
-                    for and_condition in and_conditions:
-                        and_condition = and_condition.strip().strip("()")
-                        condition_result = evaluate_formula(and_condition, variables, is_condition=True)
-                        if not condition_result:
-                            all_and_conditions_met = False
-                            break
-
-                    if all_and_conditions_met:
-                        return True
-                return False
-            # Проверяем наличие AND в условии
-            elif " and " in formula:
-                and_conditions = formula.split(" and ")
-                for and_condition in and_conditions:
-                    and_condition = and_condition.strip().strip("()")
-                    condition_result = evaluate_formula(and_condition, variables, is_condition=True)
-                    if not condition_result:
-                        return False
-                return True
-            else:
-                # Для условий разбиваем формулу на части
-                for operator in ["<=", ">=", ">", "<", "="]:
-                    if operator in formula:
-                        left, right = formula.split(operator)
-                        left_result = _eval_numeric_result(
-                            eval(
-                                _decimalize_formula_literals(left),
-                                {"__builtins__": None},
-                                safe_dict,
-                            )
+            formula = _unwrap_outer_parens(formula)
+            or_conditions = _split_top_level(formula, " or ")
+            if len(or_conditions) > 1:
+                return any(
+                    bool(evaluate_formula(or_condition, variables, is_condition=True)) for or_condition in or_conditions
+                )
+            and_conditions = _split_top_level(formula, " and ")
+            if len(and_conditions) > 1:
+                return all(
+                    bool(evaluate_formula(and_condition, variables, is_condition=True))
+                    for and_condition in and_conditions
+                )
+            for operator in ["<=", ">=", ">", "<", "="]:
+                if operator in formula:
+                    left, right = formula.split(operator, 1)
+                    left_result = _eval_numeric_result(
+                        eval(
+                            _decimalize_formula_literals(left),
+                            {"__builtins__": None},
+                            safe_dict,
                         )
-                        right_result = _eval_numeric_result(
-                            eval(
-                                _decimalize_formula_literals(right),
-                                {"__builtins__": None},
-                                safe_dict,
-                            )
+                    )
+                    right_result = _eval_numeric_result(
+                        eval(
+                            _decimalize_formula_literals(right),
+                            {"__builtins__": None},
+                            safe_dict,
                         )
+                    )
 
-                        if operator == "<=":
-                            return left_result <= right_result
-                        if operator == ">=":
-                            return left_result >= right_result
-                        if operator == ">":
-                            return left_result > right_result
-                        if operator == "<":
-                            return left_result < right_result
-                        return left_result == right_result
+                    if operator == "<=":
+                        return left_result <= right_result
+                    if operator == ">=":
+                        return left_result >= right_result
+                    if operator == ">":
+                        return left_result > right_result
+                    if operator == "<":
+                        return left_result < right_result
+                    return left_result == right_result
 
-                raise ValueError(f"Неподдерживаемый оператор сравнения в формуле: {formula}")
+            raise ValueError(f"Неподдерживаемый оператор сравнения в формуле: {formula}")
         else:
             prepared = _decimalize_formula_literals(formula)
             result = _eval_numeric_result(eval(prepared, {"__builtins__": None}, safe_dict))
@@ -397,7 +508,7 @@ def evaluate_formula(formula, variables, is_condition=False, range_calculation=N
 
             return result
 
-    except (ArithmeticError, InvalidOperation, KeyError, TypeError, ValueError, ZeroDivisionError) as e:
+    except _FORMULA_EVAL_ERRORS as e:
         raise ValueError(f"Ошибка при вычислении формулы '{formula}': {e!s}") from e
 
 
@@ -409,55 +520,59 @@ def _format_step_decimal(value: Decimal) -> str:
     return text.replace(".", ",")
 
 
+def _build_convergence_steps_tree(expression: str, safe_dict: dict[str, Any]) -> dict[str, Any] | None:
+    """Собрать дерево шагов повторяемости с учётом скобок у and/or."""
+    text = _unwrap_outer_parens(expression)
+    or_parts = _split_top_level(text, " or ")
+    if len(or_parts) > 1:
+        steps = []
+        for or_part in or_parts:
+            and_parts = _split_top_level(_unwrap_outer_parens(or_part), " and ")
+            if len(and_parts) > 1:
+                and_steps = []
+                for and_part in and_parts:
+                    step = _calculate_single_condition(_unwrap_outer_parens(and_part), safe_dict)
+                    if step:
+                        and_steps.append(step)
+                if and_steps:
+                    steps.append({"type": "and", "conditions": and_steps})
+                continue
+            step = _calculate_single_condition(_unwrap_outer_parens(or_part), safe_dict)
+            if step:
+                steps.append({"type": "single", "condition": step})
+        return {"type": "or", "steps": steps} if steps else None
+
+    and_parts = _split_top_level(text, " and ")
+    if len(and_parts) > 1:
+        steps = []
+        for and_part in and_parts:
+            nested = _build_convergence_steps_tree(and_part, safe_dict)
+            if nested is None:
+                continue
+            if nested.get("type") == "single" and nested.get("step"):
+                steps.append(nested["step"])
+            elif nested.get("type") == "and" and nested.get("steps"):
+                steps.extend(nested["steps"])
+            elif nested.get("type") == "or":
+                # Вложенный or внутри and: оставляем как один элемент-группу в списке and.
+                steps.append(nested)
+            else:
+                steps.append(nested)
+        return {"type": "and", "steps": steps} if steps else None
+
+    step = _calculate_single_condition(text, safe_dict)
+    if step:
+        return {"type": "single", "step": step}
+    return None
+
+
 def calculate_convergence_steps(formula, variables):
     """Вычисляет шаги расчёта повторяемости."""
     try:
         normalized_formula = _normalize_formula_text(formula)
-        step1 = normalized_formula
-        for name, value in variables.items():
-            if isinstance(value, str):
-                value = value.strip().replace(",", ".")
-            step1 = step1.replace(name, str(value))
-            sub_name = _replace_subscript_digits(name)
-            if sub_name != name:
-                step1 = step1.replace(sub_name, str(value))
-
-        safe_dict = _formula_safe_dict({})
-
-        if " or " in normalized_formula:
-            or_conditions = step1.split(" or ")
-            steps = []
-            for or_condition in or_conditions:
-                if " and " in or_condition:
-                    and_conditions = or_condition.strip().split(" and ")
-                    and_steps = []
-                    for and_condition in and_conditions:
-                        and_condition = and_condition.strip().strip("()")
-                        step = _calculate_single_condition(and_condition, safe_dict)
-                        if step:
-                            and_steps.append(step)
-                    if and_steps:
-                        steps.append({"type": "and", "conditions": and_steps})
-                else:
-                    step = _calculate_single_condition(or_condition.strip().strip("()"), safe_dict)
-                    if step:
-                        steps.append({"type": "single", "condition": step})
-            return {"type": "or", "steps": steps}
-        if " and " in normalized_formula:
-            and_conditions = step1.split(" and ")
-            steps = []
-            for and_condition in and_conditions:
-                step = _calculate_single_condition(and_condition.strip().strip("()"), safe_dict)
-                if step:
-                    steps.append(step)
-            return {"type": "and", "steps": steps}
-        else:
-            step = _calculate_single_condition(step1, safe_dict)
-            if step:
-                return {"type": "single", "step": step}
-
-        return None
-    except (ArithmeticError, InvalidOperation, KeyError, TypeError, ValueError, ZeroDivisionError) as e:
+        step1 = _substitute_formula_variables(normalized_formula, variables)
+        return _build_convergence_steps_tree(step1, _formula_safe_dict({}))
+    except _FORMULA_EVAL_ERRORS as e:
         logger.error(f"Ошибка при вычислении шагов повторяемости: {e!s}")
         return None
 
@@ -480,7 +595,7 @@ def _calculate_single_condition(condition, safe_dict):
                     "original": condition.replace("*", "×").replace("/", "÷"),
                     "evaluated": f"{left_str}{operator}{right_str}",
                 }
-            except (ArithmeticError, InvalidOperation, KeyError, TypeError, ValueError, ZeroDivisionError) as e:
+            except _FORMULA_EVAL_ERRORS as e:
                 logger.error(f"Ошибка при вычислении условия {condition}: {e!s}")
                 return None
     return None
@@ -570,4 +685,92 @@ def get_temperature_correction(temperature, patm):
 
         return Decimal("0")
     except (ValueError, TypeError):
+        return Decimal("0")
+
+
+def get_temperature_correction_table_per_kpa() -> dict[tuple[int, int], Decimal]:
+    """Таблица 3 ГОСТ 2177: поправка на каждые 10³ Па."""
+    return {
+        (10, 30): Decimal("0.26"),
+        (30, 50): Decimal("0.29"),
+        (50, 70): Decimal("0.30"),
+        (70, 90): Decimal("0.32"),
+        (90, 110): Decimal("0.34"),
+        (110, 130): Decimal("0.35"),
+        (130, 150): Decimal("0.38"),
+        (150, 170): Decimal("0.39"),
+        (170, 190): Decimal("0.41"),
+        (190, 210): Decimal("0.43"),
+        (210, 230): Decimal("0.44"),
+        (230, 250): Decimal("0.46"),
+        (250, 270): Decimal("0.48"),
+        (270, 290): Decimal("0.50"),
+        (290, 310): Decimal("0.52"),
+        (310, 330): Decimal("0.53"),
+        (330, 350): Decimal("0.56"),
+        (350, 370): Decimal("0.57"),
+        (370, 390): Decimal("0.59"),
+        (390, 410): Decimal("0.60"),
+    }
+
+
+def get_temperature_correction_table_per_10mmhg() -> dict[tuple[int, int], Decimal]:
+    """Таблица 3 ГОСТ 2177: поправка на каждые 10 мм рт. ст.."""
+    return {
+        (10, 30): Decimal("0.35"),
+        (30, 50): Decimal("0.38"),
+        (50, 70): Decimal("0.40"),
+        (70, 90): Decimal("0.42"),
+        (90, 110): Decimal("0.45"),
+        (110, 130): Decimal("0.47"),
+        (130, 150): Decimal("0.50"),
+        (150, 170): Decimal("0.52"),
+        (170, 190): Decimal("0.54"),
+        (190, 210): Decimal("0.57"),
+        (210, 230): Decimal("0.59"),
+        (230, 250): Decimal("0.62"),
+        (250, 270): Decimal("0.64"),
+        (270, 290): Decimal("0.66"),
+        (290, 310): Decimal("0.69"),
+        (310, 330): Decimal("0.71"),
+        (330, 350): Decimal("0.74"),
+        (350, 370): Decimal("0.76"),
+        (370, 390): Decimal("0.78"),
+        (390, 410): Decimal("0.81"),
+    }
+
+
+def _lookup_table3_coeff(temperature: Decimal, table: dict[tuple[int, int], Decimal]) -> Decimal | None:
+    """Найти коэффициент таблицы 3 для температуры."""
+    for (min_temp, max_temp), coeff in table.items():
+        if Decimal(min_temp) <= temperature <= Decimal(max_temp):
+            return coeff
+    return None
+
+
+def get_temperature_correction_kpa(
+    temperature: Any,
+    patm_kpa: Any,
+    *,
+    use_10mmhg_column: bool = False,
+) -> Decimal:
+    """Поправка температуры по табл. 3: (101,3 − P)·k, как в xlsx УМТСиК.
+
+    P — в кПа. Колонка k — «на 10³ Па» либо «на 10 мм рт. ст.» (лист КГС).
+    """
+    try:
+        temp_value = parse_decimal_value(temperature)
+        patm_value = parse_decimal_value(patm_kpa)
+        if temp_value > 410:
+            return Decimal("0")
+        table = (
+            get_temperature_correction_table_per_10mmhg()
+            if use_10mmhg_column
+            else get_temperature_correction_table_per_kpa()
+        )
+        coeff = _lookup_table3_coeff(temp_value, table)
+        if coeff is None:
+            return Decimal("0")
+        return (Decimal("101.3") - patm_value) * coeff
+    except (ValueError, TypeError, InvalidOperation):
         return Decimal("0")

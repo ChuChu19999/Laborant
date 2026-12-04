@@ -1,0 +1,434 @@
+{
+    "name": "Фракционный состав (бензин)",
+    "sample_type": [
+        "liquid_hydrocarbons_mixture",
+        "diesel_fuel"
+    ],
+    "formula": "0.0",
+    "measurement_error": {},
+    "unit": "%",
+    "measurement_method": "ГОСТ 2177 (метод А)",
+    "nd_code": "ГОСТ 2177-99",
+    "nd_name": "Нефтепродукты. Методы определения фракционного состава",
+    "input_data": {
+        "fields": [
+            {
+                "name": "Pатм",
+                "unit": "кПа",
+                "card_index": 1,
+                "description": "Атмосферное давление"
+            },
+            {
+                "name": "t н.к.",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "t н.к."
+            },
+            {
+                "name": "Пt н.к.",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt н.к."
+            },
+            {
+                "name": "t 31%",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "t 31%"
+            },
+            {
+                "name": "Пt 31%",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 31%"
+            },
+            {
+                "name": "V 31%",
+                "unit": "%",
+                "card_index": 1,
+                "description": "V 31%"
+            },
+            {
+                "name": "t И70",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "t И70"
+            },
+            {
+                "name": "Пt И70",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt И70"
+            },
+            {
+                "name": "V И70",
+                "unit": "%",
+                "card_index": 1,
+                "description": "V И70"
+            },
+            {
+                "name": "t 41%",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "t 41%"
+            },
+            {
+                "name": "Пt 41%",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 41%"
+            },
+            {
+                "name": "V 41%",
+                "unit": "%",
+                "card_index": 1,
+                "description": "V 41%"
+            },
+            {
+                "name": "t 51%",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "t 51%"
+            },
+            {
+                "name": "Пt 51%",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 51%"
+            },
+            {
+                "name": "V 51%",
+                "unit": "%",
+                "card_index": 1,
+                "description": "V 51%"
+            },
+            {
+                "name": "t И100",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "t И100"
+            },
+            {
+                "name": "Пt И100",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt И100"
+            },
+            {
+                "name": "V И100",
+                "unit": "%",
+                "card_index": 1,
+                "description": "V И100"
+            },
+            {
+                "name": "t 61%",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "t 61%"
+            },
+            {
+                "name": "Пt 61%",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 61%"
+            },
+            {
+                "name": "V 61%",
+                "unit": "%",
+                "card_index": 1,
+                "description": "V 61%"
+            },
+            {
+                "name": "t 90%",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "t 90%"
+            },
+            {
+                "name": "Пt 90%",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 90%"
+            },
+            {
+                "name": "V 90%",
+                "unit": "%",
+                "card_index": 1,
+                "description": "V 90%"
+            },
+            {
+                "name": "t И150",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "t И150"
+            },
+            {
+                "name": "Пt И150",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt И150"
+            },
+            {
+                "name": "V И150",
+                "unit": "%",
+                "card_index": 1,
+                "description": "V И150"
+            },
+            {
+                "name": "t 94%",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "t 94%"
+            },
+            {
+                "name": "Пt 94%",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt 94%"
+            },
+            {
+                "name": "V 94%",
+                "unit": "%",
+                "card_index": 1,
+                "description": "V 94%"
+            },
+            {
+                "name": "t к.к.",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "t к.к."
+            },
+            {
+                "name": "Пt к.к.",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Пt к.к."
+            },
+            {
+                "name": "Выход",
+                "unit": "%",
+                "card_index": 1,
+                "description": "Выход, % об."
+            },
+            {
+                "name": "Остаток",
+                "unit": "%",
+                "card_index": 1,
+                "description": "Остаток, % об."
+            },
+            {
+                "name": "t н.к.",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "t н.к. для второй параллели"
+            },
+            {
+                "name": "Пt н.к.",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt н.к. для второй параллели"
+            },
+            {
+                "name": "t 31%",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "t 31% для второй параллели"
+            },
+            {
+                "name": "Пt 31%",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 31% для второй параллели"
+            },
+            {
+                "name": "V 31%",
+                "unit": "%",
+                "card_index": 2,
+                "description": "V 31% для второй параллели"
+            },
+            {
+                "name": "t И70",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "t И70 для второй параллели"
+            },
+            {
+                "name": "Пt И70",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt И70 для второй параллели"
+            },
+            {
+                "name": "V И70",
+                "unit": "%",
+                "card_index": 2,
+                "description": "V И70 для второй параллели"
+            },
+            {
+                "name": "t 41%",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "t 41% для второй параллели"
+            },
+            {
+                "name": "Пt 41%",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 41% для второй параллели"
+            },
+            {
+                "name": "V 41%",
+                "unit": "%",
+                "card_index": 2,
+                "description": "V 41% для второй параллели"
+            },
+            {
+                "name": "t 51%",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "t 51% для второй параллели"
+            },
+            {
+                "name": "Пt 51%",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 51% для второй параллели"
+            },
+            {
+                "name": "V 51%",
+                "unit": "%",
+                "card_index": 2,
+                "description": "V 51% для второй параллели"
+            },
+            {
+                "name": "t И100",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "t И100 для второй параллели"
+            },
+            {
+                "name": "Пt И100",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt И100 для второй параллели"
+            },
+            {
+                "name": "V И100",
+                "unit": "%",
+                "card_index": 2,
+                "description": "V И100 для второй параллели"
+            },
+            {
+                "name": "t 61%",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "t 61% для второй параллели"
+            },
+            {
+                "name": "Пt 61%",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 61% для второй параллели"
+            },
+            {
+                "name": "V 61%",
+                "unit": "%",
+                "card_index": 2,
+                "description": "V 61% для второй параллели"
+            },
+            {
+                "name": "t 90%",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "t 90% для второй параллели"
+            },
+            {
+                "name": "Пt 90%",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 90% для второй параллели"
+            },
+            {
+                "name": "V 90%",
+                "unit": "%",
+                "card_index": 2,
+                "description": "V 90% для второй параллели"
+            },
+            {
+                "name": "t И150",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "t И150 для второй параллели"
+            },
+            {
+                "name": "Пt И150",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt И150 для второй параллели"
+            },
+            {
+                "name": "V И150",
+                "unit": "%",
+                "card_index": 2,
+                "description": "V И150 для второй параллели"
+            },
+            {
+                "name": "t 94%",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "t 94% для второй параллели"
+            },
+            {
+                "name": "Пt 94%",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt 94% для второй параллели"
+            },
+            {
+                "name": "V 94%",
+                "unit": "%",
+                "card_index": 2,
+                "description": "V 94% для второй параллели"
+            },
+            {
+                "name": "t к.к.",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "t к.к. для второй параллели"
+            },
+            {
+                "name": "Пt к.к.",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Пt к.к. для второй параллели"
+            },
+            {
+                "name": "Выход",
+                "unit": "%",
+                "card_index": 2,
+                "description": "Выход, % об. для второй параллели"
+            },
+            {
+                "name": "Остаток",
+                "unit": "%",
+                "card_index": 2,
+                "description": "Остаток, % об. для второй параллели"
+            },
+            {
+                "name": "Pатм",
+                "unit": "кПа",
+                "card_index": 2,
+                "description": "Атмосферное давление для второй параллели"
+            }
+        ]
+    },
+    "intermediate_data": {},
+    "convergence_conditions": {},
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 0,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": "Фракционный состав"
+}

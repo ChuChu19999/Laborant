@@ -26,7 +26,7 @@ export interface FixtureData {
   };
   intermediate_data?: Record<string, never> | ResearchMethodIntermediateDataPayload;
   convergence_conditions?: Record<string, never> | ResearchMethodConvergenceConditionsPayload;
-  rounding_type?: 'decimal' | 'significant';
+  rounding_type?: 'decimal' | 'significant' | 'error_significant';
   rounding_decimal?: number;
 }
 

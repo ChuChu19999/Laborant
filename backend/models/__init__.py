@@ -1,4 +1,5 @@
 from models.base import BaseModel
+from models.bff_session import BffSession
 from models.branch import Branch, branch_test_objects_association
 from models.calculation import Calculation
 from models.department import Department
@@ -27,6 +28,7 @@ from models.well_mode import WellMode
 
 __all__ = [
     "BaseModel",
+    "BffSession",
     "Branch",
     "Calculation",
     "Department",

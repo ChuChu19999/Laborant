@@ -6,8 +6,16 @@ VOLUME_RESIDUE_FIELD = "Объёмная доля остатка"
 VOLUME_LOSSES_FIELD = "Объёмная доля потерь"
 
 _FRACTIONAL_CARD_FIELD_ALIASES: dict[str, tuple[str, ...]] = {
-    VOLUME_DISTILLATE_FIELD: (VOLUME_DISTILLATE_FIELD, "Объемная доля отгона"),
-    VOLUME_RESIDUE_FIELD: (VOLUME_RESIDUE_FIELD, "Объемная доля остатка"),
+    VOLUME_DISTILLATE_FIELD: (
+        VOLUME_DISTILLATE_FIELD,
+        "Объемная доля отгона",
+        "Выход",
+    ),
+    VOLUME_RESIDUE_FIELD: (
+        VOLUME_RESIDUE_FIELD,
+        "Объемная доля остатка",
+        "Остаток",
+    ),
 }
 
 

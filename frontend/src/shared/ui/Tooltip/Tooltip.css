@@ -1,3 +1,9 @@
+.tooltip-trigger {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
 .tooltip-icon-wrapper {
   display: inline-flex;
   align-items: center;

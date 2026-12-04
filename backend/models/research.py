@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 class RoundingType(PyEnum):
     DECIMAL = "decimal"
     SIGNIFICANT = "significant"
+    ERROR_SIGNIFICANT = "error_significant"
 
 
 research_method_groups_association = Table(

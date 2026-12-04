@@ -1,0 +1,150 @@
+{
+    "name": "Ручной",
+    "sample_type": [
+        "diesel_fuel",
+        "liquid_hydrocarbons_mixture",
+        "condensate",
+        "spent_oil_products",
+        "oil"
+    ],
+    "formula": "Xср",
+    "measurement_error": {
+        "type": "fixed",
+        "value": "12"
+    },
+    "unit": "℃",
+    "measurement_method": "ГОСТ 4333 (п.1.1)",
+    "nd_code": "ГОСТ 4333-2021",
+    "nd_name": "Нефтепродукты. Методы определения температур вспышки и воспламенения в открытом тигле",
+    "input_data": {
+        "fields": [
+            {
+                "name": "td₁",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Наблюдаемая температура на термометре для первой параллели"
+            },
+            {
+                "name": "Пt₁",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Поправка на термометр для первой параллели"
+            },
+            {
+                "name": "td₂",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Наблюдаемая температура на термометре для второй параллели"
+            },
+            {
+                "name": "Пt₂",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Поправка на термометр для второй параллели"
+            },
+            {
+                "name": "P",
+                "unit": "кПа",
+                "card_index": 3,
+                "description": "Барометрическое давление у аппарата"
+            }
+        ]
+    },
+    "intermediate_data": {
+        "fields": [
+            {
+                "name": "Δt",
+                "unit": "℃",
+                "formula": "0",
+                "description": "Поправка на стандартное давление 101,3 кПа (ГОСТ 4333 п. 12)",
+                "multiple_value": "",
+                "show_calculation": true,
+                "range_calculation": {
+                    "ranges": [
+                        {
+                            "condition": "(P>=73.3) and (P<=81.2)",
+                            "formula": "6"
+                        },
+                        {
+                            "condition": "(P>=81.3) and (P<=81.9)",
+                            "formula": "4"
+                        },
+                        {
+                            "condition": "(P>=82.0) and (P<=104.7)",
+                            "formula": "0.25*(101.3-P)"
+                        }
+                    ]
+                },
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            },
+            {
+                "name": "X₁",
+                "unit": "℃",
+                "formula": "td₁+Пt₁+Δt",
+                "description": "Температура с поправками на термометр и на 101,3 кПа для первой параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            },
+            {
+                "name": "X₂",
+                "unit": "℃",
+                "formula": "td₂+Пt₂+Δt",
+                "description": "Температура с поправками на термометр и на 101,3 кПа для второй параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            },
+            {
+                "name": "Xср",
+                "unit": "℃",
+                "formula": "(X₁+X₂)/2",
+                "description": "Среднее приведённых температур",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            }
+        ]
+    },
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "Xср<79",
+                "custom_value": "менее 79",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "Xср>360",
+                "custom_value": "более 360",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "abs(X₁-X₂)<=6",
+                "convergence_value": "satisfactory"
+            },
+            {
+                "formula": "abs(X₁-X₂)>6",
+                "convergence_value": "unsatisfactory"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 0,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": "Температура вспышки в открытом тигле"
+}

@@ -1,0 +1,142 @@
+{
+    "name": "Без проверки воспроизводимости",
+    "sample_type": [
+        "diesel_fuel",
+        "liquid_hydrocarbons_mixture",
+        "condensate",
+        "spent_oil_products",
+        "oil"
+    ],
+    "formula": "νср",
+    "measurement_error": {
+        "type": "formula",
+        "value": "νср*0.51/100"
+    },
+    "unit": "мм²/с",
+    "measurement_method": "ГОСТ 33",
+    "nd_code": "ГОСТ 33-2016",
+    "nd_name": "Нефть и нефтепродукты. Прозрачные и непрозрачные жидкости. Определение кинематической и динамической вязкости",
+    "input_data": {
+        "fields": [
+            {
+                "name": "T₁₁",
+                "unit": "с",
+                "card_index": 1,
+                "description": "Время истечения, замер 1, вискозиметр 1"
+            },
+            {
+                "name": "T₁₂",
+                "unit": "с",
+                "card_index": 1,
+                "description": "Время истечения, замер 2, вискозиметр 1"
+            },
+            {
+                "name": "C₁",
+                "unit": "мм²/с²",
+                "card_index": 1,
+                "description": "Постоянная вискозиметра для первой параллели"
+            },
+            {
+                "name": "T₂₁",
+                "unit": "с",
+                "card_index": 2,
+                "description": "Время истечения, замер 1, вискозиметр 2"
+            },
+            {
+                "name": "T₂₂",
+                "unit": "с",
+                "card_index": 2,
+                "description": "Время истечения, замер 2, вискозиметр 2"
+            },
+            {
+                "name": "C₂",
+                "unit": "мм²/с²",
+                "card_index": 2,
+                "description": "Постоянная вискозиметра для второй параллели"
+            }
+        ]
+    },
+    "intermediate_data": {
+        "fields": [
+            {
+                "name": "T₁",
+                "unit": "с",
+                "formula": "(T₁₁+T₁₂)/2",
+                "description": "Среднее время истечения, вискозиметр 1",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            },
+            {
+                "name": "ν₁",
+                "unit": "мм²/с",
+                "formula": "C₁*T₁*1.0017",
+                "description": "Вязкость для первой параллели (ν=C·T·K, K=1,0017)",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "significant",
+                "rounding_decimal": 5
+            },
+            {
+                "name": "T₂",
+                "unit": "с",
+                "formula": "(T₂₁+T₂₂)/2",
+                "description": "Среднее время истечения, вискозиметр 2",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            },
+            {
+                "name": "ν₂",
+                "unit": "мм²/с",
+                "formula": "C₂*T₂*1.0017",
+                "description": "Вязкость для второй параллели (ν=C·T·K, K=1,0017)",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "significant",
+                "rounding_decimal": 5
+            },
+            {
+                "name": "νср",
+                "unit": "мм²/с",
+                "formula": "(ν₁+ν₂)/2",
+                "description": "Среднее значение вязкости",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "significant",
+                "rounding_decimal": 5
+            }
+        ]
+    },
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "abs(ν₁-ν₂)<=νср*0.35/100",
+                "convergence_value": "satisfactory"
+            },
+            {
+                "formula": "abs(ν₁-ν₂)>νср*0.35/100",
+                "convergence_value": "unsatisfactory"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "significant",
+    "rounding_decimal": 4,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": "Вязкость кинематическая"
+}

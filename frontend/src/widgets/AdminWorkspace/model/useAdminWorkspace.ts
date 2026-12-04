@@ -558,10 +558,7 @@ export const useAdminWorkspace = () => {
       const inputData = targetCalculation.input_data;
       let calculationInputFields: string[] = [];
 
-      if (
-        currentMethod.name === 'Фракционный состав (конденсат)' ||
-        currentMethod.name === 'Фракционный состав (нефть)'
-      ) {
+      if (currentMethod.name.toLowerCase().includes('фракционный состав')) {
         if (inputData._fractional_data) {
           const fractionalData = inputData._fractional_data as {
             card1?: Record<string, unknown>;

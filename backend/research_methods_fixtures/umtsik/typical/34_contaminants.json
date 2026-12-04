@@ -1,0 +1,45 @@
+{
+    "name": "Определение загрязнений",
+    "sample_type": [
+        "spent_oil_products",
+        "diesel_fuel"
+    ],
+    "formula": "X",
+    "measurement_error": {},
+    "unit": "",
+    "measurement_method": "ГОСТ 26378.2",
+    "nd_code": "ГОСТ 26378.2-2015",
+    "nd_name": "Нефтепродукты отработанные. Метод определения механических примесей и загрязнений",
+    "input_data": {
+        "fields": [
+            {
+                "name": "X",
+                "unit": "",
+                "card_index": 1,
+                "description": "Код: 0 — отсутствие; 1 — наличие"
+            }
+        ]
+    },
+    "intermediate_data": {},
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "X=0",
+                "custom_value": "отсутствие",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "X=1",
+                "custom_value": "наличие",
+                "convergence_value": "custom"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 0,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": ""
+}

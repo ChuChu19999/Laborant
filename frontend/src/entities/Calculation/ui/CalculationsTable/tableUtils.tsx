@@ -1,7 +1,12 @@
 import {
+  isFractionalCondensateMethod,
+  isFractionalOilMethod,
+  isFractionalUmtsikMethod,
   normalizeFractionalKey,
   roundValueForCondensateFractional,
   roundValueForOilFractional,
+  roundValueForUmtsikFractional,
+  umtsikFractionalErrorForField,
 } from '@/entities/ResearchMethod/@x/Calculation';
 import { toDisplayString } from '@/shared/lib/formatting';
 import type { ResearchMethod } from '@/entities/ResearchMethod/@x/Calculation';
@@ -49,8 +54,9 @@ export const formatInputData = (
               ? 'Параллель 2'
               : `Параллель ${index + 1}`;
 
-        const isCondensate = methodName === 'Фракционный состав (конденсат)';
-        const isOil = methodName === 'Фракционный состав (нефть)';
+        const isOil = isFractionalOilMethod(methodName);
+        const isUmtsik = isFractionalUmtsikMethod(methodName);
+        const isCondensate = isFractionalCondensateMethod(methodName);
 
         formattedCards.push(
           <div key={cardKey} className="calculations-table-fractional-input-card">
@@ -65,6 +71,8 @@ export const formatInputData = (
                   const absValue = Math.abs(numValue);
                   if (isOil) {
                     formattedValue = `минус ${roundValueForOilFractional(absValue.toString(), field)}`;
+                  } else if (isUmtsik) {
+                    formattedValue = `минус ${roundValueForUmtsikFractional(absValue.toString())}`;
                   } else if (isCondensate) {
                     formattedValue = `минус ${roundValueForCondensateFractional(
                       absValue.toString(),
@@ -76,6 +84,8 @@ export const formatInputData = (
                 } else {
                   if (isOil) {
                     formattedValue = roundValueForOilFractional(numValue.toString(), field);
+                  } else if (isUmtsik) {
+                    formattedValue = roundValueForUmtsikFractional(numValue.toString());
                   } else if (isCondensate) {
                     formattedValue = roundValueForCondensateFractional(numValue.toString(), field);
                   } else {
@@ -166,8 +176,9 @@ export const formatFractionalResult = (result: string, methodName?: string): Rea
     const entries = Object.entries(correctedParsed);
     if (entries.length === 0) return '-';
 
-    const isCondensate = methodName === 'Фракционный состав (конденсат)';
-    const isOil = methodName === 'Фракционный состав (нефть)';
+    const isOil = isFractionalOilMethod(methodName);
+    const isUmtsik = isFractionalUmtsikMethod(methodName);
+    const isCondensate = isFractionalCondensateMethod(methodName);
 
     return (
       <div className="calculations-table-fractional-result-container">
@@ -177,6 +188,8 @@ export const formatFractionalResult = (result: string, methodName?: string): Rea
             const valStr = value.toString();
             if (isOil) {
               formattedValue = roundValueForOilFractional(valStr, key);
+            } else if (isUmtsik) {
+              formattedValue = roundValueForUmtsikFractional(valStr);
             } else if (isCondensate) {
               formattedValue = roundValueForCondensateFractional(valStr, key);
             } else {
@@ -188,6 +201,8 @@ export const formatFractionalResult = (result: string, methodName?: string): Rea
             if (!isNaN(Number(normalized))) {
               if (isOil) {
                 formattedValue = roundValueForOilFractional(strValue, key);
+              } else if (isUmtsik) {
+                formattedValue = roundValueForUmtsikFractional(strValue);
               } else if (isCondensate) {
                 formattedValue = roundValueForCondensateFractional(strValue, key);
               } else {
@@ -235,10 +250,11 @@ export const formatFractionalError = (
     methodName && methodName.toLowerCase().includes('фракционный состав');
 
   if (isFractionalComposition && result) {
-    const isCondensate = methodName === 'Фракционный состав (конденсат)';
-    const isOil = methodName === 'Фракционный состав (нефть)';
+    const isCondensate = isFractionalCondensateMethod(methodName);
+    const isOil = isFractionalOilMethod(methodName);
+    const isUmtsik = isFractionalUmtsikMethod(methodName);
 
-    if (isCondensate || isOil) {
+    if (isCondensate || isOil || isUmtsik) {
       try {
         const parsedResult: unknown = typeof result === 'string' ? JSON.parse(result) : result;
         if (parsedResult && typeof parsedResult === 'object') {
@@ -278,6 +294,11 @@ export const formatFractionalError = (
               } else {
                 errorMap[correctedKey] = '-';
               }
+            });
+          } else if (isUmtsik) {
+            Object.keys(resultRecord).forEach(key => {
+              const correctedKey = normalizeFractionalKey(key);
+              errorMap[correctedKey] = umtsikFractionalErrorForField(methodName, correctedKey);
             });
           }
 

@@ -91,6 +91,13 @@
   width: 100%;
 }
 
+.method-prefill-tree-node-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .fixture-files {
   display: flex;
   flex-wrap: wrap;

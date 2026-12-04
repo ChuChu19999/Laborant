@@ -4,7 +4,7 @@ import functools
 import inspect
 from typing import Any, cast
 from fastapi import Depends
-from core.security import get_current_user
+from core.deps import get_current_user
 
 
 def IsAuthenticated(func: Callable) -> Callable:

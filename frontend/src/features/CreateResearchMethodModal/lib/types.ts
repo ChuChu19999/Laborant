@@ -62,6 +62,6 @@ export type ResearchMethodFormData = {
   convergence_conditions: {
     formulas: ConvergenceFormulaForm[];
   };
-  rounding_type: 'decimal' | 'significant';
+  rounding_type: 'decimal' | 'significant' | 'error_significant';
   rounding_decimal: number;
 };

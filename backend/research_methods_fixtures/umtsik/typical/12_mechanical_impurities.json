@@ -1,0 +1,279 @@
+{
+    "name": "Массовая доля механических примесей",
+    "sample_type": [
+        "diesel_fuel",
+        "liquid_hydrocarbons_mixture",
+        "condensate",
+        "spent_oil_products",
+        "oil"
+    ],
+    "formula": "Xср",
+    "measurement_error": {
+        "type": "formula",
+        "value": "Δ"
+    },
+    "unit": "%",
+    "measurement_method": "ГОСТ 6370",
+    "nd_code": "ГОСТ 6370-2018",
+    "nd_name": "Нефть, нефтепродукты и присадки. Метод определения механических примесей",
+    "input_data": {
+        "fields": [
+            {
+                "name": "m1a₁",
+                "unit": "г",
+                "card_index": 1,
+                "description": "Масса бюкса с фильтром, взвешивание 1 для первой параллели"
+            },
+            {
+                "name": "m1b₁",
+                "unit": "г",
+                "card_index": 1,
+                "description": "Масса бюкса с фильтром, взвешивание 2 для первой параллели"
+            },
+            {
+                "name": "m1c₁",
+                "unit": "г",
+                "card_index": 1,
+                "description": "Масса бюкса с фильтром, взвешивание 3 (итоговое m1) для первой параллели"
+            },
+            {
+                "name": "m2a₁",
+                "unit": "г",
+                "card_index": 1,
+                "description": "Масса бюкса с фильтром и осадком, взвешивание 1 для первой параллели"
+            },
+            {
+                "name": "m2b₁",
+                "unit": "г",
+                "card_index": 1,
+                "description": "Масса бюкса с фильтром и осадком, взвешивание 2 для первой параллели"
+            },
+            {
+                "name": "m2c₁",
+                "unit": "г",
+                "card_index": 1,
+                "description": "Масса бюкса с фильтром и осадком, взвешивание 3 (итоговое m2) для первой параллели"
+            },
+            {
+                "name": "m3₁",
+                "unit": "г",
+                "card_index": 1,
+                "description": "Масса пустого стакана m3 для первой параллели"
+            },
+            {
+                "name": "m4₁",
+                "unit": "г",
+                "card_index": 1,
+                "description": "Масса стакана с пробой m4 для первой параллели"
+            },
+            {
+                "name": "m1a₂",
+                "unit": "г",
+                "card_index": 2,
+                "description": "Масса бюкса с фильтром, взвешивание 1 для второй параллели"
+            },
+            {
+                "name": "m1b₂",
+                "unit": "г",
+                "card_index": 2,
+                "description": "Масса бюкса с фильтром, взвешивание 2 для второй параллели"
+            },
+            {
+                "name": "m1c₂",
+                "unit": "г",
+                "card_index": 2,
+                "description": "Масса бюкса с фильтром, взвешивание 3 (итоговое m1) для второй параллели"
+            },
+            {
+                "name": "m2a₂",
+                "unit": "г",
+                "card_index": 2,
+                "description": "Масса бюкса с фильтром и осадком, взвешивание 1 для второй параллели"
+            },
+            {
+                "name": "m2b₂",
+                "unit": "г",
+                "card_index": 2,
+                "description": "Масса бюкса с фильтром и осадком, взвешивание 2 для второй параллели"
+            },
+            {
+                "name": "m2c₂",
+                "unit": "г",
+                "card_index": 2,
+                "description": "Масса бюкса с фильтром и осадком, взвешивание 3 (итоговое m2) для второй параллели"
+            },
+            {
+                "name": "m3₂",
+                "unit": "г",
+                "card_index": 2,
+                "description": "Масса пустого стакана m3 для второй параллели"
+            },
+            {
+                "name": "m4₂",
+                "unit": "г",
+                "card_index": 2,
+                "description": "Масса стакана с пробой m4 для второй параллели"
+            }
+        ]
+    },
+    "intermediate_data": {
+        "fields": [
+            {
+                "name": "mпр₁",
+                "unit": "г",
+                "formula": "m4₁-m3₁",
+                "description": "Масса пробы mпр = m4−m3 для первой параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4
+            },
+            {
+                "name": "X₁",
+                "unit": "%",
+                "formula": "(m2c₁-m1c₁)*100/mпр₁",
+                "description": "Массовая доля по последним m1/m2 для первой параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4
+            },
+            {
+                "name": "mпр₂",
+                "unit": "г",
+                "formula": "m4₂-m3₂",
+                "description": "Масса пробы mпр = m4−m3 для второй параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4
+            },
+            {
+                "name": "X₂",
+                "unit": "%",
+                "formula": "(m2c₂-m1c₂)*100/mпр₂",
+                "description": "Массовая доля по последним m1/m2 для второй параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4
+            },
+            {
+                "name": "Xср",
+                "unit": "%",
+                "formula": "(X₁+X₂)/2",
+                "description": "Среднее значение",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4
+            },
+            {
+                "name": "Δ",
+                "unit": "%",
+                "formula": "0",
+                "description": "Погрешность",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4,
+                "range_calculation": {
+                    "ranges": [
+                        {
+                            "condition": "Xср<=0.005",
+                            "formula": "0"
+                        },
+                        {
+                            "condition": "(Xср>0.005) and (Xср<=0.01)",
+                            "formula": "0.0035"
+                        },
+                        {
+                            "condition": "(Xср>0.01) and (Xср<=0.1)",
+                            "formula": "0.0071"
+                        },
+                        {
+                            "condition": "(Xср>0.1) and (Xср<=1)",
+                            "formula": "0.014"
+                        },
+                        {
+                            "condition": "Xср>1",
+                            "formula": "0"
+                        }
+                    ]
+                }
+            },
+            {
+                "name": "r",
+                "unit": "%",
+                "formula": "0",
+                "description": "Повторяемость rл≈r·0,84",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4,
+                "range_calculation": {
+                    "ranges": [
+                        {
+                            "condition": "Xср<=0.01",
+                            "formula": "0.0025*0.84"
+                        },
+                        {
+                            "condition": "(Xср>0.01) and (Xср<=0.1)",
+                            "formula": "0.005*0.84"
+                        },
+                        {
+                            "condition": "(Xср>0.1) and (Xср<=1)",
+                            "formula": "0.01*0.84"
+                        },
+                        {
+                            "condition": "Xср>1",
+                            "formula": "0.1*0.84"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "Xср<=0.005",
+                "convergence_value": "absence"
+            },
+            {
+                "formula": "Xср>1",
+                "custom_value": "более 1,0",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "(Xср>0.005) and (Xср<=1) and (abs(X₁-X₂)<=r)",
+                "convergence_value": "satisfactory"
+            },
+            {
+                "formula": "(Xср>0.005) and (Xср<=1) and (abs(X₁-X₂)>r)",
+                "convergence_value": "unsatisfactory"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "significant",
+    "rounding_decimal": 2,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": ""
+}

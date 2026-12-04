@@ -1,12 +1,7 @@
 from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
-from core.bff_session import (
-    SESSION_OIDC_STATE_KEY,
-    SESSION_RETURN_TO_KEY,
-    clear_session_auth,
-    set_bff_auth,
-)
+from core.bff_cookie import clear_cookie_session, get_cookie_session_id, set_cookie_session_id
 from core.config import settings
 from core.oidc_client import oidc_is_configured
 from schemas.auth import DevLoginResponse, TokenGenerationRequest, TokenGenerationResponse
@@ -17,6 +12,12 @@ from services.auth_bff import (
     new_oidc_state,
 )
 from services.auth_token import generate_self_signed_token
+from services.bff_session import (
+    begin_oidc_login,
+    destroy_session,
+    establish_authenticated_session,
+    load_pending_oidc,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -50,11 +51,22 @@ async def oidc_login(request: Request, return_to: str | None = None) -> Redirect
             detail="OIDC не настроен: задайте OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_REDIRECT_URI",
         )
     state = new_oidc_state()
-    request.session[SESSION_OIDC_STATE_KEY] = state
-    request.session[SESSION_RETURN_TO_KEY] = _safe_return_to(return_to)
+    previous_sid = get_cookie_session_id(request)
+    try:
+        session_id = await begin_oidc_login(
+            previous_session_id=previous_sid,
+            state=state,
+            return_to=_safe_return_to(return_to),
+        )
+    except Exception:
+        clear_cookie_session(request)
+        raise
+    set_cookie_session_id(request, session_id)
     try:
         authorize_url = await build_oidc_authorize_url(state=state)
     except RuntimeError as exc:
+        await destroy_session(session_id, revoke=False)
+        clear_cookie_session(request)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     return RedirectResponse(url=authorize_url, status_code=status.HTTP_302_FOUND)
 
@@ -63,7 +75,7 @@ async def oidc_login(request: Request, return_to: str | None = None) -> Redirect
     "/callback",
     summary="OIDC callback (BFF)",
     description=(
-        "Обмен code на токены, запись claims + зашифрованного refresh_token в cookie-сессию, "
+        "Обмен code на токены, запись claims + refresh в серверную сессию (cookie — только id), "
         "редирект на return_to. Дальше TTL access продлевается silent refresh без повторного входа."
     ),
     responses={302: {"description": "Redirect в SPA"}, 400: {"description": "Ошибка OIDC"}},
@@ -79,17 +91,15 @@ async def oidc_callback(
     if not code or not state:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Нет code или state")
 
-    expected_state = request.session.get(SESSION_OIDC_STATE_KEY)
-    if not expected_state or state != expected_state:
+    session_id = get_cookie_session_id(request)
+    pending = await load_pending_oidc(session_id)
+    if pending is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Нет pending OIDC-сессии")
+    expected_state, stored_return_to = pending
+    if state != expected_state:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неверный OIDC state")
 
-    return_to = _safe_return_to(
-        request.session.get(SESSION_RETURN_TO_KEY)
-        if isinstance(request.session.get(SESSION_RETURN_TO_KEY), str)
-        else None
-    )
-    request.session.pop(SESSION_OIDC_STATE_KEY, None)
-    request.session.pop(SESSION_RETURN_TO_KEY, None)
+    return_to = _safe_return_to(stored_return_to)
 
     try:
         payload = await complete_oidc_login(code)
@@ -97,29 +107,33 @@ async def oidc_callback(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     refresh_token = payload.get("refresh_token")
-    set_bff_auth(
-        request,
+    new_sid = await establish_authenticated_session(
+        session_id,
         user=payload["user"],
         expires_in=payload.get("expires_in"),
         refresh_token=refresh_token if isinstance(refresh_token, str) else None,
     )
+    set_cookie_session_id(request, new_sid)
     return RedirectResponse(url=return_to, status_code=status.HTTP_302_FOUND)
 
 
 @router.post(
     "/logout",
     summary="Выйти из BFF-сессии",
+    description="Удаляет серверную сессию и отзывает refresh_token в Keycloak.",
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def logout(request: Request) -> None:
-    clear_session_auth(request)
+    session_id = get_cookie_session_id(request)
+    clear_cookie_session(request)
+    await destroy_session(session_id, revoke=True)
 
 
 @router.post(
     "/dev-login",
     response_model=DevLoginResponse,
     summary="DEV: создать BFF-сессию без OIDC",
-    description="Только при DEBUG=true. Пишет ту же cookie-сессию, что и OIDC callback.",
+    description="Только при DEBUG=true. Пишет ту же cookie (id), что и OIDC callback.",
     responses={
         200: {"description": "Сессия создана"},
         404: {"description": "Not Found (не DEBUG)"},
@@ -128,11 +142,16 @@ async def logout(request: Request) -> None:
 async def dev_login(request: Request, body: TokenGenerationRequest) -> DevLoginResponse:
     if not settings.DEBUG:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
-    set_bff_auth(
-        request,
+    previous_sid = get_cookie_session_id(request)
+    if previous_sid:
+        await destroy_session(previous_sid, revoke=True)
+        clear_cookie_session(request)
+    new_sid = await establish_authenticated_session(
+        None,
         user=build_user_claims_from_dev_request(body),
         expires_in=body.expires_in_seconds,
     )
+    set_cookie_session_id(request, new_sid)
     return DevLoginResponse()
 
 

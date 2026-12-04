@@ -1,0 +1,82 @@
+{
+    "name": "Температура застывания",
+    "sample_type": [
+        "diesel_fuel",
+        "liquid_hydrocarbons_mixture",
+        "condensate",
+        "spent_oil_products",
+        "oil"
+    ],
+    "formula": "Tср",
+    "measurement_error": {
+        "type": "fixed",
+        "value": "6"
+    },
+    "unit": "°C",
+    "measurement_method": "ГОСТ 20287 (метод Б)",
+    "nd_code": "ГОСТ 20287-2023",
+    "nd_name": "Нефтепродукты. Методы определения температур текучести и застывания",
+    "input_data": {
+        "fields": [
+            {
+                "name": "T₁",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Температура застывания для первой параллели"
+            },
+            {
+                "name": "T₂",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Температура застывания для второй параллели"
+            }
+        ]
+    },
+    "intermediate_data": {
+        "fields": [
+            {
+                "name": "Tср",
+                "unit": "℃",
+                "formula": "(T₁+T₂)/2",
+                "description": "Среднее значение температуры застывания",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            },
+            {
+                "name": "r",
+                "unit": "℃",
+                "formula": "2",
+                "description": "Повторяемость r = 2 °C",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 1
+            }
+        ]
+    },
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "abs(T₁-T₂)<=r",
+                "convergence_value": "satisfactory"
+            },
+            {
+                "formula": "abs(T₁-T₂)>r",
+                "convergence_value": "unsatisfactory"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 0,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": ""
+}

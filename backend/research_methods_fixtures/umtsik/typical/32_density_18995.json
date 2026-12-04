@@ -1,0 +1,126 @@
+{
+    "name": "Ареометр, ГОСТ 18995.1",
+    "sample_type": [
+        "liquid_hydrocarbons_mixture"
+    ],
+    "formula": "ρср",
+    "measurement_error": {
+        "type": "fixed",
+        "value": "0.001"
+    },
+    "unit": "г/см³",
+    "measurement_method": "ГОСТ 18995.1 (п. 1)",
+    "nd_code": "ГОСТ 18995.1-73",
+    "nd_name": "Продукты химические жидкие. Методы определения плотности",
+    "input_data": {
+        "fields": [
+            {
+                "name": "t₁₁",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Температура до измерения для первой параллели"
+            },
+            {
+                "name": "t₁₂",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Температура после измерения для первой параллели"
+            },
+            {
+                "name": "Пt₁",
+                "unit": "℃",
+                "card_index": 1,
+                "description": "Поправка на термометр для первой параллели"
+            },
+            {
+                "name": "ρ₁",
+                "unit": "г/см³",
+                "card_index": 1,
+                "description": "Наблюдаемая плотность на ареометре ρt20 для первой параллели"
+            },
+            {
+                "name": "t₂₁",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Температура до измерения для второй параллели"
+            },
+            {
+                "name": "t₂₂",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Температура после измерения для второй параллели"
+            },
+            {
+                "name": "Пt₂",
+                "unit": "℃",
+                "card_index": 2,
+                "description": "Поправка на термометр для второй параллели"
+            },
+            {
+                "name": "ρ₂",
+                "unit": "г/см³",
+                "card_index": 2,
+                "description": "Наблюдаемая плотность на ареометре ρt20 для второй параллели"
+            }
+        ]
+    },
+    "intermediate_data": {
+        "fields": [
+            {
+                "name": "tкор₁",
+                "unit": "℃",
+                "formula": "(t₁₁+t₁₂)/2+Пt₁",
+                "description": "tср+Пt для первой параллели (в протокол не входит)",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            },
+            {
+                "name": "tкор₂",
+                "unit": "℃",
+                "formula": "(t₂₁+t₂₂)/2+Пt₂",
+                "description": "tср+Пt для второй параллели (в протокол не входит)",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            },
+            {
+                "name": "ρср",
+                "unit": "г/см³",
+                "formula": "(ρ₁+ρ₂)/2",
+                "description": "Среднее (температуры на итог не влияют) (сходимость — до округления итога в протокол)",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4
+            }
+        ]
+    },
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "abs(ρ₁-ρ₂)<=0.001",
+                "convergence_value": "satisfactory"
+            },
+            {
+                "formula": "abs(ρ₁-ρ₂)>0.001",
+                "convergence_value": "unsatisfactory"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 3,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": "Плотность при температуре 20 °C"
+}

@@ -9,6 +9,7 @@ FIXTURES_BASE_PATH = Path(__file__).parent.parent / "research_methods_fixtures"
 FIXTURE_SUBDIR_LABELS = {
     "26th": "Типовые методы расчёта",
     "nspk": "Типовые методы расчёта",
+    "typical": "Типовые методы расчёта",
     "non-typical": "Методы расчёта с особой логикой",
 }
 

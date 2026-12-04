@@ -208,13 +208,22 @@ async def get_protocols(
 async def exists_protocol_by_sampling_act(
     db: AsyncSession,
     sampling_act_number: str,
+    laboratory_id: int,
+    department_id: int | None,
     exclude_id: int | None = None,
 ) -> bool:
-    """Проверить существование протокола с таким номером акта отбора."""
+    """Проверить существование протокола с таким номером акта в scope лаборатории/подразделения."""
     query = filter_not_deleted(
-        select(Protocol.id).where(Protocol.sampling_act_number == sampling_act_number),
+        select(Protocol.id).where(
+            Protocol.sampling_act_number == sampling_act_number,
+            Protocol.laboratory_id == laboratory_id,
+        ),
         Protocol.deleted_at,
     )
+    if department_id is not None:
+        query = query.where(Protocol.department_id == department_id)
+    else:
+        query = query.where(Protocol.department_id.is_(None))
     if exclude_id is not None:
         query = query.where(Protocol.id != exclude_id)
     return await execute_exists(db, query)

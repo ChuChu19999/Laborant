@@ -1,0 +1,211 @@
+{
+    "name": "Массовая доля воды",
+    "sample_type": [
+        "diesel_fuel",
+        "liquid_hydrocarbons_mixture",
+        "condensate",
+        "spent_oil_products",
+        "oil"
+    ],
+    "formula": "Xср",
+    "measurement_error": {
+        "type": "formula",
+        "value": "Δ"
+    },
+    "unit": "%",
+    "measurement_method": "ГОСТ 2477",
+    "nd_code": "ГОСТ 2477-2014",
+    "nd_name": "Нефть и нефтепродукты. Метод определения содержания воды",
+    "input_data": {
+        "fields": [
+            {
+                "name": "m1₁",
+                "unit": "г",
+                "card_index": 1,
+                "description": "Масса чистого стакана для первой параллели"
+            },
+            {
+                "name": "m2₁",
+                "unit": "г",
+                "card_index": 1,
+                "description": "Масса стакана с пробой для первой параллели"
+            },
+            {
+                "name": "VH2O₁",
+                "unit": "см³",
+                "card_index": 1,
+                "description": "Объём воды в ловушке для первой параллели"
+            },
+            {
+                "name": "m1₂",
+                "unit": "г",
+                "card_index": 2,
+                "description": "Масса чистого стакана для второй параллели"
+            },
+            {
+                "name": "m2₂",
+                "unit": "г",
+                "card_index": 2,
+                "description": "Масса стакана с пробой для второй параллели"
+            },
+            {
+                "name": "VH2O₂",
+                "unit": "см³",
+                "card_index": 2,
+                "description": "Объём воды в ловушке для второй параллели"
+            }
+        ]
+    },
+    "intermediate_data": {
+        "fields": [
+            {
+                "name": "mпр₁",
+                "unit": "г",
+                "formula": "m2₁-m1₁",
+                "description": "Масса пробы для первой параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4
+            },
+            {
+                "name": "mпр₂",
+                "unit": "г",
+                "formula": "m2₂-m1₂",
+                "description": "Масса пробы для второй параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 4
+            },
+            {
+                "name": "X₁",
+                "unit": "%",
+                "formula": "(VH2O₁*100)/mпр₁",
+                "description": "Массовая доля воды для первой параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            },
+            {
+                "name": "X₂",
+                "unit": "%",
+                "formula": "(VH2O₂*100)/mпр₂",
+                "description": "Массовая доля воды для второй параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            },
+            {
+                "name": "Xср",
+                "unit": "%",
+                "formula": "(X₁+X₂)/2",
+                "description": "Среднее значение массовой доли воды",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 3
+            },
+            {
+                "name": "r",
+                "unit": "%",
+                "formula": "0",
+                "description": "Повторяемость rл≈r·0,84",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "range_calculation": {
+                    "ranges": [
+                        {
+                            "condition": "(VH2O₁<=1) or (VH2O₂<=1)",
+                            "formula": "0.1*0.84"
+                        },
+                        {
+                            "condition": "(VH2O₁>1) and (VH2O₂>1)",
+                            "formula": "0.1*Xср*0.84"
+                        }
+                    ]
+                },
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 3
+            },
+            {
+                "name": "Δ",
+                "unit": "%",
+                "formula": "0",
+                "description": "Погрешность",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "range_calculation": {
+                    "ranges": [
+                        {
+                            "condition": "Xср<0.03",
+                            "formula": "0"
+                        },
+                        {
+                            "condition": "(Xср>=0.03) and (Xср<=1)",
+                            "formula": "0.2/2.77*1.96"
+                        },
+                        {
+                            "condition": "(Xср>1) and (Xср<=10)",
+                            "formula": "(Xср*0.1)/2.77*1.96"
+                        },
+                        {
+                            "condition": "Xср>10",
+                            "formula": "0"
+                        }
+                    ]
+                },
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 3
+            }
+        ]
+    },
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "(VH2O₁=0) and (VH2O₂=0)",
+                "convergence_value": "absence"
+            },
+            {
+                "formula": "Xср<0.03",
+                "convergence_value": "traces"
+            },
+            {
+                "formula": "Xср>10",
+                "custom_value": "более 10,00",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "abs(X₁-X₂)<=r",
+                "convergence_value": "satisfactory"
+            },
+            {
+                "formula": "abs(X₁-X₂)>r",
+                "convergence_value": "unsatisfactory"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 2,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": ""
+}
