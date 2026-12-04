@@ -6,6 +6,7 @@
   "scripts": {
     "start": "vite",
     "build": "tsc -b && vite build",
+    "build:staging": "tsc -b && vite build --mode staging",
     "build:analyze": "tsc -b && cross-env ANALYZE=true vite build",
     "lint": "eslint . && steiger ./src && tsc -b",
     "fix": "eslint . --fix && prettier --write . --log-level warn && steiger ./src --fix",
