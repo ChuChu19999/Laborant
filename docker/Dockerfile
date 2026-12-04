@@ -39,8 +39,6 @@ ENV PYTHONUNBUFFERED=1
 
 COPY ./docker/root.crt /usr/local/share/ca-certificates/
 RUN update-ca-certificates
-RUN rm -rf /etc/apt/sources.list && rm -rf /etc/apt/sources.list.d/*
-RUN echo "deb [trusted=yes] https://repo.gd-urengoy.gazprom.ru/repository/debian-bookworm/ bookworm main contrib non-free non-free-firmware" > /etc/apt/sources.list
 
 COPY ./backend/requirements.txt .
 RUN pip wheel --no-cache-dir --no-deps --wheel-dir /usr/src/app/wheels -r requirements.txt \
@@ -55,12 +53,10 @@ FROM harbor.gd-urengoy.gazprom.ru/python/python:3.11-slim
 
 COPY ./docker/root.crt /usr/local/share/ca-certificates/
 RUN update-ca-certificates
-RUN rm -rf /etc/apt/sources.list && rm -rf /etc/apt/sources.list.d/*
-RUN echo "deb [trusted=yes] https://repo.gd-urengoy.gazprom.ru/repository/debian-bookworm/ bookworm main contrib non-free non-free-firmware" > /etc/apt/sources.list
 
 RUN mkdir -p /home/app
 
-RUN addgroup --system app && useradd -g app app
+RUN addgroup -S app && adduser -S -D -G app -h /home/app app
 
 ENV HOME=/home/app
 ENV APP_HOME=/home/app/web

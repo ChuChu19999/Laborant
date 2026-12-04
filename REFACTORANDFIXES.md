@@ -1827,3 +1827,19 @@ Verify: `npm run lint` OK.
 
 **Не входило / ждёт решения:** перезаливка метода в БД из фикстуры; показ всех шагов `and` в UI (по-прежнему только последний).
 
+#### §189. Docker: убрана перезапись apt sources (04.12.2026)
+
+**Причина:** сборка падала на `echo … > /etc/apt/sources.list` — в базовом `python:3.11-slim` из Harbor нет `/etc/apt`; `apt-get` в Dockerfile не используется.
+
+**Сделано:** из `docker/Dockerfile` (стадии builder и final) удалены `rm`/`echo` для `/etc/apt/sources.list`.
+
+**Не входило / ждёт решения:** —
+
+#### §190. Docker: пользователь app через Alpine adduser (04.12.2026)
+
+**Причина:** `useradd: not found` — тег `python:3.11-slim` в Harbor фактически Alpine (BusyBox), не Debian slim.
+
+**Сделано:** `addgroup -S app && adduser -S -D -G app -h /home/app app` вместо `useradd`.
+
+**Не входило / ждёт решения:** при желании заменить `FROM` на настоящий Debian `python:3.11-slim` из Harbor (`library/python` и т.п.) и вернуть Debian-команды.
+
