@@ -14,9 +14,9 @@ from services.auth_bff import (
 from services.auth_token import generate_self_signed_token
 from services.bff_session import (
     begin_oidc_login,
+    claim_pending_oidc,
     destroy_session,
     establish_authenticated_session,
-    load_pending_oidc,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -92,18 +92,30 @@ async def oidc_callback(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Нет code или state")
 
     session_id = get_cookie_session_id(request)
-    pending = await load_pending_oidc(session_id)
-    if pending is None:
+    claimed = await claim_pending_oidc(session_id, state=state)
+    if claimed.status == "missing":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Нет pending OIDC-сессии")
-    expected_state, stored_return_to = pending
-    if state != expected_state:
+    if claimed.status == "invalid_state":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неверный OIDC state")
+    if claimed.status == "timeout":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="OIDC callback занят слишком долго — повторите вход",
+        )
 
-    return_to = _safe_return_to(stored_return_to)
+    return_to = _safe_return_to(claimed.return_to)
+
+    # Параллельный /callback: сосед уже обменял code — не трогаем Keycloak повторно.
+    if claimed.status == "already_authenticated":
+        if session_id:
+            set_cookie_session_id(request, session_id)
+        return RedirectResponse(url=return_to, status_code=status.HTTP_302_FOUND)
 
     try:
         payload = await complete_oidc_login(code)
     except (RuntimeError, ValueError) as exc:
+        await destroy_session(session_id, revoke=False)
+        clear_cookie_session(request)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     refresh_token = payload.get("refresh_token")

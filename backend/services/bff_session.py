@@ -1,8 +1,10 @@
 from __future__ import annotations
+import asyncio
 import base64
+from dataclasses import dataclass
 import hashlib
 import time
-from typing import Any
+from typing import Any, Literal
 import uuid
 from cryptography.fernet import Fernet, InvalidToken
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,6 +17,26 @@ from repositories import bff_session as bff_session_repo
 
 # Начать silent refresh за N секунд до exp access-токена IdP.
 _ACCESS_SKEW_SECONDS = 60
+# Параллельный /callback: ждать, пока сосед обмещает code (не слать code в Keycloak повторно).
+_OIDC_CLAIM_WAIT_SECONDS = 35.0
+_OIDC_CLAIM_POLL_SECONDS = 0.25
+
+OidcClaimStatus = Literal[
+    "claimed",
+    "already_authenticated",
+    "in_progress",
+    "missing",
+    "invalid_state",
+    "timeout",
+]
+
+
+@dataclass(frozen=True, slots=True)
+class OidcClaimResult:
+    """Итог захвата pending OIDC перед обменом authorization code."""
+
+    status: OidcClaimStatus
+    return_to: str | None = None
 
 
 def _fernet() -> Fernet:
@@ -114,21 +136,52 @@ async def begin_oidc_login(*, previous_session_id: str | None, state: str, retur
     return session_id
 
 
-async def load_pending_oidc(session_id: str | None) -> tuple[str, str | None] | None:
-    """Вернуть (expected_state, return_to) pending-сессии или None."""
+async def claim_pending_oidc(session_id: str | None, *, state: str) -> OidcClaimResult:
+    """Захватить pending OIDC под FOR UPDATE или дождаться соседнего callback.
+
+    Authorization code одноразовый: повторный обмен в Keycloak убивает сессию,
+    выданную первым успешным обменом. Поэтому oidc_state снимаем до HTTP к IdP,
+    а параллельный запрос ждёт готовую auth-сессию вместо второго exchange.
+    """
     if not session_id:
-        return None
+        return OidcClaimResult(status="missing")
 
-    async def _op(db: AsyncSession) -> tuple[str, str | None] | None:
-        row = await bff_session_repo.get_bff_session_by_id(db, session_id)
-        if row is None:
-            return None
-        if not isinstance(row.oidc_state, str) or not row.oidc_state:
-            return None
-        return_to = row.return_to if isinstance(row.return_to, str) else None
-        return row.oidc_state, return_to
+    deadline = time.monotonic() + _OIDC_CLAIM_WAIT_SECONDS
 
-    return await run_isolated(_op)
+    while True:
+
+        async def _op(db: AsyncSession) -> OidcClaimResult:
+            row = await bff_session_repo.get_bff_session_by_id_for_update(db, session_id)
+            if row is None:
+                return OidcClaimResult(status="missing")
+
+            stored_state = row.oidc_state if isinstance(row.oidc_state, str) else None
+            stored_return = row.return_to if isinstance(row.return_to, str) else None
+
+            if stored_state:
+                if stored_state != state:
+                    return OidcClaimResult(status="invalid_state")
+                # Снимаем только state до exchange — второй callback не пойдёт в Keycloak.
+                # return_to оставляем до establish: параллельный запрос сможет на него уйти.
+                row.oidc_state = None
+                return OidcClaimResult(status="claimed", return_to=stored_return)
+
+            if _claims_from_row(row) is not None:
+                return OidcClaimResult(status="already_authenticated", return_to=stored_return)
+
+            # Сосед уже claim'нул, exchange ещё идёт.
+            return OidcClaimResult(status="in_progress")
+
+        result = await run_isolated(_op)
+        if result.status != "in_progress":
+            return result
+        if time.monotonic() >= deadline:
+            logger.warning(
+                "OIDC callback: таймаут ожидания соседнего обмена code (session_id={})",
+                session_id,
+            )
+            return OidcClaimResult(status="timeout")
+        await asyncio.sleep(_OIDC_CLAIM_POLL_SECONDS)
 
 
 async def establish_authenticated_session(
@@ -161,7 +214,6 @@ async def establish_authenticated_session(
                 access_expires_at=access_expires_at,
                 refresh_token_enc=encrypted,
                 oidc_state=None,
-                return_to=None,
                 session_expires_at=_session_deadline_ts(),
             )
             await bff_session_repo.add_bff_session(db, row)
@@ -172,7 +224,7 @@ async def establish_authenticated_session(
             row.access_expires_at = access_expires_at
             row.refresh_token_enc = encrypted
             row.oidc_state = None
-            row.return_to = None
+            # return_to не трогаем: параллельный /callback читает его для редиректа.
             row.session_expires_at = _session_deadline_ts()
         return previous_enc if previous_enc and previous_enc != encrypted else None
 

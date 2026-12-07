@@ -70,7 +70,12 @@ async def exchange_authorization_code(code: str) -> dict[str, Any]:
     async with httpx.AsyncClient(timeout=30.0, verify=_tls_verify()) as client:
         response = await client.post(token_url, data=data)
     if response.status_code != 200:
-        logger.error("OIDC token exchange failed: HTTP {} {}", response.status_code, response.text[:300])
+        # Часто invalid_grant = code уже использован (двойной /callback) или истёк.
+        logger.error(
+            "OIDC token exchange failed: HTTP {} {}",
+            response.status_code,
+            response.text[:500],
+        )
         raise RuntimeError("Обмен authorization code не удался")
 
     payload = response.json()

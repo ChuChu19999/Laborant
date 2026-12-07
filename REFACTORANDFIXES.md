@@ -1843,3 +1843,21 @@ Verify: `npm run lint` OK.
 
 **Не входило / ждёт решения:** при желании заменить `FROM` на настоящий Debian `python:3.11-slim` из Harbor (`library/python` и т.п.) и вернуть Debian-команды.
 
+---
+
+## 07.12.2026
+
+### Backend
+
+#### §191. OIDC callback: защита от повторного обмена authorization code (07.12.2026)
+
+**Причина:** двойной `GET /api/auth/callback` с одним `code` (повтор прокси/браузера). Первый обмен успешен, второй даёт `invalid_grant`; Keycloak при replay отвязывает client session — refresh/userinfo уже мёртвые. Симптом: «Обмен authorization code не удался» ↔ AccessDenied ↔ «Повторить вход» по кругу.
+
+**Сделано:**
+
+- `claim_pending_oidc`: `SELECT FOR UPDATE`, снятие `oidc_state` до HTTP к IdP; параллельный callback ждёт готовую сессию и редиректит без второго exchange.
+- При ошибке обмена — удаление pending-сессии и cookie.
+- В лог обмена — тело ответа Keycloak (до 500 символов).
+
+**Не входило / ждёт решения:** редирект на SPA при ошибке обмена вместо JSON 400; GC просроченных `bff_sessions`.
+
