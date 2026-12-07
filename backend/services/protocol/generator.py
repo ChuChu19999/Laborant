@@ -525,8 +525,7 @@ async def process_header(
                 if processed_value == "HIDE_ROW":
                     skip_row = True
                     break
-                elif processed_value is not None:
-                    cell.value = processed_value
+                cell.value = processed_value
 
         if skip_row:
             new_sheet.row_dimensions[current_row_new].hidden = True
@@ -573,10 +572,7 @@ async def process_header_and_conditions(
                 if processed_value == "HIDE_ROW":
                     skip_row = True
                     break
-                elif processed_value is not None:
-                    processed_values.append(processed_value)
-                else:
-                    processed_values.append(cell_value)
+                processed_values.append(processed_value)
             else:
                 processed_values.append(cell_value)
 
@@ -705,8 +701,7 @@ async def process_footer(
                     selection_conditions_templates,
                     sampling_location_name_only,
                 )
-                if processed_value is not None:
-                    cell.value = processed_value
+                cell.value = processed_value
 
         if find_protocol_end_row(current_sheet) == current_row:
             current_row += 1
@@ -801,8 +796,7 @@ async def process_between_tables(
                             selection_conditions_templates,
                             sampling_location_name_only,
                         )
-                        if processed_value is not None:
-                            cell.value = processed_value
+                        cell.value = processed_value
 
             current_row += 1
 
@@ -836,8 +830,7 @@ async def process_between_tables(
                         selection_conditions_templates,
                         sampling_location_name_only,
                     )
-                    if processed_value is not None:
-                        cell.value = processed_value
+                    cell.value = processed_value
 
             current_row += 1
 

@@ -162,8 +162,6 @@ def _format_lab_activity_dates(calculations: list[Calculation]) -> str:
 def _calc_in_group(calc: Calculation, group_name: str) -> bool:
     """Проверить, относится ли расчёт к указанной группе методов."""
     method = calc.research_method
-    if method is None:
-        return False
     for group in method.groups or []:
         name = group.name or ""
         if _group_name_matches(name, group_name):
@@ -179,8 +177,6 @@ def _find_first_mass_fraction_oil_calc(
     """Найти первый расчёт массовой доли нефти."""
     for calc in calculations:
         method = calc.research_method
-        if method is None:
-            continue
         if method_name_matches(method.name or "", METHOD_MASS_FRACTION_OIL):
             return calc
         if _calc_in_group(calc, GROUP_MASS_FRACTION_OIL):
@@ -283,11 +279,10 @@ def _format_nks_numeric(
 
 def _format_nks_q(calc: Calculation) -> str:
     """Отформатировать массовую долю нефти для столбца Q."""
-    raw = calc.result
-    if raw is None or str(raw).strip() in ("", "-"):
+    text = calc.result.strip()
+    if text in ("", "-"):
         return REPORT_EMPTY_CELL_VALUE
-    text = str(raw).strip()
-    display = format_calculation_result_display(raw, METHOD_MASS_FRACTION_OIL, calc.input_data)
+    display = format_calculation_result_display(calc.result, METHOD_MASS_FRACTION_OIL, calc.input_data)
     if display != text:
         return report_display(display.replace(".", ","))
     num = _try_parse_number(text)
@@ -306,9 +301,9 @@ def _is_q_zero(q_display: str) -> bool:
 
 def _density_result(calc: Calculation) -> str:
     """Вернуть отображаемое значение плотности для отчёта НКС."""
-    method_name = (calc.research_method.name or "") if calc.research_method else ""
+    method_name = calc.research_method.name or ""
     display = format_calculation_result_display(calc.result, method_name, calc.input_data)
-    if display != str(calc.result if calc.result is not None else ""):
+    if display != str(calc.result):
         return _format_nks_numeric(display, cap_temperature=False)
     return _format_nks_numeric(calc.result, cap_temperature=False)
 

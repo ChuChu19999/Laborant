@@ -309,11 +309,7 @@ def resolve_calculation_replace_scope(
 ) -> tuple[int, int | None]:
     """Определить область доступа при замене расчёта новой версией."""
     fields_set = calculation_data.model_fields_set
-    laboratory_id = (
-        calculation_data.laboratory_id
-        if "laboratory_id" in fields_set and calculation_data.laboratory_id is not None
-        else existing.laboratory_id
-    )
+    laboratory_id = calculation_data.laboratory_id if "laboratory_id" in fields_set else existing.laboratory_id
     department_id = calculation_data.department_id if "department_id" in fields_set else existing.department_id
     return (laboratory_id, department_id)
 

@@ -235,9 +235,7 @@ def join_unique_values(values: list[str], separator: str = ", ") -> str:
     unique: list[str] = []
     seen: set[str] = set()
     for value in values:
-        if value is None:
-            continue
-        text = str(value).strip()
+        text = value.strip()
         if not text or text in seen:
             continue
         seen.add(text)

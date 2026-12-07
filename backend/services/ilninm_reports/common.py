@@ -79,22 +79,15 @@ def method_name_matches(actual_name: str, expected_name: str) -> bool:
 
 
 def parse_calculation_result_payload(calc: Calculation) -> dict[str, Any]:
-    """Разобрать result расчёта в словарь (JSON или уже dict)."""
-    raw = calc.result
-    if raw is None:
+    """Разобрать result расчёта в словарь (JSON-строка)."""
+    text = calc.result.strip()
+    if not text:
         return {}
-    if isinstance(raw, dict):
-        return raw
-    if isinstance(raw, str):
-        text = raw.strip()
-        if not text:
-            return {}
-        try:
-            parsed = orjson.loads(text)
-        except orjson.JSONDecodeError:
-            return {}
-        return parsed if isinstance(parsed, dict) else {}
-    return {}
+    try:
+        parsed = orjson.loads(text)
+    except orjson.JSONDecodeError:
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
 
 
 def merged_fractional_result_payload(calc: Calculation) -> dict[str, Any]:
@@ -130,9 +123,9 @@ def calculation_display_value(calc: Calculation, spec: MethodColumnSpec) -> str:
     """Вернуть отображаемое значение расчёта для столбца отчёта."""
     if spec.fractional_field:
         return fractional_field_value(merged_fractional_result_payload(calc), spec.fractional_field)
-    method_name = (calc.research_method.name or "") if calc.research_method else ""
+    method_name = calc.research_method.name or ""
     display = format_calculation_result_display(calc.result, method_name, calc.input_data)
-    if display != str(calc.result if calc.result is not None else ""):
+    if display != str(calc.result):
         return report_display(display)
     return report_display(format_decimal_ru(calc.result))
 
@@ -140,8 +133,6 @@ def calculation_display_value(calc: Calculation, spec: MethodColumnSpec) -> str:
 def calculation_matches_spec(calc: Calculation, spec: MethodColumnSpec) -> bool:
     """Проверить, подходит ли расчёт под спецификацию столбца."""
     method = calc.research_method
-    if method is None:
-        return False
     if not method_name_matches(method.name or "", spec.method_name):
         return False
     if spec.group_name is None and spec.group_prefix is None:

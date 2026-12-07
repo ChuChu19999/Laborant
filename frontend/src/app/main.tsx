@@ -6,6 +6,19 @@ import './index.css';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 
+const CHUNK_RELOAD_KEY = 'laborant_chunk_reload_at';
+
+/** После деплоя старый tab тянет удалённый chunk — один reload за свежим index.html. */
+window.addEventListener('vite:preloadError', event => {
+  const lastReload = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) ?? '0');
+  if (Date.now() - lastReload < 10_000) {
+    return;
+  }
+  sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+  event.preventDefault();
+  window.location.reload();
+});
+
 if (!window.crypto || !window.crypto.subtle) {
   const webCrypto = new Crypto();
   if (!window.crypto) {

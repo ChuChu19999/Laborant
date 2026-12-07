@@ -145,6 +145,14 @@ async def fetch_userinfo(access_token: str) -> dict[str, Any]:
     return payload
 
 
+class OidcRefreshRejectedError(RuntimeError):
+    """IdP отверг refresh (invalid_grant и т.п.) — сессию BFF нужно сбросить."""
+
+
+class OidcRefreshTransientError(RuntimeError):
+    """Сеть/5xx при refresh — сессию BFF не сбрасывать, дать короткий grace."""
+
+
 async def refresh_access_token(refresh_token: str) -> dict[str, Any]:
     """Обновить access_token по refresh_token (grant_type=refresh_token)."""
     discovery = await get_oidc_discovery()
@@ -158,15 +166,28 @@ async def refresh_access_token(refresh_token: str) -> dict[str, Any]:
         "client_id": settings.OIDC_CLIENT_ID,
         "client_secret": settings.OIDC_CLIENT_SECRET,
     }
-    async with httpx.AsyncClient(timeout=30.0, verify=_tls_verify()) as client:
-        response = await client.post(token_url, data=data)
+    try:
+        async with httpx.AsyncClient(timeout=30.0, verify=_tls_verify()) as client:
+            response = await client.post(token_url, data=data)
+    except httpx.HTTPError as exc:
+        logger.warning("OIDC refresh network error: {}", exc)
+        raise OidcRefreshTransientError("Сеть при обновлении access_token") from exc
+
     if response.status_code != 200:
-        logger.warning("OIDC refresh failed: HTTP {} {}", response.status_code, response.text[:300])
-        raise RuntimeError("Обновление access_token не удалось")
+        detail = _token_error_detail(response)
+        logger.warning(
+            "OIDC refresh failed: HTTP {} {}",
+            response.status_code,
+            response.text[:300],
+        )
+        # 4xx от IdP — токен мёртв; 5xx — временный сбой IdP.
+        if 400 <= response.status_code < 500:
+            raise OidcRefreshRejectedError(f"Обновление access_token отклонено ({detail})")
+        raise OidcRefreshTransientError(f"Обновление access_token временно недоступно ({detail})")
 
     payload = response.json()
     if not isinstance(payload, dict) or "access_token" not in payload:
-        raise RuntimeError("OIDC refresh response без access_token")
+        raise OidcRefreshRejectedError("OIDC refresh response без access_token")
     return payload
 
 

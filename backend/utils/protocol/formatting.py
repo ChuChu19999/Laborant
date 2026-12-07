@@ -1,7 +1,6 @@
 from __future__ import annotations
 from datetime import date
 import pendulum
-from pendulum.parsing.exceptions import ParserError
 from utils.protocol.display_rules import (
     PROTOCOL_DATE_ONLY_PREFIX,
     PROTOCOL_DATE_SEPARATOR,
@@ -31,15 +30,10 @@ def format_protocol_display(
     if protocol_date:
         if isinstance(protocol_date, pendulum.Date):
             formatted_date = protocol_date.format("DD.MM.YYYY")
-        elif isinstance(protocol_date, date):
+        else:
+            # datetime.date (stdlib).
             pendulum_date = pendulum.date(protocol_date.year, protocol_date.month, protocol_date.day)
             formatted_date = pendulum_date.format("DD.MM.YYYY")
-        else:
-            try:
-                pendulum_date = pendulum.instance(protocol_date).date()
-                formatted_date = pendulum_date.format("DD.MM.YYYY")
-            except ParserError:
-                formatted_date = None
     else:
         formatted_date = None
 

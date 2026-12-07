@@ -111,6 +111,9 @@ reportUnusedCoroutine = "error"
 reportUnusedExcept = "error"
 reportUnusedExpression = "error"
 reportUnusedParameter = "none"
+# Мёртвые ветки после сужения типа (if x is None при x: T без None).
+reportUnnecessaryComparison = "error"
+reportUnreachable = "error"
 
 # --- import-linter ---
 [tool.importlinter]

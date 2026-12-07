@@ -11,12 +11,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.config import settings
 from core.database import run_isolated
 from core.logger import logger
-from core.oidc_client import refresh_access_token, revoke_refresh_token
+from core.oidc_client import (
+    OidcRefreshRejectedError,
+    OidcRefreshTransientError,
+    refresh_access_token,
+    revoke_refresh_token,
+)
 from models.bff_session import BffSession
 from repositories import bff_session as bff_session_repo
 
 # Начать silent refresh за N секунд до exp access-токена IdP.
 _ACCESS_SKEW_SECONDS = 60
+# При временном сбое Keycloak не сносить сессию — короткий grace и повтор позже.
+_ACCESS_REFRESH_GRACE_SECONDS = 90
+_ACCESS_REFRESH_RETRY_SECONDS = 0.75
 # Параллельный /callback: ждать, пока сосед обмещает code (не слать code в Keycloak повторно).
 _OIDC_CLAIM_WAIT_SECONDS = 35.0
 _OIDC_CLAIM_POLL_SECONDS = 0.25
@@ -265,11 +273,36 @@ async def _apply_silent_refresh(row: BffSession) -> dict[str, Any] | None:
     username = str(claims.get("preferred_username") or "").strip() or "unknown"
     try:
         tokens = await refresh_access_token(refresh_token)
-        access_token = tokens.get("access_token")
-        if not isinstance(access_token, str) or not access_token:
-            raise RuntimeError("OIDC refresh без access_token")
-    except RuntimeError as exc:
+    except OidcRefreshTransientError as exc:
+        logger.warning(
+            "BFF silent refresh временно недоступен для {}: {} — повтор через {:.0f}с",
+            username,
+            exc,
+            _ACCESS_REFRESH_RETRY_SECONDS,
+        )
+        await asyncio.sleep(_ACCESS_REFRESH_RETRY_SECONDS)
+        try:
+            tokens = await refresh_access_token(refresh_token)
+        except OidcRefreshTransientError as retry_exc:
+            # Сеть/5xx: не убиваем сессию из‑за мигания Keycloak.
+            logger.warning(
+                "BFF silent refresh снова временно недоступен для {}: {} — grace {}s",
+                username,
+                retry_exc,
+                _ACCESS_REFRESH_GRACE_SECONDS,
+            )
+            row.access_expires_at = int(time.time()) + _ACCESS_REFRESH_GRACE_SECONDS
+            return claims
+        except OidcRefreshRejectedError as retry_exc:
+            logger.info("BFF silent refresh отклонен IdP: {} — сессия сброшена", retry_exc)
+            return None
+    except OidcRefreshRejectedError as exc:
         logger.info("BFF silent refresh отклонен IdP: {} — сессия сброшена", exc)
+        return None
+
+    access_token = tokens.get("access_token")
+    if not isinstance(access_token, str) or not access_token:
+        logger.info("BFF silent refresh без access_token — сессия сброшена")
         return None
 
     new_refresh = tokens.get("refresh_token")

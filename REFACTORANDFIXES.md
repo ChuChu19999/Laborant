@@ -1886,3 +1886,26 @@ Verify: `npm run lint` OK.
 
 **Не входило / ждёт решения:** почему userinfo у Keycloak отдаёт не-200 на первом заходе (отдельная диагностика по логам).
 
+#### §194. Chunk reload после деплоя + soft silent refresh (07.12.2026)
+
+**Причина:** (1) после выкладки `Failed to fetch dynamically imported module` (старый hash chunk) → ErrorBoundary «Упс»; (2) мигание Keycloak на refresh убивало BFF-сессию → 401 Not Authenticated → AccessDenied.
+
+**Сделано:**
+
+- Frontend: `vite:preloadError` + AppErrorBoundary + lazy FillCalculationsModal — один reload при битом chunk.
+- Backend: `OidcRefreshRejectedError` (4xx → снос сессии) vs `OidcRefreshTransientError` (сеть/5xx → retry + grace 90s без logout).
+
+**Не входило / ждёт решения:** если refresh стабильно `invalid_grant` — чинить сессию Keycloak / offline_access, не grace.
+
+#### §195. basedpyright: мёртвые ветки + reportUnnecessaryComparison/Unreachable = error (07.12.2026)
+
+**Причина:** в standard-режиме basedpyright помечал `reportUnnecessaryComparison` / `reportUnreachable` как hint; в коде оставались проверки `is None` / ветки после сужения типа (ORM non-optional, `process_cell_markers` → `str`, sort_order всегда resolved).
+
+**Сделано:**
+
+- Убраны лишние сравнения/недостижимые ветки в research, calculation, protocol generator, formatting, template_markers, ilninm_reports, nks.
+- В `pyproject.toml`: `reportUnnecessaryComparison = "error"`, `reportUnreachable = "error"`.
+- `basedpyright` / `check.py` — 0 ошибок по этим правилам.
+
+**Не входило / ждёт решения:** —
+

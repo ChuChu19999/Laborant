@@ -375,9 +375,7 @@ async def create_research_method_group(db: AsyncSession, group_data: ResearchMet
     sort_order = group_data.sort_order
     if sort_order is None:
         sort_order = await research_repo.get_max_sort_order(db) + 1
-
-    if sort_order is not None:
-        await _resolve_sort_order_conflict(db, sort_order)
+    await _resolve_sort_order_conflict(db, sort_order)
 
     group = ResearchMethodGroup(
         name=group_data.name.strip(),
