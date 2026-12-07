@@ -1,6 +1,7 @@
 from __future__ import annotations
 from typing import Any
 import httpx
+import jwt
 from core.config import settings
 from core.logger import logger
 
@@ -53,6 +54,26 @@ async def get_oidc_discovery() -> dict[str, Any]:
     return data
 
 
+def _token_error_detail(response: httpx.Response) -> str:
+    """Собрать краткое описание ошибки token endpoint без секретов."""
+    try:
+        payload = response.json()
+    except ValueError:
+        return f"HTTP {response.status_code}"
+    if not isinstance(payload, dict):
+        return f"HTTP {response.status_code}"
+    error = payload.get("error")
+    description = payload.get("error_description")
+    parts: list[str] = []
+    if isinstance(error, str) and error.strip():
+        parts.append(error.strip())
+    if isinstance(description, str) and description.strip():
+        parts.append(description.strip())
+    if parts:
+        return "; ".join(parts)
+    return f"HTTP {response.status_code}"
+
+
 async def exchange_authorization_code(code: str) -> dict[str, Any]:
     """Обменять authorization code на токены."""
     discovery = await get_oidc_discovery()
@@ -71,17 +92,33 @@ async def exchange_authorization_code(code: str) -> dict[str, Any]:
         response = await client.post(token_url, data=data)
     if response.status_code != 200:
         # Часто invalid_grant = code уже использован (двойной /callback) или истёк.
+        detail = _token_error_detail(response)
         logger.error(
             "OIDC token exchange failed: HTTP {} {}",
             response.status_code,
             response.text[:500],
         )
-        raise RuntimeError("Обмен authorization code не удался")
+        raise RuntimeError(f"Обмен authorization code не удался ({detail})")
 
     payload = response.json()
     if not isinstance(payload, dict) or "access_token" not in payload:
         raise RuntimeError("OIDC token response без access_token")
     return payload
+
+
+def decode_oidc_jwt_claims(token: str) -> dict[str, Any] | None:
+    """Прочитать claims JWT без проверки подписи.
+
+    Только для токена, только что полученного с token_endpoint IdP по TLS:
+    fallback, если userinfo недоступен. Не использовать для произвольного Bearer.
+    """
+    if not token.strip():
+        return None
+    try:
+        payload = jwt.decode(token, options={"verify_signature": False})
+    except jwt.InvalidTokenError:
+        return None
+    return payload if isinstance(payload, dict) else None
 
 
 async def fetch_userinfo(access_token: str) -> dict[str, Any]:
@@ -95,7 +132,11 @@ async def fetch_userinfo(access_token: str) -> dict[str, Any]:
     async with httpx.AsyncClient(timeout=30.0, verify=_tls_verify()) as client:
         response = await client.get(userinfo_url, headers=headers)
     if response.status_code != 200:
-        logger.error("OIDC userinfo failed: HTTP {}", response.status_code)
+        logger.error(
+            "OIDC userinfo failed: HTTP {} {}",
+            response.status_code,
+            response.text[:500],
+        )
         raise RuntimeError("Не удалось получить userinfo")
 
     payload = response.json()

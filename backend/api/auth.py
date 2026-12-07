@@ -1,9 +1,11 @@
 from __future__ import annotations
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
 from core.bff_cookie import clear_cookie_session, get_cookie_session_id, set_cookie_session_id
 from core.config import settings
 from core.oidc_client import oidc_is_configured
+from core.path_prefix import PUBLIC_PATH_PREFIX
 from schemas.auth import DevLoginResponse, TokenGenerationRequest, TokenGenerationResponse
 from services.auth_bff import (
     build_oidc_authorize_url,
@@ -17,11 +19,13 @@ from services.bff_session import (
     claim_pending_oidc,
     destroy_session,
     establish_authenticated_session,
+    get_authenticated_return_to,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-_SAFE_RETURN_DEFAULT = "/"
+_SAFE_RETURN_DEFAULT = f"{PUBLIC_PATH_PREFIX}/"
+_BFF_AUTH_FAILED = "failed"
 
 
 def _safe_return_to(value: str | None) -> str:
@@ -36,6 +40,22 @@ def _safe_return_to(value: str | None) -> str:
     if trimmed.startswith("http://") or trimmed.startswith("https://"):
         return trimmed
     return _SAFE_RETURN_DEFAULT
+
+
+def _with_bff_auth_flag(return_to: str, *, flag: str = _BFF_AUTH_FAILED) -> str:
+    """Добавить bff_auth=… к return_to (для SPA после сбоя callback)."""
+    parts = urlsplit(return_to)
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "bff_auth"]
+    query.append(("bff_auth", flag))
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
+
+
+def _redirect_to_spa(return_to: str | None, *, failed: bool = False) -> RedirectResponse:
+    """Редирект в SPA; при failed — с маркером bff_auth для AccessDenied."""
+    target = _safe_return_to(return_to)
+    if failed:
+        target = _with_bff_auth_flag(target)
+    return RedirectResponse(url=target, status_code=status.HTTP_302_FOUND)
 
 
 @router.get(
@@ -87,21 +107,19 @@ async def oidc_callback(
     error: str | None = None,
 ) -> RedirectResponse:
     if error:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"OIDC error: {error}")
+        return _redirect_to_spa(None, failed=True)
     if not code or not state:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Нет code или state")
+        return _redirect_to_spa(None, failed=True)
 
     session_id = get_cookie_session_id(request)
     claimed = await claim_pending_oidc(session_id, state=state)
-    if claimed.status == "missing":
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Нет pending OIDC-сессии")
-    if claimed.status == "invalid_state":
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неверный OIDC state")
-    if claimed.status == "timeout":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="OIDC callback занят слишком долго — повторите вход",
-        )
+    if claimed.status in {"missing", "invalid_state", "timeout"}:
+        # Возможно соседний callback уже успел — не оставляем пользователя на /callback.
+        settled_return = await get_authenticated_return_to(session_id)
+        if settled_return is not None and session_id:
+            set_cookie_session_id(request, session_id)
+            return _redirect_to_spa(settled_return or None, failed=False)
+        return _redirect_to_spa(claimed.return_to, failed=True)
 
     return_to = _safe_return_to(claimed.return_to)
 
@@ -113,10 +131,15 @@ async def oidc_callback(
 
     try:
         payload = await complete_oidc_login(code)
-    except (RuntimeError, ValueError) as exc:
+    except (RuntimeError, ValueError):
+        # invalid_grant при двойном callback: сосед мог уже записать claims — не сносим сессию.
+        settled_return = await get_authenticated_return_to(session_id)
+        if settled_return is not None and session_id:
+            set_cookie_session_id(request, session_id)
+            return _redirect_to_spa(settled_return or return_to, failed=False)
         await destroy_session(session_id, revoke=False)
         clear_cookie_session(request)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        return _redirect_to_spa(return_to, failed=True)
 
     refresh_token = payload.get("refresh_token")
     new_sid = await establish_authenticated_session(

@@ -3,7 +3,9 @@ import secrets
 from typing import Any
 from urllib.parse import urlencode
 from core.config import settings
+from core.logger import logger
 from core.oidc_client import (
+    decode_oidc_jwt_claims,
     exchange_authorization_code,
     fetch_userinfo,
     get_oidc_discovery,
@@ -95,13 +97,35 @@ def new_oidc_state() -> str:
     return secrets.token_urlsafe(32)
 
 
+def _raw_claims_after_token_exchange(tokens: dict[str, Any], access_token: str) -> dict[str, Any]:
+    """Взять raw claims: сначала id_token, иначе payload access_token."""
+    id_token = tokens.get("id_token")
+    if isinstance(id_token, str):
+        from_id = decode_oidc_jwt_claims(id_token)
+        if from_id is not None:
+            return from_id
+    from_access = decode_oidc_jwt_claims(access_token)
+    if from_access is not None:
+        return from_access
+    raise RuntimeError("Нет claims: userinfo недоступен и JWT не разобрался")
+
+
+async def _load_oidc_raw_claims(tokens: dict[str, Any], access_token: str) -> dict[str, Any]:
+    """Userinfo, при сбое — claims из id_token/access_token (code уже погашен)."""
+    try:
+        return await fetch_userinfo(access_token)
+    except RuntimeError as exc:
+        logger.warning("OIDC userinfo недоступен после обмена code — fallback на JWT: {}", exc)
+        return _raw_claims_after_token_exchange(tokens, access_token)
+
+
 async def complete_oidc_login(code: str) -> dict[str, Any]:
     """Обменять code; вернуть user + токены для BFF-сессии."""
     tokens = await exchange_authorization_code(code)
     access_token = tokens.get("access_token")
     if not isinstance(access_token, str) or not access_token:
         raise RuntimeError("В ответе токена нет access_token")
-    userinfo = await fetch_userinfo(access_token)
+    raw_claims = await _load_oidc_raw_claims(tokens, access_token)
     expires_in_raw = tokens.get("expires_in")
     try:
         expires_in = int(expires_in_raw) if expires_in_raw is not None else 300
@@ -109,7 +133,7 @@ async def complete_oidc_login(code: str) -> dict[str, Any]:
         expires_in = 300
     refresh = tokens.get("refresh_token")
     return {
-        "user": normalize_oidc_user_claims(userinfo),
+        "user": normalize_oidc_user_claims(raw_claims),
         "access_token": access_token,
         "refresh_token": refresh if isinstance(refresh, str) else None,
         "expires_in": expires_in,

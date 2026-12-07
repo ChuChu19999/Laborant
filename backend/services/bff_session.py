@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.config import settings
 from core.database import run_isolated
 from core.logger import logger
-from core.oidc_client import fetch_userinfo, refresh_access_token, revoke_refresh_token
+from core.oidc_client import refresh_access_token, revoke_refresh_token
 from models.bff_session import BffSession
 from repositories import bff_session as bff_session_repo
 
@@ -184,6 +184,20 @@ async def claim_pending_oidc(session_id: str | None, *, state: str) -> OidcClaim
         await asyncio.sleep(_OIDC_CLAIM_POLL_SECONDS)
 
 
+async def get_authenticated_return_to(session_id: str | None) -> str | None:
+    """Вернуть return_to, если сессия уже с claims (параллельный callback успел)."""
+    if not session_id:
+        return None
+
+    async def _op(db: AsyncSession) -> str | None:
+        row = await bff_session_repo.get_bff_session_by_id(db, session_id)
+        if row is None or _claims_from_row(row) is None:
+            return None
+        return row.return_to if isinstance(row.return_to, str) else ""
+
+    return await run_isolated(_op)
+
+
 async def establish_authenticated_session(
     session_id: str | None,
     *,
@@ -254,7 +268,6 @@ async def _apply_silent_refresh(row: BffSession) -> dict[str, Any] | None:
         access_token = tokens.get("access_token")
         if not isinstance(access_token, str) or not access_token:
             raise RuntimeError("OIDC refresh без access_token")
-        await fetch_userinfo(access_token)
     except RuntimeError as exc:
         logger.info("BFF silent refresh отклонен IdP: {} — сессия сброшена", exc)
         return None

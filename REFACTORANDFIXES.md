@@ -1861,3 +1861,28 @@ Verify: `npm run lint` OK.
 
 **Не входило / ждёт решения:** редирект на SPA при ошибке обмена вместо JSON 400; GC просроченных `bff_sessions`.
 
+#### §192. OIDC callback: не сносить чужой успех + редирект в SPA (07.12.2026)
+
+**Причина:** после §191 первый заход ещё мог показать «обмен не удался» (проигравший параллельный callback / F5 на URL с code), снос сессии убивал уже успешный обмен соседа; JSON 400 оставлял на `/callback`, SPA → AccessDenied вручную.
+
+**Сделано:**
+
+- Перед destroy при ошибке обмена — `get_authenticated_return_to`: если claims уже есть, редирект как при успехе.
+- Ошибки callback → 302 в SPA с `?bff_auth=failed` (не JSON); default return_to = `/dev/fhi/`.
+- В текст RuntimeError обмена — `error` / `error_description` от Keycloak.
+- Frontend: `consumeBffAuthFailedFlag` → сразу AccessDenied + «Повторить вход».
+
+**Не входило / ждёт решения:** GC просроченных `bff_sessions`; разбор конкретного `error_description` из логов Keycloak, если первый обмен всё ещё падает без параллели.
+
+#### §193. OIDC: fallback claims при сбое userinfo (07.12.2026)
+
+**Причина:** обмен `code` уже успешен, но `userinfo` падает (сеть / 401 после replay code) → вход срывается, токены выбрасываются; F5 → «нет pending», AccessDenied, повторный вход ок.
+
+**Сделано:**
+
+- После успешного token exchange: userinfo, при ошибке — claims из `id_token` / access JWT (`decode` без verify, токен только что с IdP).
+- Silent refresh больше не требует userinfo — достаточно успешного `refresh_token` grant.
+- В лог userinfo — тело ответа (до 500 символов).
+
+**Не входило / ждёт решения:** почему userinfo у Keycloak отдаёт не-200 на первом заходе (отдельная диагностика по логам).
+

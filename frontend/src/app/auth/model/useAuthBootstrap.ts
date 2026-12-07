@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isLocalDev } from '@/shared/config';
-import { clearLoginRedirectGuard, hasLoginRedirectGuard, redirectToLogin } from '@/shared/lib/auth';
+import {
+  clearLoginRedirectGuard,
+  consumeBffAuthFailedFlag,
+  hasLoginRedirectGuard,
+  redirectToLogin,
+} from '@/shared/lib/auth';
 import { authApi, type CurrentUserInfo } from '../api/auth';
 import { authKeys } from '../api/authKeys';
 import { setupAuthInterceptors } from './setupAuthInterceptors';
 
 setupAuthInterceptors();
+// Маркер с /api/auth/callback при сбое обмена code — до первого /me.
+const bffAuthFailedOnLoad = consumeBffAuthFailedFlag();
 
 interface UseAuthBootstrapReturn {
   isReady: boolean;
@@ -29,7 +36,8 @@ export const useAuthBootstrap = (): UseAuthBootstrapReturn => {
   const queryClient = useQueryClient();
   const [devLoginRequired, setDevLoginRequired] = useState(false);
   const [prodRedirectStarted, setProdRedirectStarted] = useState(false);
-  const [accessDenied, setAccessDenied] = useState(false);
+  // Сразу AccessDenied после bff_auth=failed — без лишнего круга Loading → 401.
+  const [accessDenied, setAccessDenied] = useState(bffAuthFailedOnLoad);
 
   const userQuery = useQuery({
     queryKey: authKeys.me(),
