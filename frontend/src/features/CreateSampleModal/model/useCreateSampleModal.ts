@@ -11,7 +11,12 @@ import {
   SAMPLING_TERMINOLOGY_LABELS,
   usePermissionsContext,
 } from '@/entities/Role';
-import { useCreateSample, type SampleCreate, type SampleFormValues } from '@/entities/Sample';
+import {
+  useCreateSample,
+  usePrefetchSampleBranchDictionaries,
+  type SampleCreate,
+  type SampleFormValues,
+} from '@/entities/Sample';
 import { useSampleTypesList } from '@/entities/SampleType';
 import { useSamplingLocationsByBranch } from '@/entities/SamplingLocation';
 import { useSelectionConditionsFields } from '@/entities/SelectionCondition';
@@ -106,26 +111,38 @@ export const useCreateSampleModal = ({
 
   const { data: sampleTypesData } = useSampleTypesList(laboratoryId, departmentId, open);
   const { data: testPurposesData } = useTestPurposesList(laboratoryId, departmentId, open);
-  const { data: testObjectOptions = [] } = useTestObjectNames(
-    laboratoryId,
-    departmentId,
-    testObjectSelectEnabled,
-    'select',
-    testObjectBranchId
-  );
+  const { data: testObjectOptionsData, isPlaceholderData: testObjectsPlaceholder } =
+    useTestObjectNames(
+      laboratoryId,
+      departmentId,
+      testObjectSelectEnabled,
+      'select',
+      testObjectBranchId
+    );
+  const testObjectOptions = testObjectsPlaceholder ? [] : (testObjectOptionsData ?? []);
   const { data: branchesData, isLoading: branchesLoading } = useBranches(
     laboratoryId,
     departmentId,
     !!laboratoryId
   );
-  const { data: samplingLocationsData, isLoading: locationsLoading } = useSamplingLocationsByBranch(
-    formData.branch_id,
-    !!formData.branch_id
+  const branchIds = useMemo(
+    () => (branchesData?.items ?? []).map(branch => branch.id),
+    [branchesData?.items]
   );
-  const { data: wellModesData, isLoading: wellModesLoading } = useWellModesByBranch(
-    formData.branch_id,
-    !!formData.branch_id
-  );
+  usePrefetchSampleBranchDictionaries(branchIds, open && branchIds.length > 0);
+
+  const {
+    data: samplingLocationsData,
+    isLoading: locationsQueryLoading,
+    isPlaceholderData: locationsPlaceholder,
+  } = useSamplingLocationsByBranch(formData.branch_id, !!formData.branch_id);
+  const {
+    data: wellModesData,
+    isLoading: wellModesQueryLoading,
+    isPlaceholderData: wellModesPlaceholder,
+  } = useWellModesByBranch(formData.branch_id, !!formData.branch_id);
+  const locationsLoading = locationsQueryLoading || locationsPlaceholder;
+  const wellModesLoading = wellModesQueryLoading || wellModesPlaceholder;
   const { data: selectionConditionsFields = [] } = useSelectionConditionsFields(
     laboratoryId,
     departmentId,
@@ -158,22 +175,24 @@ export const useCreateSampleModal = ({
       })),
     [branchesData?.items, canShowNote]
   );
-  const samplingLocationOptions = useMemo(
-    () =>
-      (samplingLocationsData?.items || []).map(location => ({
-        value: location.id,
-        label: location.name,
-      })),
-    [samplingLocationsData?.items]
-  );
-  const wellModeOptions = useMemo(
-    () =>
-      (wellModesData?.items || []).map(mode => ({
-        value: mode.id,
-        label: mode.name,
-      })),
-    [wellModesData?.items]
-  );
+  const samplingLocationOptions = useMemo(() => {
+    if (locationsPlaceholder) {
+      return [];
+    }
+    return (samplingLocationsData?.items || []).map(location => ({
+      value: location.id,
+      label: location.name,
+    }));
+  }, [samplingLocationsData?.items, locationsPlaceholder]);
+  const wellModeOptions = useMemo(() => {
+    if (wellModesPlaceholder) {
+      return [];
+    }
+    return (wellModesData?.items || []).map(mode => ({
+      value: mode.id,
+      label: mode.name,
+    }));
+  }, [wellModesData?.items, wellModesPlaceholder]);
 
   const handleFieldChange = (patch: Partial<SampleFormValues>) => {
     setFormData(prev => {

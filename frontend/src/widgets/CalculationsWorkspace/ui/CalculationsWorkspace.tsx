@@ -57,8 +57,8 @@ const CalculationsWorkspace = () => {
       calculationFormPrefill={workspace.calculationFormPrefill}
       groupSelector={groupSelector}
       lastCalculationResult={
-        workspace.currentMethod
-          ? workspace.lastCalculationResult[workspace.currentMethod.id]
+        workspace.selectedMethodId != null
+          ? workspace.lastCalculationResult[workspace.selectedMethodId]
           : undefined
       }
       canExecute={workspace.canExecuteCalculations}

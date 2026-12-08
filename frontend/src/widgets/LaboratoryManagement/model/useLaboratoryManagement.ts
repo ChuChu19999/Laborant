@@ -66,6 +66,7 @@ export const useLaboratoryManagement = (onBack: () => void) => {
   const {
     data: departmentsData,
     isLoading: isDepartmentsLoading,
+    isPlaceholderData: isDepartmentsPlaceholder,
     isError: isDepartmentsError,
     refetch: refetchDepartments,
   } = useDepartmentsByLaboratory(
@@ -73,12 +74,17 @@ export const useLaboratoryManagement = (onBack: () => void) => {
     viewMode === 'departments' && !!selectedLaboratory?.id
   );
 
-  const departments = useMemo(
-    () => (departmentsData ?? []).filter((dept: Department) => !dept.deleted_at),
-    [departmentsData]
-  );
+  const departments = useMemo(() => {
+    // Не показываем подразделения предыдущей лаборатории при смене выбора.
+    if (isDepartmentsPlaceholder) {
+      return [];
+    }
+    return (departmentsData ?? []).filter((dept: Department) => !dept.deleted_at);
+  }, [departmentsData, isDepartmentsPlaceholder]);
 
-  const isLoading = isLaboratoriesLoading || (viewMode === 'departments' && isDepartmentsLoading);
+  const isLoading =
+    isLaboratoriesLoading ||
+    (viewMode === 'departments' && (isDepartmentsLoading || isDepartmentsPlaceholder));
 
   const shouldProbeLaboratoryMethods =
     viewMode === 'departments' &&
@@ -132,8 +138,8 @@ export const useLaboratoryManagement = (onBack: () => void) => {
     const hydrationKey = `${urlViewMode ?? ''}:${urlLaboratoryId ?? ''}`;
 
     if (urlViewMode === 'departments' && urlLaboratoryId) {
-      const laboratoryId = parseInt(urlLaboratoryId, 10);
-      if (!isNaN(laboratoryId) && canAccessLaboratory(laboratoryId)) {
+      const laboratoryId = Number(urlLaboratoryId);
+      if (Number.isFinite(laboratoryId) && canAccessLaboratory(laboratoryId)) {
         const lab = laboratories.find(l => l.id === laboratoryId);
         if (lab) {
           setSelectedLaboratory(lab);
@@ -142,6 +148,9 @@ export const useLaboratoryManagement = (onBack: () => void) => {
           isUrlStateReadyRef.current = true;
           return;
         }
+        // Deep-link есть, лаборатория ещё не в списке — не помечаем ready,
+        // иначе sync сотрёт query и покажет корень Управление лабораториями.
+        return;
       }
     }
 
@@ -176,6 +185,17 @@ export const useLaboratoryManagement = (onBack: () => void) => {
 
   useEffect(() => {
     if (!isUrlStateReadyRef.current || isClearingRef.current) {
+      return;
+    }
+
+    const urlViewMode = searchParams.get('viewMode');
+    const urlLaboratoryId = searchParams.get('laboratoryId');
+    // Не затираем deep-link, пока state ещё не догнал URL (гонка mount → sync).
+    if (
+      urlViewMode === 'departments' &&
+      urlLaboratoryId &&
+      (viewMode !== 'departments' || String(selectedLaboratory?.id) !== urlLaboratoryId)
+    ) {
       return;
     }
 

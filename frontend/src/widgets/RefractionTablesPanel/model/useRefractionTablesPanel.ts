@@ -40,16 +40,21 @@ export const useRefractionTablesPanel = () => {
   const methodsEnabled =
     !!labId && (deptId != null || (departments != null && departmentsList.length === 0));
 
-  const { data: methodsData, isLoading: methodsLoading } = useResearchMethodsForRefractionTables(
-    labId,
-    deptId,
-    methodsEnabled
-  );
+  const {
+    data: methodsData,
+    isLoading: methodsQueryLoading,
+    isPlaceholderData: methodsPlaceholder,
+  } = useResearchMethodsForRefractionTables(labId, deptId, methodsEnabled);
 
   const refractionMethods = useMemo(() => {
+    if (methodsPlaceholder) {
+      return [];
+    }
     const items = methodsData?.items ?? [];
     return items.filter(method => !method.deleted_at && isMassFractionOilResearchMethod(method));
-  }, [methodsData]);
+  }, [methodsData, methodsPlaceholder]);
+
+  const methodsLoading = methodsQueryLoading || methodsPlaceholder;
 
   const handleLaboratoryClick = (lab: Laboratory) => {
     void navigate(`/refraction-tables/laboratory/${lab.id}`);

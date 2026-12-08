@@ -1,4 +1,4 @@
-export { type WellMode } from './api/wellModes';
+export { type WellMode, wellModesApi } from './api/wellModes';
 export { wellModeKeys } from './api/wellModeKeys';
 export { useWellModesByBranch } from './model/useWellModes';
 export {

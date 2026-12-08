@@ -1909,3 +1909,86 @@ Verify: `npm run lint` OK.
 
 **Не входило / ждёт решения:** —
 
+#### §196. UI: без моргания при смене выбора (07.12.2026)
+
+
+**Причина:** при смене id запрос отдавал `data === undefined` → UI размонтировал панель в Spin / «Выберите…», затем монтировал снова.
+
+**Сделано:**
+
+- Канон: detail/scope-хуки — `placeholderData: keepPreviousData`; полный Spin/LoadingCard/«Выберите…» только без данных; при `isPlaceholderData` не показывать чужие options справочника.
+- Hooks: method, protocol/report template, excel section, role, calculation, sample, departments, refraction, test object names, available methods, forLab/lookups.
+- CalculationsWorkspace: placeholder «Выберите метод» только при `selectedMethodId == null`.
+- Edit Protocol/Report + ExcelEditor: Spin только если нет данных.
+- SamplingLocations: keepPrevious обратно; колонка loading без чужого списка.
+- LaboratoryManagement / RolePermissions / Refraction / CreateResearchMethod — не схлопывать layout при смене scope.
+- Sample Create/Edit: пустые options + loading при placeholder; prefetch мест/режимов по филиалам.
+
+**Не входило / ждёт решения:** —
+
+#### §197. Breadcrumb Admin: клик по лаборатории не на корень LM (07.12.2026)
+
+
+**Причина:** в AdminWorkspace при подразделении клик по имени лаборатории вёл на `/laboratory-management?...`, а sync URL на LM мог сбросить query → корень «Управление лабораториями». В остальных разделах parent-crumb остаётся на lab-уровне того же раздела.
+
+**Сделано:**
+
+- Клик по лаборатории → `/admin/laboratory/:labId` (уровень admin без подразделения).
+- «Управление лабораториями» / Назад → deep-link на подразделения этой лаборатории.
+- LM: не затирать deep-link query, пока state не догнал URL.
+
+**Не входило / ждёт решения:** —
+
+#### §198. Экраны 403/404/AccessDenied без сайдбара + кнопка в карточке (07.12.2026)
+
+**Причина:** `/403` и `*` жили внутри `AppLayout` → сайдбар на ошибках; 404 без иллюстрации; «Повторить вход» был под карточкой с `min-height: 100vh` и уезжал вниз при масштабе.
+
+**Сделано:** `/403` и `*` вне layout; 404 через `ErrorCard` + Lottie + «На главную»; actions в `ErrorCard`; AccessDenied — кнопка рядом с текстом.
+
+**Не входило / ждёт решения:** —
+
+#### §199. ErrorCard: лимит Lottie, без overflow на 100% zoom (07.12.2026)
+
+**Причина:** `chemistry-lab` 1920×1080 и `min-height: 100vh` у карточки выталкивали кнопку/анимацию за край; 404 выглядел «кривым».
+
+**Сделано:** анимация в боксе max ~360×280; layout без принудительного 100vh; 404 на той же анимации, что 403; страница `overflow: hidden`.
+
+**Не входило / ждёт решения:** —
+
+#### §200. BFF silent refresh: soft-reject User disabled без мгновенного сноса (08.12.2026)
+
+**Причина:** Keycloak на refresh мог кратко ответить `invalid_grant` / `User disabled`; BFF сразу сносил сессию → 401 и повторный login, хотя через ~1–2 с IdP снова выдавал токены.
+
+**Сделано:**
+
+- `OidcRefreshSoftRejectedError` для `User disabled` / `Account temporarily disabled`.
+- 2 доп. попытки refresh с паузой 1 с; при неудаче — однократный grace 120 с (маркер в `oidc_state`), сессия и claims сохраняются.
+- Повторный soft-reject после grace → снос сессии как раньше.
+- Жёсткий `invalid_grant` без soft-маркеров — без изменений (сразу снос).
+
+**Не входило / ждёт решения:** разбор причины disabled на стороне IdP / федерации.
+
+#### §201. GC просроченных bff_sessions (08.12.2026)
+
+**Причина:** pending без callback и истекшие auth-сессии без повторного запроса с cookie оставались в таблице до ручной очистки.
+
+**Сделано:** `cleanup_expired_sessions` — delete по `session_expires_at` + revoke refresh; вызов при старте API и перед `begin_oidc_login`.
+
+**Не входило / ждёт решения:** отказ от `offline_access` (оставляем при сквозной SSO); `end_session` не делаем.
+
+#### §202. Mid-session 401 → AccessDenied + антишторм login; retry revoke (08.12.2026)
+
+**Причина:** любой API 401 уводил на `/auth/login` (в т.ч. с нескольких вкладок) → лишние authorize/offline sessions; revoke при сбое сети оставлял хвост refresh.
+
+**Сделано:**
+
+- После успешного `/me` — метка `was_authenticated`; mid-session 401 → `signalSessionExpired` + AccessDenied + «Повторить вход», без авто-login.
+- Холодный вход без метки — один `redirectToLogin`.
+- Lock login в `localStorage` (60 с): вторая вкладка не стартует второй authorize.
+- Sync expiry между вкладками через `localStorage` + event.
+- Revoke refresh: до 3 попыток с backoff 0.5 / 1 / 2 с.
+- AccessDenied: «Повторить вход» disabled при живом login-lock / после клика.
+
+**Не входило / ждёт решения:** ужесточение cold-start lock до `/me` (низкий приоритет).
+
+

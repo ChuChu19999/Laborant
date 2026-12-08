@@ -63,7 +63,9 @@ const LaboratoryManagement = ({ onBack }: LaboratoryManagementProps) => {
             ))}
             {panel.canManageStructure && <AddLaboratoryCard onClick={panel.openCreateModal} />}
           </div>
-        ) : panel.isLoading && panel.viewMode === 'departments' ? (
+        ) : panel.viewMode === 'departments' &&
+          panel.isLoading &&
+          panel.departments.length === 0 ? (
           <LoadingCard loading={panel.isLoading} />
         ) : panel.departments.length === 0 ? (
           <div className="empty-departments-choice">

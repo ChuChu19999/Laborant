@@ -173,8 +173,8 @@ export const useAdminWorkspace = () => {
   }, [selectedMethodId]);
 
   const handleBack = () => {
-    if (laboratoryId && departmentId) {
-      void navigate(`/laboratory-management?viewMode=departments&laboratoryId=${laboratoryId}`);
+    if (labId != null && Number.isFinite(labId)) {
+      void navigate(`/laboratory-management?viewMode=departments&laboratoryId=${labId}`);
       return;
     }
     void navigate('/laboratory-management');
@@ -183,22 +183,26 @@ export const useAdminWorkspace = () => {
   const breadcrumbs = useMemo((): { label: string; onClick?: () => void }[] => {
     const items: { label: string; onClick?: () => void }[] = [
       { label: 'Главная', onClick: () => void navigate('/') },
-      { label: 'Управление лабораториями', onClick: () => void navigate('/laboratory-management') },
+      {
+        label: 'Управление лабораториями',
+        onClick: () => {
+          if (labId != null && Number.isFinite(labId)) {
+            void navigate(`/laboratory-management?viewMode=departments&laboratoryId=${labId}`);
+            return;
+          }
+          void navigate('/laboratory-management');
+        },
+      },
     ];
 
     if (laboratory) {
       items.push(
-        departmentId
+        departmentId && labId != null && Number.isFinite(labId)
           ? {
+              // На уровень лаборатории внутри admin, а не на корень «Управление лабораториями».
               label: laboratory.name,
               onClick: () => {
-                if (labId != null && deptId != null) {
-                  void navigate(
-                    `/laboratory-management?viewMode=departments&laboratoryId=${labId}`
-                  );
-                  return;
-                }
-                void navigate('/laboratory-management');
+                void navigate(`/admin/laboratory/${labId}`);
               },
             }
           : { label: laboratory.name }
@@ -210,7 +214,7 @@ export const useAdminWorkspace = () => {
     }
 
     return items;
-  }, [department, departmentId, deptId, labId, laboratory, navigate]);
+  }, [department, departmentId, labId, laboratory, navigate]);
 
   const handleMethodClick = (itemId: number, itemType: 'method' | 'group') => {
     if (itemType === 'method') {

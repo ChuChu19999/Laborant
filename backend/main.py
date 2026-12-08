@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError, ResponseValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.middleware.sessions import SessionMiddleware
 from api import api_router
 from core.config import settings
@@ -19,11 +20,13 @@ from core.exception_handlers import (
 from core.exceptions import BusinessLogicError
 from core.frontend_static import setup_frontend_static
 from core.http_clients import close_all_clients, init_all_clients
+from core.logger import logger
 from core.middleware import LogHeadersMiddleware
 from core.path_prefix import StripPublicPathPrefixMiddleware
 from core.responses import ORJSONResponse
 from core.swagger import setup_swagger_ui
 from self_check import assert_all_self_checks
+from services.bff_session import cleanup_expired_sessions
 from services.monitoring import record_unhandled_backend_error
 from utils.app_version import get_app_version
 
@@ -34,6 +37,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     assert_all_self_checks()
     register_backend_monitoring_recorder(record_unhandled_backend_error)
     init_all_clients()
+    try:
+        await cleanup_expired_sessions()
+    except (SQLAlchemyError, OSError, RuntimeError, ValueError, TypeError):
+        # Старт API не блокируем из‑за GC (БД/сеть/декод refresh).
+        logger.exception("BFF GC при старте не удалась")
     yield
     await close_all_clients()
 

@@ -279,12 +279,16 @@ const ExcelEditor = ({ templateId, section, onDataChange }: ExcelEditorProps) =>
     return null;
   }
 
-  if (isLoading) {
-    return (
-      <div className="loading-overlay">
-        <Spin size="large" />
-      </div>
-    );
+  // При смене секции не размонтируем редактор в Spin.
+  if (!excelData) {
+    if (isLoading) {
+      return (
+        <div className="loading-overlay">
+          <Spin size="large" />
+        </div>
+      );
+    }
+    return null;
   }
 
   return (

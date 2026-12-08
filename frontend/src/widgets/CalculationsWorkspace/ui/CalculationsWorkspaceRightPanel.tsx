@@ -1,4 +1,5 @@
 import { CalculationPanel, type CalculationResult } from '@/entities/Calculation';
+import { Spin } from '@/shared/ui/Spin';
 import type { ResearchMethod, ResearchMethodGroup } from '@/entities/ResearchMethod';
 import type { Dayjs } from 'dayjs';
 import type { ReactNode } from 'react';
@@ -57,7 +58,7 @@ const CalculationsWorkspaceRightPanel = ({
 }: CalculationsWorkspaceRightPanelProps) => {
   return (
     <div className="calculations-page-right-panel">
-      {!selectedMethodId || !currentMethod ? (
+      {!selectedMethodId ? (
         <div className="calculations-page-placeholder">
           {methodologyChoiceModalOpen ? (
             <>
@@ -70,6 +71,12 @@ const CalculationsWorkspaceRightPanel = ({
               <p>Выберите метод исследования слева, чтобы начать расчёт.</p>
             </>
           )}
+        </div>
+      ) : !currentMethod ? (
+        <div className="calculations-page-empty calculations-page-spinner">
+          <Spin spinning>
+            <div className="calculations-page-spinner-placeholder" />
+          </Spin>
         </div>
       ) : (
         <CalculationPanel

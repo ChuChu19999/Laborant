@@ -82,6 +82,7 @@ export const useRolePermissionsPanel = () => {
   const {
     data: role,
     isLoading: roleLoading,
+    isPlaceholderData: isRolePlaceholder,
     isError: roleError,
   } = useRoleById(numericRoleId, !!numericRoleId);
 
@@ -344,6 +345,7 @@ export const useRolePermissionsPanel = () => {
   return {
     role,
     roleLoading,
+    isRolePlaceholder,
     roleError,
     labsLoading,
     scopes,

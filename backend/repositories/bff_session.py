@@ -28,3 +28,23 @@ async def delete_bff_session_by_id(db: AsyncSession, session_id: str) -> None:
     """Удалить BFF-сессию по id."""
     await db.execute(delete(BffSession).where(BffSession.id == session_id))
     await db.flush()
+
+
+async def delete_expired_bff_sessions(
+    db: AsyncSession,
+    *,
+    now_ts: int,
+    limit: int = 200,
+) -> list[str | None]:
+    """Удалить просроченные BFF-сессии; вернуть их refresh_token_enc для revoke в IdP."""
+    query = (
+        select(BffSession.id, BffSession.refresh_token_enc).where(BffSession.session_expires_at < now_ts).limit(limit)
+    )
+    rows = (await db.execute(query)).all()
+    if not rows:
+        return []
+    ids = [row[0] for row in rows]
+    encrypted = [row[1] for row in rows]
+    await db.execute(delete(BffSession).where(BffSession.id.in_(ids)))
+    await db.flush()
+    return encrypted

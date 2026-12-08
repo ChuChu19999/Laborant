@@ -8,6 +8,7 @@ export { default as SamplesTable } from './ui/SamplesTable/SamplesTable';
 export { default as SampleFormFields } from './ui/SampleFormFields/SampleFormFields';
 export type { SampleFormValues } from './ui/SampleFormFields/SampleFormFields';
 export { useSamples, useSample } from './model/useSamples';
+export { usePrefetchSampleBranchDictionaries } from './model/usePrefetchSampleBranchDictionaries';
 export {
   useSamplesForProtocol,
   useSamplesForCalculation,

@@ -1,4 +1,4 @@
-export { type SamplingLocation } from './api/samplingLocations';
+export { type SamplingLocation, samplingLocationsApi } from './api/samplingLocations';
 export { samplingLocationKeys } from './api/samplingLocationKeys';
 export { useSamplingLocationsByBranch } from './model/useSamplingLocationQueries';
 export {

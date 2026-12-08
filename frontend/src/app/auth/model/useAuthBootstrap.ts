@@ -2,10 +2,16 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isLocalDev } from '@/shared/config';
 import {
+  clearAuthFailureState,
   clearLoginRedirectGuard,
   consumeBffAuthFailedFlag,
+  hadAuthenticatedSession,
   hasLoginRedirectGuard,
+  isSessionExpiredFlag,
   redirectToLogin,
+  SESSION_EXPIRED_EVENT,
+  SESSION_EXPIRED_STORAGE_KEY,
+  signalSessionExpired,
 } from '@/shared/lib/auth';
 import { authApi, type CurrentUserInfo } from '../api/auth';
 import { authKeys } from '../api/authKeys';
@@ -36,8 +42,8 @@ export const useAuthBootstrap = (): UseAuthBootstrapReturn => {
   const queryClient = useQueryClient();
   const [devLoginRequired, setDevLoginRequired] = useState(false);
   const [prodRedirectStarted, setProdRedirectStarted] = useState(false);
-  // Сразу AccessDenied после bff_auth=failed — без лишнего круга Loading → 401.
-  const [accessDenied, setAccessDenied] = useState(bffAuthFailedOnLoad);
+  // Сбой callback / mid-session expiry / возврат после неудачного login.
+  const [accessDenied, setAccessDenied] = useState(bffAuthFailedOnLoad || isSessionExpiredFlag());
 
   const userQuery = useQuery({
     queryKey: authKeys.me(),
@@ -50,8 +56,27 @@ export const useAuthBootstrap = (): UseAuthBootstrapReturn => {
   });
 
   useEffect(() => {
+    const showAccessDenied = () => {
+      setAccessDenied(true);
+      setProdRedirectStarted(false);
+    };
+    const onExpired = () => showAccessDenied();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === SESSION_EXPIRED_STORAGE_KEY && event.newValue === '1') {
+        showAccessDenied();
+      }
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
+
+  useEffect(() => {
     if (userQuery.isSuccess) {
-      clearLoginRedirectGuard();
+      clearAuthFailureState();
       setAccessDenied(false);
       return;
     }
@@ -67,11 +92,14 @@ export const useAuthBootstrap = (): UseAuthBootstrapReturn => {
     }
 
     if (status === 401 || status === 403) {
-      if (hasLoginRedirectGuard()) {
+      // Уже были в приложении / уже ходили на login / другая вкладка пометила expiry → не авто-login.
+      if (hadAuthenticatedSession() || hasLoginRedirectGuard() || isSessionExpiredFlag()) {
+        signalSessionExpired();
         setAccessDenied(true);
         setProdRedirectStarted(false);
         return;
       }
+      // Холодный вход без сессии — один редирект на OIDC.
       setProdRedirectStarted(true);
       redirectToLogin();
       return;
@@ -87,6 +115,7 @@ export const useAuthBootstrap = (): UseAuthBootstrapReturn => {
     if (me) {
       queryClient.setQueryData(authKeys.me(), me);
     }
+    clearAuthFailureState();
     setDevLoginRequired(false);
   };
 

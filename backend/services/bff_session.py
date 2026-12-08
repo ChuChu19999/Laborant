@@ -13,6 +13,7 @@ from core.database import run_isolated
 from core.logger import logger
 from core.oidc_client import (
     OidcRefreshRejectedError,
+    OidcRefreshSoftRejectedError,
     OidcRefreshTransientError,
     refresh_access_token,
     revoke_refresh_token,
@@ -25,6 +26,12 @@ _ACCESS_SKEW_SECONDS = 60
 # При временном сбое Keycloak не сносить сессию — короткий grace и повтор позже.
 _ACCESS_REFRESH_GRACE_SECONDS = 90
 _ACCESS_REFRESH_RETRY_SECONDS = 0.75
+# Soft-reject (User disabled и т.п.): retry, один grace, затем снос.
+_ACCESS_SOFT_REJECT_RETRY_SECONDS = 1.0
+_ACCESS_SOFT_REJECT_EXTRA_ATTEMPTS = 2
+_ACCESS_SOFT_REJECT_GRACE_SECONDS = 120
+# Маркер в oidc_state: soft-grace уже выдан; повторный soft-reject → снос сессии.
+_SOFT_REFRESH_GRACE_MARKER = "__bff_soft_refresh_grace__"
 # Параллельный /callback: ждать, пока сосед обмещает code (не слать code в Keycloak повторно).
 _OIDC_CLAIM_WAIT_SECONDS = 35.0
 _OIDC_CLAIM_POLL_SECONDS = 0.25
@@ -125,8 +132,34 @@ async def destroy_session(session_id: str | None, *, revoke: bool) -> None:
         await _revoke_encrypted_refresh(encrypted)
 
 
+async def cleanup_expired_sessions(*, limit: int = 200) -> int:
+    """Удалить просроченные строки bff_sessions и отозвать их refresh в IdP.
+
+    Чистит и pending без callback, и истёкшие auth-сессии, к которым больше
+    не приходит cookie (иначе они висят до ручного вмешательства).
+    """
+    now_ts = int(time.time())
+
+    async def _op(db: AsyncSession) -> list[str | None]:
+        return await bff_session_repo.delete_expired_bff_sessions(
+            db,
+            now_ts=now_ts,
+            limit=limit,
+        )
+
+    encrypted_list = await run_isolated(_op)
+    for encrypted in encrypted_list:
+        if encrypted:
+            await _revoke_encrypted_refresh(encrypted)
+    removed = len(encrypted_list)
+    if removed:
+        logger.info("BFF GC: удалено просроченных сессий: {}", removed)
+    return removed
+
+
 async def begin_oidc_login(*, previous_session_id: str | None, state: str, return_to: str) -> str:
     """Создать pending-сессию; старую отозвать. Вернуть новый session id."""
+    await cleanup_expired_sessions()
     await destroy_session(previous_session_id, revoke=True)
 
     session_id = str(uuid.uuid4())
@@ -256,6 +289,46 @@ async def establish_authenticated_session(
     return sid
 
 
+async def _refresh_access_token_resilient(
+    refresh_token: str,
+    *,
+    username: str,
+) -> dict[str, Any]:
+    """Выполнить refresh: soft-reject — доп. попытки с паузой; transient — одна повторная."""
+    try:
+        return await refresh_access_token(refresh_token)
+    except OidcRefreshSoftRejectedError as first_exc:
+        last_soft = first_exc
+        for attempt in range(1, _ACCESS_SOFT_REJECT_EXTRA_ATTEMPTS + 1):
+            logger.warning(
+                "BFF silent refresh soft-reject для {} ({}/{}): {} — пауза {:.0f}с",
+                username,
+                attempt,
+                _ACCESS_SOFT_REJECT_EXTRA_ATTEMPTS,
+                last_soft,
+                _ACCESS_SOFT_REJECT_RETRY_SECONDS,
+            )
+            await asyncio.sleep(_ACCESS_SOFT_REJECT_RETRY_SECONDS)
+            try:
+                return await refresh_access_token(refresh_token)
+            except OidcRefreshSoftRejectedError as retry_soft:
+                last_soft = retry_soft
+            except OidcRefreshTransientError:
+                raise
+            except OidcRefreshRejectedError:
+                raise
+        raise last_soft from None
+    except OidcRefreshTransientError as exc:
+        logger.warning(
+            "BFF silent refresh временно недоступен для {}: {} — повтор через {:.0f}с",
+            username,
+            exc,
+            _ACCESS_REFRESH_RETRY_SECONDS,
+        )
+        await asyncio.sleep(_ACCESS_REFRESH_RETRY_SECONDS)
+        return await refresh_access_token(refresh_token)
+
+
 async def _apply_silent_refresh(row: BffSession) -> dict[str, Any] | None:
     """Продлить сессию по refresh; row должен быть под FOR UPDATE."""
     claims = _claims_from_row(row)
@@ -271,31 +344,36 @@ async def _apply_silent_refresh(row: BffSession) -> dict[str, Any] | None:
         return None
 
     username = str(claims.get("preferred_username") or "").strip() or "unknown"
+    already_soft_grace = row.oidc_state == _SOFT_REFRESH_GRACE_MARKER
     try:
-        tokens = await refresh_access_token(refresh_token)
-    except OidcRefreshTransientError as exc:
+        tokens = await _refresh_access_token_resilient(refresh_token, username=username)
+    except OidcRefreshTransientError as retry_exc:
+        # Сеть/5xx: не убиваем сессию из‑за мигания Keycloak.
         logger.warning(
-            "BFF silent refresh временно недоступен для {}: {} — повтор через {:.0f}с",
+            "BFF silent refresh снова временно недоступен для {}: {} — grace {}s",
             username,
-            exc,
-            _ACCESS_REFRESH_RETRY_SECONDS,
+            retry_exc,
+            _ACCESS_REFRESH_GRACE_SECONDS,
         )
-        await asyncio.sleep(_ACCESS_REFRESH_RETRY_SECONDS)
-        try:
-            tokens = await refresh_access_token(refresh_token)
-        except OidcRefreshTransientError as retry_exc:
-            # Сеть/5xx: не убиваем сессию из‑за мигания Keycloak.
-            logger.warning(
-                "BFF silent refresh снова временно недоступен для {}: {} — grace {}s",
+        row.access_expires_at = int(time.time()) + _ACCESS_REFRESH_GRACE_SECONDS
+        return claims
+    except OidcRefreshSoftRejectedError as soft_exc:
+        if already_soft_grace:
+            logger.info(
+                "BFF silent refresh soft-reject после grace для {}: {} — сессия сброшена",
                 username,
-                retry_exc,
-                _ACCESS_REFRESH_GRACE_SECONDS,
+                soft_exc,
             )
-            row.access_expires_at = int(time.time()) + _ACCESS_REFRESH_GRACE_SECONDS
-            return claims
-        except OidcRefreshRejectedError as retry_exc:
-            logger.info("BFF silent refresh отклонен IdP: {} — сессия сброшена", retry_exc)
             return None
+        logger.warning(
+            "BFF silent refresh soft-reject для {}: {} — однократный grace {}s",
+            username,
+            soft_exc,
+            _ACCESS_SOFT_REJECT_GRACE_SECONDS,
+        )
+        row.oidc_state = _SOFT_REFRESH_GRACE_MARKER
+        row.access_expires_at = int(time.time()) + _ACCESS_SOFT_REJECT_GRACE_SECONDS
+        return claims
     except OidcRefreshRejectedError as exc:
         logger.info("BFF silent refresh отклонен IdP: {} — сессия сброшена", exc)
         return None
@@ -314,6 +392,7 @@ async def _apply_silent_refresh(row: BffSession) -> dict[str, Any] | None:
 
     row.access_expires_at = int(time.time()) + _parse_expires_in(tokens.get("expires_in"))
     row.refresh_token_enc = new_encrypted
+    row.oidc_state = None
     row.session_expires_at = _session_deadline_ts()
     logger.info("BFF silent refresh успешен для {}", username)
     return claims

@@ -1,5 +1,5 @@
 import { isLocalDev, axiosInstance } from '@/shared/config';
-import { redirectToLogin } from '@/shared/lib/auth';
+import { hadAuthenticatedSession, redirectToLogin, signalSessionExpired } from '@/shared/lib/auth';
 
 let installed = false;
 
@@ -18,7 +18,7 @@ const requestUrl = (error: unknown): string => {
   return (error as { config?: { url?: string } }).config?.url ?? '';
 };
 
-/** Interceptor: 401 на API (кроме bootstrap /me и dev-login) → OIDC login. */
+/** Interceptor: mid-session 401 → AccessDenied → один OIDC login. */
 export const setupAuthInterceptors = (): void => {
   if (installed) {
     return;
@@ -38,7 +38,11 @@ export const setupAuthInterceptors = (): void => {
         return Promise.reject(error instanceof Error ? error : new Error('Unauthorized'));
       }
 
-      redirectToLogin();
+      if (hadAuthenticatedSession()) {
+        signalSessionExpired();
+      } else {
+        redirectToLogin();
+      }
       return Promise.reject(error instanceof Error ? error : new Error('Unauthorized'));
     }
   );

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useAutoRefetchQuery } from '@/shared/model';
 import {
   researchApi,
@@ -29,6 +29,7 @@ export const useResearchMethodsForGroupCreate = (
     },
     {
       enabled: enabled && laboratoryId != null,
+      placeholderData: keepPreviousData,
       refetchInterval: false,
       refetchOnWindowFocus: false,
     }
@@ -124,6 +125,6 @@ export const useResearchMethodsForRefractionTables = (
         laboratory_id: laboratoryId,
         department_id: departmentId,
       }),
-    { enabled: enabled && !!laboratoryId }
+    { enabled: enabled && !!laboratoryId, placeholderData: keepPreviousData }
   );
 };

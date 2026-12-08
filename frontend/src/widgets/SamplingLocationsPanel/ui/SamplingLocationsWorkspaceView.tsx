@@ -278,9 +278,8 @@ const SamplingLocationsWorkspaceView = ({
                     </div>
                   </div>
 
-                  {isSamplingLocationsLoading &&
-                  !isSamplingLocationsPlaceholder &&
-                  selectedBranch ? (
+                  {selectedBranch &&
+                  (isSamplingLocationsLoading || isSamplingLocationsPlaceholder) ? (
                     <div className="sampling-locations-empty">
                       <LoadingCard loading />
                     </div>
@@ -348,7 +347,7 @@ const SamplingLocationsWorkspaceView = ({
                     </div>
                   </div>
 
-                  {isWellModesLoading && !isWellModesPlaceholder && selectedBranch ? (
+                  {selectedBranch && (isWellModesLoading || isWellModesPlaceholder) ? (
                     <div className="sampling-locations-empty">
                       <LoadingCard loading />
                     </div>

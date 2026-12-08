@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { keepPreviousData } from '@tanstack/react-query';
 import { useAutoRefetchQuery } from '@/shared/model';
 import { researchApi, researchMethodGroupKeys, researchMethodKeys } from '../api';
 import { formatGroupedMethodDisplayName } from '../lib/formatGroupedMethodDisplayName';
@@ -26,6 +27,7 @@ export const useResearchMethodsForLab = (
       }),
     {
       enabled: enabled && !!laboratoryId,
+      placeholderData: keepPreviousData,
     }
   );
 
@@ -34,6 +36,7 @@ export const useResearchMethodsForLab = (
     () => researchApi.getResearchMethodGroups({}),
     {
       enabled,
+      placeholderData: keepPreviousData,
     }
   );
 

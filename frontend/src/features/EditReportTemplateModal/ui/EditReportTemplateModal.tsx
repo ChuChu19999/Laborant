@@ -179,14 +179,16 @@ const EditReportTemplateModal = ({
           <div className="select-template-message">
             <p>Выберите шаблон для просмотра или добавьте новый</p>
           </div>
-        ) : modal.templateLoading ? (
-          <div className="edit-report-template-loading-state">
-            <Spin size="large" />
-          </div>
         ) : !modal.activeTemplate ? (
-          <div className="no-template-message">
-            <p>Шаблон не найден</p>
-          </div>
+          modal.templateLoading ? (
+            <div className="edit-report-template-loading-state">
+              <Spin size="large" />
+            </div>
+          ) : (
+            <div className="no-template-message">
+              <p>Шаблон не найден</p>
+            </div>
+          )
         ) : (
           <div className="template-info">
             <div className="info-item">

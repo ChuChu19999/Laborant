@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useAutoRefetchQuery } from '@/shared/model';
 import { protocolKeys, protocolsApi, type ProtocolTemplate } from '../api';
 
@@ -16,7 +17,7 @@ export const useAvailableProtocolTemplates = (
       }
       return protocolsApi.getAvailableProtocolTemplates(laboratoryId, departmentId);
     },
-    { enabled: isQueryEnabled }
+    { enabled: isQueryEnabled, placeholderData: keepPreviousData }
   );
 };
 
@@ -31,6 +32,6 @@ export const useProtocolTemplate = (templateId: number | null | undefined, enabl
       }
       return protocolsApi.getProtocolTemplate(templateId);
     },
-    { enabled: isQueryEnabled }
+    { enabled: isQueryEnabled, placeholderData: keepPreviousData }
   );
 };

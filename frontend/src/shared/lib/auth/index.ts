@@ -1,8 +1,20 @@
 export { devLoginBlock } from './tokenStorage';
 export {
   buildReturnTo,
+  clearAuthFailureState,
+  clearAuthenticatedMark,
+  clearLoginLock,
   clearLoginRedirectGuard,
+  clearSessionExpiredFlag,
   consumeBffAuthFailedFlag,
+  hadAuthenticatedSession,
   hasLoginRedirectGuard,
+  isLoginLockHeld,
+  isSessionExpiredFlag,
+  LOGIN_LOCK_STORAGE_KEY,
+  markAuthenticated,
   redirectToLogin,
+  SESSION_EXPIRED_EVENT,
+  SESSION_EXPIRED_STORAGE_KEY,
+  signalSessionExpired,
 } from './authRedirect';

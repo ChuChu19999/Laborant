@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useAutoRefetchQuery } from '@/shared/model';
 import { type Department, departmentKeys, departmentsApi } from '../api';
 
@@ -14,6 +15,7 @@ export const useDepartmentsByLaboratory = (laboratoryId: number | undefined, ena
     },
     {
       enabled: isQueryEnabled,
+      placeholderData: keepPreviousData,
       refetchInterval: false,
       refetchOnWindowFocus: false,
     }

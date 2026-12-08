@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useAutoRefetchQuery } from '@/shared/model';
 import {
   type MassFractionOilRefractionTable,
@@ -21,6 +22,9 @@ export const useRefractionTablesByMethod = (
         'c_value',
         'asc'
       ),
-    { enabled: enabled && !!researchMethodId }
+    {
+      enabled: enabled && !!researchMethodId,
+      placeholderData: keepPreviousData,
+    }
   );
 };

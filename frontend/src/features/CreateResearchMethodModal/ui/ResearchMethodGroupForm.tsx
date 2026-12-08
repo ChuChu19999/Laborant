@@ -50,7 +50,7 @@ export const ResearchMethodGroupForm = ({
     >
       {(_fieldId, labelId) => (
         <div aria-labelledby={labelId}>
-          {isLoadingMethods ? (
+          {isLoadingMethods && availableMethods.individual_methods.length === 0 ? (
             <div className="create-research-method-modal-spinner">
               <Spin tip="Загрузка методов..." indicator={spinnerIndicator} spinning>
                 <div className="create-research-method-modal-spinner-placeholder" />

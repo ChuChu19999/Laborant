@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useAutoRefetchQuery } from '@/shared/model';
 import { reportKeys, reportsApi, type ReportTemplate } from '../api';
 
@@ -16,7 +17,7 @@ export const useAvailableReportTemplates = (
       }
       return reportsApi.getAvailableReportTemplates(laboratoryId, departmentId);
     },
-    { enabled: isQueryEnabled }
+    { enabled: isQueryEnabled, placeholderData: keepPreviousData }
   );
 };
 
@@ -31,6 +32,6 @@ export const useReportTemplate = (templateId: number | null | undefined, enabled
       }
       return reportsApi.getReportTemplate(templateId);
     },
-    { enabled: isQueryEnabled }
+    { enabled: isQueryEnabled, placeholderData: keepPreviousData }
   );
 };

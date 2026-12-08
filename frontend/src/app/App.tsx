@@ -256,7 +256,6 @@ function AppRoutes({
             <RefractionTablesPage />
           )}
         />
-        <Route path="*" element={<NotFoundPage />} />
       </>
     ),
     []
@@ -277,25 +276,28 @@ function AppRoutes({
   return (
     <BrowserRouter basename={routerBasename}>
       <PresenceHeartbeat enabled={permissionsData.access_granted} />
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <AppLayout
-              username={username || ''}
-              isAdmin={isAdmin}
-              permissionsData={permissionsData}
-            />
-          }
-        >
-          <Route path="/reload" element={<Navigate to="/" replace />} />
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
           <Route path="/403" element={<ForbiddenPage />} />
-          {getAllRoutes.map((item, index) => (
-            <Route key={`${item.path}-${index}`} path={item.path} element={item.element} />
-          ))}
-          {scopedRoutes}
-        </Route>
-      </Routes>
+          <Route
+            path="/"
+            element={
+              <AppLayout
+                username={username || ''}
+                isAdmin={isAdmin}
+                permissionsData={permissionsData}
+              />
+            }
+          >
+            <Route path="/reload" element={<Navigate to="/" replace />} />
+            {getAllRoutes.map((item, index) => (
+              <Route key={`${item.path}-${index}`} path={item.path} element={item.element} />
+            ))}
+            {scopedRoutes}
+          </Route>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

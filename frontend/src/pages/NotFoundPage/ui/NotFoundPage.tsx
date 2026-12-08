@@ -1,17 +1,24 @@
-import { Layout } from '@/shared/ui/Layout';
+import { useNavigate } from 'react-router-dom';
+import { loadAccessDeniedAnimation } from '@/shared/assets';
+import { Button } from '@/shared/ui/Button';
+import { ErrorCard } from '@/shared/ui/ErrorCard';
 import './NotFoundPage.css';
 
 const NotFoundPage = () => {
+  const navigate = useNavigate();
+
   return (
     <div className="page404-wrapper">
-      <Layout title="Ошибка 404">
-        <div className="page404-content">
-          <h1>Ошибка 404</h1>
-          <p>
-            Кажется, вы зашли не на ту страницу. Вернитесь к главной странице и повторите попытку.
-          </p>
-        </div>
-      </Layout>
+      <ErrorCard
+        title="Ошибка 404"
+        text="Кажется, вы зашли не на ту страницу"
+        loadAnimation={loadAccessDeniedAnimation}
+        actions={
+          <Button type="primary" onClick={() => void navigate('/')}>
+            На главную
+          </Button>
+        }
+      />
     </div>
   );
 };

@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useAutoRefetchQuery } from '@/shared/model';
 import { type RoleCatalogItem, roleKeys, rolesApi } from '../api';
 
@@ -14,6 +15,7 @@ export const useRoleById = (id: number | undefined, enabled = true) => {
     },
     {
       enabled: isQueryEnabled,
+      placeholderData: keepPreviousData,
     }
   );
 };

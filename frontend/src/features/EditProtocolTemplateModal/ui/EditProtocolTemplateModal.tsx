@@ -200,14 +200,16 @@ const EditProtocolTemplateModal = ({
           <div className="select-template-message">
             <p>Выберите шаблон для редактирования или добавьте новый</p>
           </div>
-        ) : modal.templateLoading ? (
-          <div className="edit-protocol-template-loading-state">
-            <Spin size="large" />
-          </div>
         ) : !modal.activeTemplate ? (
-          <div className="no-template-message">
-            <p>Шаблон не найден</p>
-          </div>
+          modal.templateLoading ? (
+            <div className="edit-protocol-template-loading-state">
+              <Spin size="large" />
+            </div>
+          ) : (
+            <div className="no-template-message">
+              <p>Шаблон не найден</p>
+            </div>
+          )
         ) : !modal.selectedSection ? (
           <div className="sections-list">
             <FormField

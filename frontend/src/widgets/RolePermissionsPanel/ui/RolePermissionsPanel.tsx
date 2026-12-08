@@ -32,7 +32,14 @@ import './RolePermissionsPanel.css';
 const RolePermissionsPanel = () => {
   const panel = useRolePermissionsPanel();
 
-  if (panel.roleLoading || (panel.role && panel.draftSourceRoleId !== panel.role.id)) {
+  // Первая загрузка или смена роли (placeholder чужой роли) — без размонтирования из‑за sync draft.
+  if (
+    (panel.roleLoading && !panel.role) ||
+    panel.isRolePlaceholder ||
+    (panel.role != null &&
+      panel.draftSourceRoleId != null &&
+      panel.draftSourceRoleId !== panel.role.id)
+  ) {
     return (
       <Layout title="Настройка прав">
         <LoadingCard loading />

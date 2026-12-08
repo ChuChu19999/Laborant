@@ -2,6 +2,11 @@ import { API_URL } from '@/shared/config';
 
 const LOGIN_REDIRECT_GUARD_KEY = 'laborant_bff_login_redirect';
 const BFF_AUTH_QUERY_KEY = 'bff_auth';
+export const SESSION_EXPIRED_STORAGE_KEY = 'laborant_bff_session_expired';
+const WAS_AUTHENTICATED_KEY = 'laborant_bff_was_authenticated';
+export const LOGIN_LOCK_STORAGE_KEY = 'laborant_bff_login_lock';
+const LOGIN_LOCK_TTL_MS = 60_000;
+export const SESSION_EXPIRED_EVENT = 'laborant:session-expired';
 
 /** Собрать return_to для BFF login (полный URL текущей страницы SPA без служебных query). */
 export const buildReturnTo = (): string => {
@@ -28,6 +33,99 @@ export const hasLoginRedirectGuard = (): boolean => {
   }
 };
 
+const setLoginRedirectGuard = (): void => {
+  try {
+    sessionStorage.setItem(LOGIN_REDIRECT_GUARD_KEY, '1');
+  } catch {
+    // ignore
+  }
+};
+
+/** Была успешная BFF-сессия в этом браузере. */
+export const markAuthenticated = (): void => {
+  try {
+    localStorage.setItem(WAS_AUTHENTICATED_KEY, '1');
+  } catch {
+    // ignore
+  }
+};
+
+export const clearAuthenticatedMark = (): void => {
+  try {
+    localStorage.removeItem(WAS_AUTHENTICATED_KEY);
+  } catch {
+    // ignore
+  }
+};
+
+export const hadAuthenticatedSession = (): boolean => {
+  try {
+    return localStorage.getItem(WAS_AUTHENTICATED_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+export const isSessionExpiredFlag = (): boolean => {
+  try {
+    return localStorage.getItem(SESSION_EXPIRED_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+export const clearSessionExpiredFlag = (): void => {
+  try {
+    localStorage.removeItem(SESSION_EXPIRED_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+};
+
+/** Сообщить всем вкладкам: сессия потеряна → AccessDenied, без авто-login. */
+export const signalSessionExpired = (): void => {
+  try {
+    localStorage.setItem(SESSION_EXPIRED_STORAGE_KEY, '1');
+  } catch {
+    // ignore
+  }
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+};
+
+/** Login уже начат в другой (или этой) вкладке — не слать второй authorize. */
+export const isLoginLockHeld = (): boolean => {
+  try {
+    const raw = localStorage.getItem(LOGIN_LOCK_STORAGE_KEY);
+    if (!raw) {
+      return false;
+    }
+    const ts = Number(raw);
+    return Number.isFinite(ts) && Date.now() - ts < LOGIN_LOCK_TTL_MS;
+  } catch {
+    return false;
+  }
+};
+
+const tryAcquireLoginLock = (): boolean => {
+  try {
+    if (isLoginLockHeld()) {
+      return false;
+    }
+    localStorage.setItem(LOGIN_LOCK_STORAGE_KEY, String(Date.now()));
+    return true;
+  } catch {
+    return true;
+  }
+};
+
+export const clearLoginLock = (): void => {
+  try {
+    localStorage.removeItem(LOGIN_LOCK_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+};
+
 /**
  * Callback вернул SPA с ?bff_auth=failed — убрать маркер из адреса.
  * Guard уже стоит: bootstrap покажет AccessDenied + «Повторить вход».
@@ -42,16 +140,28 @@ export const consumeBffAuthFailedFlag = (): boolean => {
   return true;
 };
 
-/** Редирект на BFF OIDC login один раз (иначе Loading ↔ 401 зацикливаются). */
+/** Сбросить флаги после успешного /me. */
+export const clearAuthFailureState = (): void => {
+  clearLoginRedirectGuard();
+  clearSessionExpiredFlag();
+  clearLoginLock();
+  markAuthenticated();
+};
+
+/**
+ * Редирект на BFF OIDC login один раз на браузер (localStorage lock) и вкладку (sessionStorage).
+ * Если lock занят другой вкладкой — только AccessDenied, без второго authorize.
+ */
 export const redirectToLogin = (): void => {
-  if (hasLoginRedirectGuard()) {
+  if (!tryAcquireLoginLock()) {
+    signalSessionExpired();
     return;
   }
-  try {
-    sessionStorage.setItem(LOGIN_REDIRECT_GUARD_KEY, '1');
-  } catch {
-    // ignore
+  if (hasLoginRedirectGuard()) {
+    signalSessionExpired();
+    return;
   }
+  setLoginRedirectGuard();
 
   const path = window.location.pathname;
   if (path.includes('/api/auth/login') || path.includes('/api/auth/callback')) {

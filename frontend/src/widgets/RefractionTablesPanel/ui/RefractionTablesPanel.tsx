@@ -93,7 +93,7 @@ const RefractionTablesPanel = () => {
       <NavigationBar breadcrumbs={breadcrumbs} onBack={handleBack} showBack={true} />
       <div className="refraction-tables-panel-content">
         <PageHint>{DICTIONARY_PAGE_HINTS.refraction_tables}</PageHint>
-        {methodsLoading ? (
+        {methodsLoading && refractionMethods.length === 0 ? (
           <LoadingCard loading />
         ) : refractionMethods.length === 0 ? (
           <p className="refraction-tables-panel-empty">Нет методов «Массовая доля нефти».</p>

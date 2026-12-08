@@ -93,6 +93,7 @@ export const useSample = (id: number | null, enabled: boolean = true) => {
     },
     {
       enabled: isQueryEnabled,
+      placeholderData: keepPreviousData,
       refetchInterval: false,
       refetchOnWindowFocus: false,
     }
@@ -101,6 +102,7 @@ export const useSample = (id: number | null, enabled: boolean = true) => {
   return {
     data: queryResult.data,
     isLoading: queryResult.isLoading && queryResult.data == null,
+    isPlaceholderData: queryResult.isPlaceholderData,
     error: queryResult.error,
     refetch: queryResult.refetch,
   };

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType } from 'react';
+import { useEffect, useState, type ComponentType, type CSSProperties } from 'react';
 import { Spin } from '@/shared/ui/Spin';
 import './LottieAnimation.css';
 
@@ -7,15 +7,26 @@ type LottieComponent = ComponentType<{
   loop?: boolean;
   autoplay?: boolean;
   className?: string;
+  style?: CSSProperties;
+  rendererSettings?: {
+    preserveAspectRatio?: string;
+    viewBoxOnly?: boolean;
+  };
 }>;
 
 interface LottieAnimationProps {
   loadAnimation: () => Promise<{ default: object }>;
   className?: string;
   loop?: boolean;
+  style?: CSSProperties;
 }
 
-const LottieAnimation = ({ loadAnimation, className, loop = true }: LottieAnimationProps) => {
+const LottieAnimation = ({
+  loadAnimation,
+  className,
+  loop = true,
+  style,
+}: LottieAnimationProps) => {
   const [ready, setReady] = useState<{
     Lottie: LottieComponent;
     animationData: object;
@@ -44,7 +55,7 @@ const LottieAnimation = ({ loadAnimation, className, loop = true }: LottieAnimat
 
   if (!ready) {
     return (
-      <div className={`lottie-animation-fallback ${className ?? ''}`}>
+      <div className={`lottie-animation-fallback ${className ?? ''}`} style={style}>
         <Spin />
       </div>
     );
@@ -52,7 +63,18 @@ const LottieAnimation = ({ loadAnimation, className, loop = true }: LottieAnimat
 
   const { Lottie, animationData } = ready;
 
-  return <Lottie animationData={animationData} loop={loop} autoplay className={className} />;
+  return (
+    <Lottie
+      animationData={animationData}
+      loop={loop}
+      autoplay
+      className={className}
+      style={{ width: '100%', height: '100%', ...style }}
+      rendererSettings={{
+        preserveAspectRatio: 'xMidYMid meet',
+      }}
+    />
+  );
 };
 
 export default LottieAnimation;

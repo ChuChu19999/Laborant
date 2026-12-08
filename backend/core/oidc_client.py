@@ -1,4 +1,5 @@
 from __future__ import annotations
+import asyncio
 from typing import Any
 import httpx
 import jwt
@@ -149,8 +150,25 @@ class OidcRefreshRejectedError(RuntimeError):
     """IdP отверг refresh (invalid_grant и т.п.) — сессию BFF нужно сбросить."""
 
 
+class OidcRefreshSoftRejectedError(OidcRefreshRejectedError):
+    """Reject IdP, который допустимо один раз пережить retry+grace (User disabled и т.п.)."""
+
+
 class OidcRefreshTransientError(RuntimeError):
     """Сеть/5xx при refresh — сессию BFF не сбрасывать, дать короткий grace."""
+
+
+# error_description для кратковременного soft-reject.
+_SOFT_REFRESH_REJECT_MARKERS = (
+    "user disabled",
+    "account temporarily disabled",
+)
+
+
+def is_soft_refresh_reject_detail(detail: str) -> bool:
+    """Проверить, похож ли ответ token endpoint на кратковременный soft-reject."""
+    lowered = detail.lower()
+    return any(marker in lowered for marker in _SOFT_REFRESH_REJECT_MARKERS)
 
 
 async def refresh_access_token(refresh_token: str) -> dict[str, Any]:
@@ -180,9 +198,12 @@ async def refresh_access_token(refresh_token: str) -> dict[str, Any]:
             response.status_code,
             response.text[:300],
         )
-        # 4xx от IdP — токен мёртв; 5xx — временный сбой IdP.
+        # 4xx от IdP — токен мёртв или soft-reject; 5xx — временный сбой IdP.
         if 400 <= response.status_code < 500:
-            raise OidcRefreshRejectedError(f"Обновление access_token отклонено ({detail})")
+            message = f"Обновление access_token отклонено ({detail})"
+            if is_soft_refresh_reject_detail(detail):
+                raise OidcRefreshSoftRejectedError(message)
+            raise OidcRefreshRejectedError(message)
         raise OidcRefreshTransientError(f"Обновление access_token временно недоступно ({detail})")
 
     payload = response.json()
@@ -202,8 +223,12 @@ def _revocation_endpoint(discovery: dict[str, Any]) -> str:
     return f"{authority}/protocol/openid-connect/revoke"
 
 
+_REVOKE_MAX_ATTEMPTS = 3
+_REVOKE_BACKOFF_SECONDS = (0.5, 1.0, 2.0)
+
+
 async def revoke_refresh_token(refresh_token: str) -> None:
-    """Отозвать refresh_token в Keycloak (RFC 7009)."""
+    """Отозвать refresh_token в Keycloak (RFC 7009); до 3 попыток с backoff."""
     if not refresh_token.strip():
         return
     if not oidc_is_configured():
@@ -223,7 +248,8 @@ async def revoke_refresh_token(refresh_token: str) -> None:
         "client_id": settings.OIDC_CLIENT_ID,
         "client_secret": settings.OIDC_CLIENT_SECRET,
     }
-    try:
+
+    async def _once() -> bool:
         async with httpx.AsyncClient(timeout=30.0, verify=_tls_verify()) as client:
             response = await client.post(revoke_url, data=data)
         # RFC 7009: при успехе и уже отозванном токене — 200.
@@ -233,7 +259,23 @@ async def revoke_refresh_token(refresh_token: str) -> None:
                 response.status_code,
                 response.text[:300],
             )
-        else:
-            logger.info("OIDC refresh_token отозван")
-    except httpx.HTTPError as exc:
-        logger.warning("OIDC revoke network error: {}", exc)
+            return False
+        logger.info("OIDC refresh_token отозван")
+        return True
+
+    for attempt in range(1, _REVOKE_MAX_ATTEMPTS + 1):
+        try:
+            if await _once():
+                return
+        except httpx.HTTPError as exc:
+            logger.warning(
+                "OIDC revoke network error (попытка {}/{}): {}",
+                attempt,
+                _REVOKE_MAX_ATTEMPTS,
+                exc,
+            )
+        if attempt < _REVOKE_MAX_ATTEMPTS:
+            delay = _REVOKE_BACKOFF_SECONDS[attempt - 1]
+            await asyncio.sleep(delay)
+
+    logger.warning("OIDC revoke не удался после {} попыток", _REVOKE_MAX_ATTEMPTS)

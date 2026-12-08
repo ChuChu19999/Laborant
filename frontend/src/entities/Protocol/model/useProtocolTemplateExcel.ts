@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useAutoRefetchQuery } from '@/shared/model';
 import { type CellStyle, protocolKeys, protocolsApi } from '../api';
 import { normalizeCellStyles } from '../lib/normalizeCellStyles';
@@ -26,6 +27,7 @@ export const useProtocolTemplateExcelSection = (
     },
     {
       enabled: enabled && !!templateId && !!section,
+      placeholderData: keepPreviousData,
       refetchInterval: false,
       refetchOnWindowFocus: false,
     }

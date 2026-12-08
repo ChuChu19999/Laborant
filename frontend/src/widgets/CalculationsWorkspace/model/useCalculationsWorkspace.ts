@@ -116,6 +116,7 @@ export const useCalculationsWorkspace = () => {
     error: methodDetailError,
   } = useResearchMethod(selectedMethodId, selectedMethodId != null, methodIncludeDeleted);
 
+  // keepPreviousData: при смене id предыдущий detail остаётся, панель не размонтируется.
   const currentMethod = currentMethodData ?? null;
 
   const availableMethods = useMemo((): AvailableMethod[] => {

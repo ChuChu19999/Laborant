@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useAutoRefetchQuery } from '@/shared/model';
 import { type Calculation, type MethodologyChoice, calculationApi, calculationKeys } from '../api';
 
@@ -39,6 +39,7 @@ export const useCalculation = (id: number | undefined, enabled = true) => {
     },
     {
       enabled: isQueryEnabled,
+      placeholderData: keepPreviousData,
       refetchInterval: false,
       refetchOnWindowFocus: false,
     }
@@ -58,6 +59,7 @@ export const useMethodologyChoice = (calculationId: number | undefined, enabled 
     },
     {
       enabled: isQueryEnabled,
+      placeholderData: keepPreviousData,
       refetchInterval: false,
       refetchOnWindowFocus: false,
     }

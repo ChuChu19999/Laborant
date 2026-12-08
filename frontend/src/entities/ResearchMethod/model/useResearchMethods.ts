@@ -147,6 +147,7 @@ export const useResearchMethod = (
     },
     {
       enabled: isQueryEnabled,
+      placeholderData: keepPreviousData,
       refetchInterval: false,
       refetchOnWindowFocus: false,
     }
@@ -155,6 +156,8 @@ export const useResearchMethod = (
   return {
     data: queryResult.data,
     isLoading: queryResult.isLoading && queryResult.data == null,
+    isFetching: queryResult.isFetching,
+    isPlaceholderData: queryResult.isPlaceholderData,
     error: queryResult.error,
     refetch: queryResult.refetch,
   };

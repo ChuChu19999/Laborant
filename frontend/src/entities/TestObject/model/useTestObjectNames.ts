@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useAutoRefetchQuery } from '@/shared/model';
 import { testObjectKeys, testObjectsApi } from '../api';
 
@@ -27,7 +28,7 @@ export const useTestObjectNames = (
       }
       return testObjectsApi.getTestObjectNames(laboratoryId, departmentId, branchId);
     },
-    { enabled: enabled && !!laboratoryId }
+    { enabled: enabled && !!laboratoryId, placeholderData: keepPreviousData }
   );
 };
 
@@ -41,6 +42,6 @@ export const useTestObjectsForSelect = (
   return useAutoRefetchQuery(
     testObjectKeys.select(laboratoryId, departmentId, branchId),
     () => testObjectsApi.getTestObjectsForSelect(laboratoryId, departmentId, branchId),
-    { enabled: enabled && !!laboratoryId }
+    { enabled: enabled && !!laboratoryId, placeholderData: keepPreviousData }
   );
 };

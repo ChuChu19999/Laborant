@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useAutoRefetchQuery } from '@/shared/model';
 import { researchApi, researchMethodKeys } from '../api';
 
@@ -32,6 +33,7 @@ export const useAvailableResearchMethods = (
     },
     {
       enabled: isQueryEnabled,
+      placeholderData: keepPreviousData,
       staleTime: 60 * 1000,
       refetchInterval: false,
       refetchOnWindowFocus: false,

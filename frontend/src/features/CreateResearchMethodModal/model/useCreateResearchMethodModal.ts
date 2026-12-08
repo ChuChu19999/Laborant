@@ -55,6 +55,7 @@ export const useCreateResearchMethodModal = ({
   const {
     data: loadedMethod,
     isLoading: isLoadingMethod,
+    isPlaceholderData: isMethodPlaceholder,
     error: editMethodError,
   } = useResearchMethod(editMethodId ?? null, open && isEditMode);
 
@@ -150,12 +151,15 @@ export const useCreateResearchMethodModal = ({
     if (!isEditMode || loadedMethod == null || editMethodId == null) {
       return;
     }
+    if (isMethodPlaceholder || loadedMethod.id !== editMethodId) {
+      return;
+    }
     if (hydratedEditMethodIdRef.current === editMethodId) {
       return;
     }
     hydratedEditMethodIdRef.current = editMethodId;
     setFormData(methodToFormData(loadedMethod));
-  }, [open, isEditMode, editMethodId, loadedMethod]);
+  }, [open, isEditMode, editMethodId, loadedMethod, isMethodPlaceholder]);
 
   useEffect(() => {
     if (open && isEditMode && editMethodError) {
@@ -616,8 +620,11 @@ export const useCreateResearchMethodModal = ({
     activeTab,
     isAnimating,
     isEditMode,
-    isLoadingMethod,
-    isLoadingMethods: availableMethodsQuery.isLoading,
+    isLoadingMethod:
+      isLoadingMethod ||
+      (isEditMode &&
+        (isMethodPlaceholder || (loadedMethod != null && loadedMethod.id !== editMethodId))),
+    isLoadingMethods: availableMethodsQuery.isLoading && availableMethodsQuery.data == null,
     isLoadingFixtures,
     isSampleTypeOptionsLoading,
     formData,
