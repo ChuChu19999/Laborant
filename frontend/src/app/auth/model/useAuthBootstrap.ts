@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isLocalDev } from '@/shared/config';
 import {
   clearAuthFailureState,
-  clearLoginRedirectGuard,
   consumeBffAuthFailedFlag,
   hadAuthenticatedSession,
   hasLoginRedirectGuard,
@@ -120,10 +119,9 @@ export const useAuthBootstrap = (): UseAuthBootstrapReturn => {
   };
 
   const retryLogin = () => {
-    clearLoginRedirectGuard();
-    setAccessDenied(false);
-    setProdRedirectStarted(true);
-    redirectToLogin();
+    // Не снимаем accessDenied до ухода со страницы: иначе мелькнёт /me и LoadingPage.
+    // force: сбросить login-lock / session_expired / guard — иначе кнопка «Повторить вход» молчит.
+    redirectToLogin({ force: true });
   };
 
   const waitingProdRedirect =

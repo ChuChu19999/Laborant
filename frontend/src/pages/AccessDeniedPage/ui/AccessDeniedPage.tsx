@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { loadAccessDeniedAnimation } from '@/shared/assets';
-import { isLoginLockHeld, LOGIN_LOCK_STORAGE_KEY } from '@/shared/lib/auth';
 import { Button } from '@/shared/ui/Button';
 import { ErrorCard } from '@/shared/ui/ErrorCard';
 import './AccessDeniedPage.css';
@@ -11,28 +10,11 @@ interface AccessDeniedPageProps {
 
 const AccessDeniedPage = ({ onRetryLogin }: AccessDeniedPageProps) => {
   const [retryStarted, setRetryStarted] = useState(false);
-  const [lockHeld, setLockHeld] = useState(() => isLoginLockHeld());
 
-  useEffect(() => {
-    const syncLock = () => setLockHeld(isLoginLockHeld());
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === LOGIN_LOCK_STORAGE_KEY) {
-        syncLock();
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    const timerId = window.setInterval(syncLock, 1000);
-    return () => {
-      window.removeEventListener('storage', onStorage);
-      window.clearInterval(timerId);
-    };
-  }, []);
-
-  const retryDisabled = !onRetryLogin || retryStarted || lockHeld;
+  const retryDisabled = !onRetryLogin || retryStarted;
 
   const handleRetry = () => {
-    if (retryDisabled || isLoginLockHeld()) {
-      setLockHeld(true);
+    if (retryDisabled) {
       return;
     }
     setRetryStarted(true);

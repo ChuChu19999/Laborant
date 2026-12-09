@@ -148,19 +148,39 @@ export const clearAuthFailureState = (): void => {
   markAuthenticated();
 };
 
+export interface RedirectToLoginOptions {
+  /** Явный «Повторить вход»: сбросить lock/guard и всегда уйти на authorize. */
+  force?: boolean;
+}
+
 /**
  * Редирект на BFF OIDC login один раз на браузер (localStorage lock) и вкладку (sessionStorage).
- * Если lock занят другой вкладкой — только AccessDenied, без второго authorize.
+ * Без force: если lock/guard заняты — только AccessDenied, без второго authorize.
+ * С force (кнопка «Повторить вход»): очистить антишторм и начать новый login.
  */
-export const redirectToLogin = (): void => {
-  if (!tryAcquireLoginLock()) {
+export const redirectToLogin = (options?: RedirectToLoginOptions): void => {
+  const force = options?.force === true;
+
+  if (force) {
+    clearLoginLock();
+    clearLoginRedirectGuard();
+    clearSessionExpiredFlag();
+  } else if (!tryAcquireLoginLock()) {
+    signalSessionExpired();
+    return;
+  } else if (hasLoginRedirectGuard()) {
     signalSessionExpired();
     return;
   }
-  if (hasLoginRedirectGuard()) {
-    signalSessionExpired();
-    return;
+
+  if (force) {
+    try {
+      localStorage.setItem(LOGIN_LOCK_STORAGE_KEY, String(Date.now()));
+    } catch {
+      // ignore
+    }
   }
+
   setLoginRedirectGuard();
 
   const path = window.location.pathname;
