@@ -375,6 +375,14 @@
   box-sizing: border-box;
 }
 
+.sampling-locations-column-spinner {
+  width: 100%;
+}
+
+.sampling-locations-column-spinner-placeholder {
+  min-height: 120px;
+}
+
 .sampling-locations-empty h4 {
   margin-bottom: 8px;
   font-family: 'HeliosCondC';

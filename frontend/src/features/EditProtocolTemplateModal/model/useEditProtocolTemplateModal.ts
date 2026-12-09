@@ -68,9 +68,12 @@ export const useEditProtocolTemplateModal = ({
   const updateTemplateMutation = useUpdateProtocolTemplate();
   const saveExcelSectionMutation = useSaveProtocolTemplateExcelSection();
 
-  const { data: availableTemplates = [], isLoading: templatesLoading } =
-    useAvailableProtocolTemplates(laboratoryId, departmentId, open && !!laboratoryId);
-  const templates = availableTemplates.filter(t => !t.deleted_at);
+  const { data: templates = [], isLoading: templatesLoading } = useAvailableProtocolTemplates(
+    laboratoryId,
+    departmentId,
+    open && !!laboratoryId,
+    false
+  );
 
   const { data: activeTemplate, isLoading: templateLoading } = useProtocolTemplate(
     selectedTemplateId,

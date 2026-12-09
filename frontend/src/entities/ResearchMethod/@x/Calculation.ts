@@ -13,7 +13,6 @@ export {
   isFractionalOilMethod,
   isFractionalCondensateMethod,
   isFractionalUmtsikMethod,
-  umtsikFractionalErrorForField,
   normalizeFractionalKey,
   CHLORIDE_SALTS_RESULT_DISPLAY_KEY,
   isChlorideSaltsResearchMethod,

@@ -50,10 +50,12 @@ export const useEditReportTemplateModal = ({
   const updateTemplateMutation = useUpdateReportTemplate();
   const loading = createTemplateMutation.isPending || updateTemplateMutation.isPending;
 
-  const { data: availableTemplates = [], isLoading: templatesLoading } =
-    useAvailableReportTemplates(laboratoryId, departmentId, open && !!laboratoryId);
-
-  const templates = availableTemplates.filter(t => !t.deleted_at);
+  const { data: templates = [], isLoading: templatesLoading } = useAvailableReportTemplates(
+    laboratoryId,
+    departmentId,
+    open && !!laboratoryId,
+    false
+  );
 
   const { data: activeTemplate, isLoading: templateLoading } = useReportTemplate(
     selectedTemplateId,

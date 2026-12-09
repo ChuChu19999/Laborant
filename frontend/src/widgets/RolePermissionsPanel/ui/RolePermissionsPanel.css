@@ -24,6 +24,20 @@
   box-sizing: border-box;
 }
 
+.role-permissions-pending {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+  box-sizing: border-box;
+}
+
+.role-permissions-pending-placeholder {
+  min-height: 160px;
+  min-width: 120px;
+}
+
 .role-permissions-section {
   display: flex;
   flex-direction: column;

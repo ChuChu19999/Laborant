@@ -67,7 +67,10 @@ async def list_report_templates(
     "/report-templates/available/",
     response_model=list[ReportTemplateResponse],
     summary="Получение доступных шаблонов отчётов",
-    description=("Возвращает список доступных шаблонов отчётов для указанной лаборатории и подразделения."),
+    description=(
+        "Возвращает список доступных шаблонов отчётов для указанной лаборатории и подразделения. "
+        "По умолчанию только активные; include_deleted=true — если нужны soft-deleted."
+    ),
     responses={
         200: {"description": "Список доступных шаблонов успешно получен"},
         403: {"description": "Отказано в доступе"},
@@ -79,13 +82,17 @@ async def get_available_report_templates(
     effective: UserPermissions,
     laboratory_id: int = Query(..., description="ID лаборатории"),
     department_id: int | None = Query(None, description="ID подразделения"),
+    include_deleted: bool = Query(
+        False,
+        description="Включать soft-deleted шаблоны",
+    ),
 ):
     enforce_lab_management_access(effective, laboratory_id, department_id)
     templates, _ = await get_report_templates(
         db,
         laboratory_id=laboratory_id,
         department_id=department_id,
-        include_deleted=True,
+        include_deleted=include_deleted,
     )
     return templates
 

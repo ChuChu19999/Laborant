@@ -29,6 +29,7 @@ from services.research import (
 )
 from services.sample.service import require_sample_by_id
 from services.visibility import validate_lab_and_department
+from utils.calculation.fractional_errors import fractional_measurement_errors_from_result
 
 EquipmentIdEntry = int | dict[str, Any]
 
@@ -106,9 +107,16 @@ def build_calculation_response(
 ) -> CalculationResponse:
     """Собрать CalculationResponse из ORM-расчёта и списка оборудования."""
     response = CalculationResponse.model_validate(calculation)
-    if equipment is None:
+    updates: dict[str, Any] = {}
+    method_name = calculation.research_method.name if calculation.research_method else None
+    measurement_errors = fractional_measurement_errors_from_result(method_name, calculation.result)
+    if measurement_errors is not None:
+        updates["measurement_errors"] = measurement_errors
+    if equipment is not None:
+        updates["equipment"] = [EquipmentBrief.model_validate(item) for item in equipment]
+    if not updates:
         return response
-    return response.model_copy(update={"equipment": [EquipmentBrief.model_validate(item) for item in equipment]})
+    return response.model_copy(update=updates)
 
 
 def _equipment_list_from_map(

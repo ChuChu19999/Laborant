@@ -33,6 +33,10 @@ from services.test_object import (
     get_protocol_abbreviations_by_names,
     pick_first_protocol_abbreviation,
 )
+from utils.calculation.fractional_errors import (
+    condensate_error_for_field,
+    oil_error_for_field,
+)
 from utils.calculation.fractional_keys import normalize_fractional_key
 from utils.date import ensure_datetime
 from utils.excel_typing import require_worksheet
@@ -1070,15 +1074,6 @@ def _iter_fractional_oil_rows(calc: Calculation) -> list[tuple[str, str, str, st
     if not isinstance(result_data, dict):
         return []
 
-    error_map = {
-        "Температура н.к.": "±5",
-        "Выход фракций до 100 ℃": "±1,4",
-        "Выход фракций до 150 ℃": "±1,4",
-        "Выход фракций до 200 ℃": "±1,4",
-        "Выход фракций до 250 ℃": "±1,4",
-        "Выход фракций до 270 ℃": "±1,4",
-        "Выход фракций до 300 ℃": "±1,4",
-    }
     fields = [
         "Температура н.к.",
         "Выход фракций до 100 ℃",
@@ -1108,7 +1103,7 @@ def _iter_fractional_oil_rows(calc: Calculation) -> list[tuple[str, str, str, st
         else:
             name = field.replace("Выход фракций до ", "")
             unit = ""
-        rows.append((name, unit, result_text, error_map.get(field, "-")))
+        rows.append((name, unit, result_text, oil_error_for_field(field)))
     return rows
 
 
@@ -1131,14 +1126,6 @@ def _iter_fractional_condensate_rows(
         normalized_data[normalized_key] = value
     result_data = normalized_data
 
-    error_map = {
-        "Температура н.к.": "±5",
-        "10% отгона при температуре": "±4",
-        "50% отгона при температуре": "±2",
-        "90% отгона при температуре": "±5",
-        "Температура к.к.": None,
-        "Объёмная доля остатка": "±0,3",
-    }
     fields = [
         "Температура н.к.",
         "5% отгона при температуре",
@@ -1192,13 +1179,7 @@ def _iter_fractional_condensate_rows(
             name = field[0].upper() + field[1:] if field else field
             unit = ""
 
-        if field == "Температура к.к.":
-            error = _condensate_kk_measurement_error(raw)
-        else:
-            error = error_map.get(field, "-")
-            if error is None:
-                error = "-"
-        rows.append((name, unit, result_text, error))
+        rows.append((name, unit, result_text, condensate_error_for_field(field, raw)))
     return rows
 
 
@@ -1514,22 +1495,6 @@ def _collect_valid_calculations(samples: list[Sample]) -> list[Calculation]:
 
     valid_calculations.sort(key=get_sort_key)
     return valid_calculations
-
-
-def _condensate_kk_measurement_error(field_value) -> str:
-    """Вернуть погрешность для температуры к.к. фракционного состава конденсата."""
-    if field_value is None:
-        return "±7"
-    text = str(field_value).strip().lower()
-    if "выше 360" in text:
-        return "-"
-    try:
-        numeric_value = float(str(field_value).replace(",", "."))
-        if isinstance(numeric_value, (int, float)) and numeric_value > 360:
-            return "-"
-    except (ValueError, TypeError):
-        pass
-    return "±7"
 
 
 # План колонок таблицы 1 (сохраняется до финального copy_column_dimensions).

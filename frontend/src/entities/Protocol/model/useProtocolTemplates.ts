@@ -2,20 +2,21 @@ import { keepPreviousData } from '@tanstack/react-query';
 import { useAutoRefetchQuery } from '@/shared/model';
 import { protocolKeys, protocolsApi, type ProtocolTemplate } from '../api';
 
-/** Загружает доступные шаблоны протоколов для создания. */
+/** Загружает доступные шаблоны протоколов для select. */
 export const useAvailableProtocolTemplates = (
   laboratoryId: number | undefined,
   departmentId: number | undefined,
-  enabled = true
+  enabled = true,
+  includeDeleted = false
 ) => {
   const isQueryEnabled = enabled && laboratoryId != null;
   return useAutoRefetchQuery<ProtocolTemplate[]>(
-    protocolKeys.templates.available(laboratoryId, departmentId),
+    protocolKeys.templates.available(laboratoryId, departmentId, includeDeleted),
     () => {
       if (laboratoryId == null) {
         return Promise.reject(new Error('Laboratory id is required'));
       }
-      return protocolsApi.getAvailableProtocolTemplates(laboratoryId, departmentId);
+      return protocolsApi.getAvailableProtocolTemplates(laboratoryId, departmentId, includeDeleted);
     },
     { enabled: isQueryEnabled, placeholderData: keepPreviousData }
   );

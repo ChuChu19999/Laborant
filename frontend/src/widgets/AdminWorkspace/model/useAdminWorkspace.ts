@@ -173,10 +173,6 @@ export const useAdminWorkspace = () => {
   }, [selectedMethodId]);
 
   const handleBack = () => {
-    if (labId != null && Number.isFinite(labId)) {
-      void navigate(`/laboratory-management?viewMode=departments&laboratoryId=${labId}`);
-      return;
-    }
     void navigate('/laboratory-management');
   };
 
@@ -186,10 +182,6 @@ export const useAdminWorkspace = () => {
       {
         label: 'Управление лабораториями',
         onClick: () => {
-          if (labId != null && Number.isFinite(labId)) {
-            void navigate(`/laboratory-management?viewMode=departments&laboratoryId=${labId}`);
-            return;
-          }
           void navigate('/laboratory-management');
         },
       },

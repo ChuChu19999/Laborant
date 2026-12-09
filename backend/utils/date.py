@@ -1,8 +1,10 @@
 from __future__ import annotations
 from datetime import date, datetime
+import logging
 from typing import cast
 import pendulum
-from core.logger import logger
+
+logger = logging.getLogger(__name__)
 
 
 def _parse_pendulum(date_str: str, *, naive: bool) -> pendulum.DateTime:

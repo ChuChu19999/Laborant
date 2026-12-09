@@ -476,7 +476,7 @@ Verify: `LaboratoryResponse.model_validate` с `laboratory_location=None` OK. О
 | `repositories.py` | commit / HTTP / fastapi / верхние слои / доменные raise; независимость repos (только `repositories.base`) |
 | `schemas.py` | static (Optional+max_length Annotated, Pydantic V1, импорты) + **runtime** nullable constraints (`schemas_runtime.py`) |
 | `services.py` | commit / HTTPException / fastapi / httpx / api / core.deps / core.responses / legacy query; **AST:** `update_*` после `flush_entity` без re-fetch ORM |
-| `utils.py` | commit / HTTP / fastapi / httpx / services / api / repositories / core (кроме `core.logger`) / доменные raise |
+| `utils.py` | commit / HTTP / fastapi / httpx / services / api / repositories / core / доменные raise |
 
 - `assert_all_self_checks()` в `main.py` lifespan и шаг `python check.py`.
 - Отчёт группирует ошибки по слою (`[api]`, `[core]`, …).
@@ -1322,12 +1322,12 @@ Verify: `npm run lint` OK.
 - `RefractionTablesPanel`: `selectedMethod` / модалка в state — осознанно без query (deep link не требуется); менять только по отдельному запросу.
 - `HelpPage` — `<a>` без `href` у «системы поддержки пользователей» (§24): URL поддержки нет; не добавлять пустую ссылку без адреса от заказчика.
 - Хвост §8 `CreateAnimatedAntdIcon` / `preserveCursorPosition` / internal lib barrel `CreateResearchMethodModal` — закрыт в §27.
-- Report / Protocol `available` — оба `include_deleted=True` на backend; select в `EditReportTemplateModal` / `EditProtocolTemplateModal` фильтрует активные на UI (`!deleted_at`). Не менять без отдельного решения.
+- Report / Protocol `available` — закрыто в §206: query `include_deleted` (default false); формы протокола запрашивают `true`, редакторы шаблонов — `false` без фильтра на UI.
 - Хвост available-шаблонов / `menu` / `useCallback` — закрыт в §28.
 - Хвост §32 простой CRUD / мёртвые paginated template-hooks / `expandMenu` sync / пустой `CalculationsWorkspace/lib` — закрыт в §36; enriched protocol/calculation/role/test_object и sample list не трогать без отдельного решения.
 - health остаётся тонким handler в api (§29 / §36); не требовать `services.meta` без бизнеса.
 - `@IsAuthenticated` в self_check fail — не включать, пока декораторы закомментированы (intentional_do_not_touch); включать только после решения раскомментировать auth на api.
-- `utils` → `core.logger` — исключение self_check / факт кода; полный отрыв utils от core — отдельное решение.
+- `utils` → `core.logger` — закрыто в §207: stdlib `logging.getLogger` в utils; self_check и import-linter запрещают любой `core`.
 - Single-select фильтры таблиц (например `is_accredited` в Protocols) — без **Ок**/**Отмена**; паттерн §85 только для `mode="multiple"` (как SmartCard).
 
 ---
@@ -1809,7 +1809,7 @@ Verify: `npm run lint` OK.
 
 **WONT_FIX:** `transition: all` в `CalculationResultCard.css` (исключение пользователя); ужесточение Keycloak JWT (прежнее решение пользователя).
 
-**Не входило / ждёт решения:** перенос карт погрешностей конденсата/нефти/УМТСиК в единый ответ API вместо дубля FE/BE; перезаливка методов в БД.
+**Не входило / ждёт решения:** перезаливка методов в БД. Карты погрешностей ФС → единый API — закрыто в §208.
 
 #### §187. Кнопка «Сформировать» без шаблона протокола (04.12.2026)
 
@@ -1991,4 +1991,84 @@ Verify: `npm run lint` OK.
 
 **Не входило / ждёт решения:** ужесточение cold-start lock до `/me` (низкий приоритет).
 
+#### §203. SamplingLocations: без LoadingCard при смене филиала (08.12.2026)
+
+**Причина:** `isPlaceholderData` подменял колонки мест/режимов на `LoadingCard` → моргушка-лоадер при переключении филиалов.
+
+**Сделано:** компактный `Spin` в зоне колонки; чужой placeholder-список в UI не отдаём (пустой массив).
+
+**Не входило / ждёт решения:** —
+
+#### §204. RolePermissions / LaboratoryManagement / Refraction: Spin вместо LoadingCard на placeholder (08.12.2026)
+
+**Причина:** смена роли / лаборатории / scope методов преломления сносила контент в полный `LoadingCard` при `isPlaceholderData`.
+
+**Сделано:** каркас (Layout + NavigationBar) остаётся; в зоне данных — компактный `Spin`.
+
+**Не входило / ждёт решения:** —
+
+#### §205. Admin → «Управление лабораториями» на корень LM (08.12.2026)
+
+**Причина:** breadcrumb и Назад из Admin вели на `?viewMode=departments&laboratoryId=…`, из‑за чего нельзя было открыть список лабораторий с admin-экрана.
+
+**Сделано:** и breadcrumb, и back → `/laboratory-management` без query. Deep-link departments остаётся при выборе лаборатории внутри LM.
+
+**Не входило / ждёт решения:** —
+
+#### §206. available-шаблоны: `include_deleted` в контракте API (08.12.2026)
+
+**Причина:** `/protocol-templates/available/` и `/report-templates/available/` всегда отдавали soft-deleted; редакторы шаблонов резали `!deleted_at` на UI.
+
+**Сделано:**
+
+- Query `include_deleted` (default `false`) на обоих available-эндпоинтах.
+- FE: параметр в API / queryKey / hooks; Create/Edit Protocol — `true` (метка «Устаревший»); Edit Protocol/Report Template — `false`, без клиентского фильтра.
+
+**Не входило / ждёт решения:** —
+
+#### §207. utils: логирование через stdlib, без `core.logger` (08.12.2026)
+
+**Причина:** `utils` импортировал `core.logger` (дыра слоя); исключение в self_check.
+
+**Сделано:**
+
+- `utils/date.py`, `fixtures.py`, `calculation/engine.py`, `protocol/template_markers.py` — `logging.getLogger(__name__)`.
+- self_check: запрет любого импорта `core` из utils.
+- import-linter: `utils` ↛ `core`.
+- rules: явный канон логирования в utils; убран пример «utils → logger» как допустимого исключения.
+
+**Не входило / ждёт решения:** —
+
+#### §208. Погрешности ФС: один источник на backend (08.12.2026)
+
+**Причина:** карты ± для фракционного состава дублировались на FE (`formatFractionalError` / `umtsikFractionalErrorForField`) и BE (export / generator / umtsik_errors).
+
+**Сделано:**
+
+- `utils/calculation/fractional_errors.py` — единая сборка карты погрешностей (конденсат / нефть / УМТСиК).
+- `CalculateResponse` / `CalculationResponse`: поле `measurement_errors` (считается при ответе, без миграции БД).
+- export / protocol generator / fractional calculate / `build_calculation_response` — через общий модуль.
+- FE таблица рисует `measurement_errors` из API; клиентские карты УМТСиК/конденсата удалены.
+
+**Не входило / ждёт решения:** —
+
+#### §209. Протоколы: «Сформировать» всегда видна, disabled серый (08.12.2026)
+
+**Причина:** без расчётов кнопка скрывалась; при disabled из‑за `!important` синего оставалась синей.
+
+**Сделано:** кнопка всегда (если передан handler); disabled без расчётов / без шаблона + tooltip; серый disabled в CSS.
+
+**Не входило / ждёт решения:** —
+
+#### §210. AccessDenied: «Повторить вход» не блокируется login-lock (09.12.2026)
+
+**Причина:** после сбоя входа оставались `laborant_bff_login_lock` / `session_expired` / guard; `redirectToLogin` при живом lock молча выходил, кнопка на AccessDenied становилась серой и не запускала authorize. Ручная очистка storage «лечила».
+
+**Сделано:**
+
+- `redirectToLogin({ force: true })` — сброс lock/guard/session_expired и новый login.
+- `retryLogin` только `force` (без снятия AccessDenied до ухода со страницы).
+- AccessDenied: убрана блокировка кнопки по чужому/своему lock (антишторм остаётся для авто-redirect).
+
+**Не входило / ждёт решения:** —
 

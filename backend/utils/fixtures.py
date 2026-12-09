@@ -1,8 +1,10 @@
 from __future__ import annotations
+import logging
 from pathlib import Path
 from typing import Any
 import orjson
-from core.logger import logger
+
+logger = logging.getLogger(__name__)
 
 FIXTURES_BASE_PATH = Path(__file__).parent.parent / "research_methods_fixtures"
 

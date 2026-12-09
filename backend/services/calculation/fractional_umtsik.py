@@ -246,7 +246,7 @@ def calculate_fs_dgkl(input_data: dict[str, Any]) -> CalculateResponse:
             continue
         intermediate[field_name] = _format_temp_str(value, half_degree=True)
 
-    return _build_fractional_response(intermediate)
+    return _build_fractional_response(intermediate, method_name=METHOD_FRACTIONAL_DGKL)
 
 
 def calculate_fs_gasoline(input_data: dict[str, Any]) -> CalculateResponse:
@@ -294,7 +294,7 @@ def calculate_fs_gasoline(input_data: dict[str, Any]) -> CalculateResponse:
     if residue is not None and _is_nonempty_numeric(residue):
         intermediate["Остаток"] = _format_one_decimal_str(residue)
 
-    return _build_fractional_response(intermediate)
+    return _build_fractional_response(intermediate, method_name=METHOD_FRACTIONAL_GASOLINE)
 
 
 def calculate_fs_diesel(input_data: dict[str, Any]) -> CalculateResponse:
@@ -334,7 +334,7 @@ def calculate_fs_diesel(input_data: dict[str, Any]) -> CalculateResponse:
         if averaged_t is not None:
             intermediate[f"tкор {label}"] = _format_temp_str(averaged_t, half_degree=True)
 
-    return _build_fractional_response(intermediate)
+    return _build_fractional_response(intermediate, method_name=METHOD_FRACTIONAL_DIESEL)
 
 
 def calculate_fs_kgs(input_data: dict[str, Any]) -> CalculateResponse:
@@ -376,7 +376,7 @@ def calculate_fs_kgs(input_data: dict[str, Any]) -> CalculateResponse:
         if averaged_t is not None:
             intermediate[f"tкор {label}"] = _format_temp_str(averaged_t, half_degree=True)
 
-    return _build_fractional_response(intermediate)
+    return _build_fractional_response(intermediate, method_name=METHOD_FRACTIONAL_KGS)
 
 
 def calculate_fractional_umtsik(

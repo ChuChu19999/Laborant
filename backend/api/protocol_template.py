@@ -71,7 +71,10 @@ async def list_protocol_templates(
     "/protocol-templates/available/",
     response_model=list[ProtocolTemplateResponse],
     summary="Получение доступных шаблонов протоколов",
-    description="Возвращает список доступных шаблонов протоколов для выбранной лаборатории и подразделения.",
+    description=(
+        "Возвращает список доступных шаблонов протоколов для выбранной лаборатории и подразделения. "
+        "По умолчанию только активные; include_deleted=true — для формы протокола с устаревшими версиями."
+    ),
     responses={
         200: {"description": "Список шаблонов протоколов успешно получен"},
         403: {"description": "Отказано в доступе"},
@@ -83,13 +86,17 @@ async def get_available_protocol_templates(
     effective: UserPermissions,
     laboratory_id: int = Query(..., description="ID лаборатории"),
     department_id: int | None = Query(None, description="ID подразделения"),
+    include_deleted: bool = Query(
+        False,
+        description="Включать soft-deleted шаблоны (форма протокола с меткой «Устаревший»)",
+    ),
 ):
     enforce_crud_access(effective, "protocols", "read", laboratory_id, department_id)
     items, _total = await get_protocol_templates(
         db,
         laboratory_id=laboratory_id,
         department_id=department_id,
-        include_deleted=True,
+        include_deleted=include_deleted,
     )
     return items
 

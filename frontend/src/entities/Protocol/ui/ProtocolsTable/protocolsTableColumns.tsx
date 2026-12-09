@@ -90,7 +90,13 @@ export function createProtocolsTableColumns({
       header: 'Действия',
       cell: ({ row }) => {
         const hasTemplate = Boolean(row.original.protocol_template_id);
-        const showGenerate = Boolean(onGenerateExcel) && row.original.has_undeleted_calculations;
+        const hasCalculations = Boolean(row.original.has_undeleted_calculations);
+        const canGenerate = hasTemplate && hasCalculations;
+        const generateDisabledReason = !hasCalculations
+          ? 'Нет расчётов по пробам протокола'
+          : !hasTemplate
+            ? 'Не выбран шаблон протокола'
+            : null;
         const generateButton = (
           <Button
             type="text"
@@ -98,7 +104,7 @@ export function createProtocolsTableColumns({
             icon={<FileExcelOutlined />}
             onClick={() => onGenerateExcelClick(row.original.id)}
             loading={generatingProtocols.has(row.original.id)}
-            disabled={!hasTemplate}
+            disabled={!canGenerate}
             className="protocols-table-edit-button"
           >
             Сформировать
@@ -107,14 +113,15 @@ export function createProtocolsTableColumns({
 
         return (
           <div className="protocols-table-actions">
-            {showGenerate &&
-              (hasTemplate ? (
-                generateButton
-              ) : (
-                <Tooltip title="Не выбран шаблон протокола" placement="top">
+            {onGenerateExcel ? (
+              generateDisabledReason ? (
+                <Tooltip title={generateDisabledReason} placement="top">
                   {generateButton}
                 </Tooltip>
-              ))}
+              ) : (
+                generateButton
+              )
+            ) : null}
             {canUpdate && (
               <Button
                 type="text"

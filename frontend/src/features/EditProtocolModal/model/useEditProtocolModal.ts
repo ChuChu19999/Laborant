@@ -124,7 +124,8 @@ export const useEditProtocolModal = ({
   const { data: templates = [], isLoading: templatesLoading } = useAvailableProtocolTemplates(
     laboratoryId,
     departmentId,
-    !!laboratoryId
+    !!laboratoryId,
+    true
   );
   const { data: samplesData, isLoading: samplesLoading } = useSamplesForProtocol(
     laboratoryId,

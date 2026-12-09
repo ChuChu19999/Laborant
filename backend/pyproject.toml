@@ -186,10 +186,10 @@ forbidden_modules = ["schemas", "services", "repositories", "api"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
-name = "utils must not import services / api / repositories"
+name = "utils must not import services / api / repositories / core"
 type = "forbidden"
 source_modules = ["utils"]
-forbidden_modules = ["services", "api", "repositories"]
+forbidden_modules = ["services", "api", "repositories", "core"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]

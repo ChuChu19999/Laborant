@@ -12,7 +12,6 @@ export {
   isFractionalOilMethod,
   isFractionalCondensateMethod,
   isFractionalUmtsikMethod,
-  umtsikFractionalErrorForField,
   normalizeFractionalKey,
   getCardParallelLabel,
   type ConvergenceStepDisplay,

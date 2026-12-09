@@ -13,6 +13,7 @@ import { BarChartOutlined } from '@/shared/ui/icons';
 import { Layout } from '@/shared/ui/Layout';
 import { LoadingCard } from '@/shared/ui/LoadingCard';
 import { NavigationBar } from '@/shared/ui/NavigationBar';
+import { Spin } from '@/shared/ui/Spin';
 import { useLaboratoryManagement } from '../model/useLaboratoryManagement';
 import './LaboratoryManagement.css';
 
@@ -66,7 +67,11 @@ const LaboratoryManagement = ({ onBack }: LaboratoryManagementProps) => {
         ) : panel.viewMode === 'departments' &&
           panel.isLoading &&
           panel.departments.length === 0 ? (
-          <LoadingCard loading={panel.isLoading} />
+          <div className="laboratory-management-pending">
+            <Spin spinning>
+              <div className="laboratory-management-pending-placeholder" aria-hidden />
+            </Spin>
+          </div>
         ) : panel.departments.length === 0 ? (
           <div className="empty-departments-choice">
             <div className="empty-departments-content">

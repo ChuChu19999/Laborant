@@ -6,16 +6,17 @@ import { reportKeys, reportsApi, type ReportTemplate } from '../api';
 export const useAvailableReportTemplates = (
   laboratoryId: number | undefined,
   departmentId: number | undefined,
-  enabled = true
+  enabled = true,
+  includeDeleted = false
 ) => {
   const isQueryEnabled = enabled && laboratoryId != null;
   return useAutoRefetchQuery<ReportTemplate[]>(
-    reportKeys.available(laboratoryId, departmentId),
+    reportKeys.available(laboratoryId, departmentId, includeDeleted),
     () => {
       if (laboratoryId == null) {
         return Promise.reject(new Error('Laboratory id is required'));
       }
-      return reportsApi.getAvailableReportTemplates(laboratoryId, departmentId);
+      return reportsApi.getAvailableReportTemplates(laboratoryId, departmentId, includeDeleted);
     },
     { enabled: isQueryEnabled, placeholderData: keepPreviousData }
   );

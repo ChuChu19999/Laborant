@@ -36,12 +36,8 @@ _PATTERNS: tuple[PatternSpec, ...] = (
         "utils не импортирует repositories",
     ),
     (
-        re.compile(r"^\s*(?:from\s+core\.(?!logger\b)|import\s+core\.(?!logger\b))", re.MULTILINE),
-        "utils не импортирует core (кроме core.logger)",
-    ),
-    (
-        re.compile(r"^\s*from\s+core\s+import\b", re.MULTILINE),
-        "utils не импортирует пакет core целиком",
+        re.compile(r"^\s*(?:from\s+core\b|import\s+core\b)", re.MULTILINE),
+        "utils не импортирует core (логирование — stdlib logging.getLogger)",
     ),
     (
         re.compile(r"\braise\s+(?:NotFoundError|DomainValidationError|ConflictError)\b"),

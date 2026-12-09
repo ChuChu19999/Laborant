@@ -92,7 +92,12 @@ export const createCalculationsTableColumns = ({
       const error = row.original.measurement_error;
       const methodName = row.original.research_method?.name;
       const result = row.original.result;
-      return formatFractionalError(error, methodName, result || null);
+      return formatFractionalError(
+        error,
+        methodName,
+        result || null,
+        row.original.measurement_errors
+      );
     },
     enableSorting: false,
     size: 65,

@@ -2,6 +2,19 @@
   padding: 0;
 }
 
+.laboratory-management-pending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  box-sizing: border-box;
+}
+
+.laboratory-management-pending-placeholder {
+  min-height: 160px;
+  min-width: 120px;
+}
+
 .laboratory-management .laboratory-management-laboratories-grid,
 .laboratory-management .laboratory-management-departments-grid {
   padding: 20px;

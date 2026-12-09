@@ -3,6 +3,7 @@ import base64
 import contextlib
 from copy import copy
 from io import BytesIO
+import logging
 from math import ceil
 import re
 import openpyxl
@@ -11,9 +12,10 @@ from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.worksheet.cell_range import CellRange
 from openpyxl.worksheet.dimensions import RowDimension
 from openpyxl.worksheet.worksheet import Worksheet
-from core.logger import logger
 from utils.calculation.result_display import get_chloride_salts_result_display
 from utils.excel_typing import as_writable_cell
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_ROW_HEIGHT = 21  # Стандартная высота строки в пикселях
 

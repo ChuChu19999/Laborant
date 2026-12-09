@@ -3,14 +3,22 @@ import { DepartmentCard } from '@/entities/Department';
 import { LaboratoryCard } from '@/entities/Laboratory';
 import { DICTIONARY_PAGE_HINTS } from '@/entities/Role';
 import { Layout } from '@/shared/ui/Layout';
-import { LoadingCard } from '@/shared/ui/LoadingCard';
 import { NavigationBar } from '@/shared/ui/NavigationBar';
 import { PageHint } from '@/shared/ui/PageHint';
+import { Spin } from '@/shared/ui/Spin';
 import {
   REFRACTION_SECTION_TITLE,
   useRefractionTablesPanel,
 } from '../model/useRefractionTablesPanel';
 import './RefractionTablesPanel.css';
+
+const PanelPendingSpin = () => (
+  <div className="refraction-tables-panel-pending">
+    <Spin spinning>
+      <div className="refraction-tables-panel-pending-placeholder" aria-hidden />
+    </Spin>
+  </div>
+);
 
 const RefractionTablesPanel = () => {
   const {
@@ -61,7 +69,7 @@ const RefractionTablesPanel = () => {
     return (
       <Layout title={REFRACTION_SECTION_TITLE}>
         <NavigationBar breadcrumbs={breadcrumbs} onBack={handleBack} showBack={true} />
-        <LoadingCard loading />
+        <PanelPendingSpin />
       </Layout>
     );
   }
@@ -94,7 +102,7 @@ const RefractionTablesPanel = () => {
       <div className="refraction-tables-panel-content">
         <PageHint>{DICTIONARY_PAGE_HINTS.refraction_tables}</PageHint>
         {methodsLoading && refractionMethods.length === 0 ? (
-          <LoadingCard loading />
+          <PanelPendingSpin />
         ) : refractionMethods.length === 0 ? (
           <p className="refraction-tables-panel-empty">Нет методов «Массовая доля нефти».</p>
         ) : (

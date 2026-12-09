@@ -21,9 +21,9 @@ import {
   ExperimentOutlined,
 } from '@/shared/ui/icons';
 import { Layout } from '@/shared/ui/Layout';
-import { LoadingCard } from '@/shared/ui/LoadingCard';
 import { NavigationBar } from '@/shared/ui/NavigationBar';
 import { PageHint } from '@/shared/ui/PageHint';
+import { Spin } from '@/shared/ui/Spin';
 import { Tooltip } from '@/shared/ui/Tooltip';
 import type { SamplingLocationsPanelModalsApi } from '../model/useSamplingLocationsPanelModals';
 import type { SamplingLocation } from '@/entities/SamplingLocation';
@@ -280,8 +280,13 @@ const SamplingLocationsWorkspaceView = ({
 
                   {selectedBranch &&
                   (isSamplingLocationsLoading || isSamplingLocationsPlaceholder) ? (
-                    <div className="sampling-locations-empty">
-                      <LoadingCard loading />
+                    <div className="sampling-locations-empty sampling-locations-column-spinner">
+                      <Spin spinning>
+                        <div
+                          className="sampling-locations-column-spinner-placeholder"
+                          aria-hidden
+                        />
+                      </Spin>
                     </div>
                   ) : samplingLocations.length === 0 ? (
                     <div className="sampling-locations-empty">
@@ -348,8 +353,13 @@ const SamplingLocationsWorkspaceView = ({
                   </div>
 
                   {selectedBranch && (isWellModesLoading || isWellModesPlaceholder) ? (
-                    <div className="sampling-locations-empty">
-                      <LoadingCard loading />
+                    <div className="sampling-locations-empty sampling-locations-column-spinner">
+                      <Spin spinning>
+                        <div
+                          className="sampling-locations-column-spinner-placeholder"
+                          aria-hidden
+                        />
+                      </Spin>
                     </div>
                   ) : wellModes.length === 0 ? (
                     <div className="sampling-locations-empty">

@@ -19,6 +19,7 @@ export interface CalculationResult {
   result_reference?: string;
   result_display?: string;
   measurement_error?: string;
+  measurement_errors?: Record<string, string>;
   unit?: string;
   convergence?: string;
   intermediate_results?: Record<string, string | IntermediateResultValue>;
@@ -66,6 +67,7 @@ export interface Calculation {
   result: string;
   executor: string;
   measurement_error?: string;
+  measurement_errors?: Record<string, string>;
   unit?: string;
   laboratory_activity_date: string;
   research_method?: {

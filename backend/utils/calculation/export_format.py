@@ -8,11 +8,9 @@ from utils.calculation.constants import (
     METHOD_FRACTIONAL_OIL,
     is_fractional_composition_method,
 )
+from utils.calculation.fractional_errors import build_fractional_error_map
 from utils.calculation.fractional_keys import normalize_fractional_key
-from utils.calculation.fractional_umtsik_errors import (
-    is_umtsik_fractional_method,
-    umtsik_fractional_error_for_field,
-)
+from utils.calculation.fractional_umtsik_errors import is_umtsik_fractional_method
 from utils.calculation.result_display import get_chloride_salts_result_display
 
 _OIL_INTEGER_FIELDS = frozenset(
@@ -23,14 +21,6 @@ _OIL_INTEGER_FIELDS = frozenset(
     }
 )
 
-_CONDENSATE_ERROR_BY_FIELD: dict[str, str] = {
-    "Температура н.к.": "±5",
-    "10% отгона при температуре": "±4",
-    "50% отгона при температуре": "±2",
-    "90% отгона при температуре": "±5",
-    "Объёмная доля остатка": "±0,3",
-}
-
 
 def _format_number_with_minus(value: str) -> str:
     """Заменяет ведущий минус на слово «минус» для экспорта."""
@@ -40,20 +30,6 @@ def _format_number_with_minus(value: str) -> str:
 def _is_fractional_method(method_name: str) -> bool:
     """Проверить, что методика — фракционный состав."""
     return is_fractional_composition_method(method_name)
-
-
-def _get_condensate_kk_measurement_error(raw_value: Any) -> str:
-    """Погрешность температуры к.к. конденсата: «-» при значении выше 360."""
-    str_val = str(raw_value or "").strip().lower()
-    if str_val == "выше 360":
-        return "-"
-    try:
-        num = float(str(raw_value).replace(",", "."))
-        if num > 360:
-            return "-"
-    except (TypeError, ValueError):
-        pass
-    return "±7"
 
 
 def _round_value_for_oil_fractional(value: str, field_name: str) -> str:
@@ -144,41 +120,6 @@ def _format_fractional_result_text(result: str, method_name: str) -> str:
         return _format_number_with_minus(formatted)
 
 
-def _condensate_error_for_field(field_name: str, raw_value: Any) -> str:
-    """Вернуть погрешность показателя фракционного состава конденсата."""
-    if field_name == "Температура к.к.":
-        return _get_condensate_kk_measurement_error(raw_value)
-    return _CONDENSATE_ERROR_BY_FIELD.get(field_name, "-")
-
-
-def _oil_error_for_field(field_name: str) -> str:
-    """Вернуть погрешность показателя фракционного состава нефти."""
-    if field_name == "Температура н.к.":
-        return "±5"
-    lower_name = field_name.lower()
-    if "% отгона при температуре" in field_name or "выход фракций" in lower_name:
-        return "±1,4"
-    return "-"
-
-
-def _build_fractional_error_map(parsed_result: dict[str, Any], method_name: str) -> dict[str, str]:
-    """Собрать карту погрешностей по показателям фракционного результата."""
-    error_map: dict[str, str] = {}
-    is_condensate = method_name == METHOD_FRACTIONAL_CONDENSATE
-    is_oil = method_name == METHOD_FRACTIONAL_OIL
-    is_umtsik = is_umtsik_fractional_method(method_name)
-
-    for key, raw_value in parsed_result.items():
-        corrected_key = normalize_fractional_key(str(key))
-        if is_condensate:
-            error_map[corrected_key] = _condensate_error_for_field(corrected_key, raw_value)
-        elif is_oil:
-            error_map[corrected_key] = _oil_error_for_field(corrected_key)
-        elif is_umtsik:
-            error_map[corrected_key] = umtsik_fractional_error_for_field(method_name, corrected_key)
-    return error_map
-
-
 def _format_measurement_error_text(
     measurement_error: str | None,
     method_name: str,
@@ -194,7 +135,7 @@ def _format_measurement_error_text(
             try:
                 parsed_result = orjson.loads(result) if isinstance(result, str) else result
                 if isinstance(parsed_result, dict):
-                    error_map = _build_fractional_error_map(parsed_result, method_name)
+                    error_map = build_fractional_error_map(parsed_result, method_name)
                     error_lines: list[str] = []
                     for key, value in parsed_result.items():
                         corrected_key = normalize_fractional_key(str(key))

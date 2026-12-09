@@ -25,8 +25,18 @@ export const protocolKeys = {
     lists: () => [...protocolKeys.templates.all, 'list'] as const,
     list: (laboratoryId: number | undefined, departmentId: number | undefined) =>
       [...protocolKeys.templates.lists(), laboratoryId, departmentId] as const,
-    available: (laboratoryId: number | undefined, departmentId: number | undefined) =>
-      [...protocolKeys.templates.all, 'available', laboratoryId, departmentId] as const,
+    available: (
+      laboratoryId: number | undefined,
+      departmentId: number | undefined,
+      includeDeleted = false
+    ) =>
+      [
+        ...protocolKeys.templates.all,
+        'available',
+        laboratoryId,
+        departmentId,
+        includeDeleted,
+      ] as const,
     details: () => [...protocolKeys.templates.all, 'detail'] as const,
     detail: (id: number | null | undefined) => [...protocolKeys.templates.details(), id] as const,
     excelSection: (templateId: number, section: string) =>

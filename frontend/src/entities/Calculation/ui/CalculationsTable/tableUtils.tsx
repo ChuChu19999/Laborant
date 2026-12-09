@@ -6,7 +6,6 @@ import {
   roundValueForCondensateFractional,
   roundValueForOilFractional,
   roundValueForUmtsikFractional,
-  umtsikFractionalErrorForField,
 } from '@/entities/ResearchMethod/@x/Calculation';
 import { toDisplayString } from '@/shared/lib/formatting';
 import type { ResearchMethod } from '@/entities/ResearchMethod/@x/Calculation';
@@ -227,109 +226,51 @@ export const formatFractionalResult = (result: string, methodName?: string): Rea
   }
 };
 
-/** Возвращает погрешность для температуры к.к. конденсата. */
-export const getCondensateKkMeasurementError = (rawValue: unknown): string => {
-  const strVal = toDisplayString(rawValue).trim().toLowerCase();
-  if (strVal === 'выше 360') {
-    return '-';
-  }
-  const num = parseFloat(toDisplayString(rawValue).replace(',', '.'));
-  if (!isNaN(num) && num > 360) {
-    return '-';
-  }
-  return '±7';
-};
-
-/** Форматирует погрешность измерения, включая фракционный состав. */
+/** Форматирует погрешность измерения, включая фракционный состав из API. */
 export const formatFractionalError = (
   measurementError: string | null | undefined,
   methodName: string | undefined,
-  result: string | null | undefined
+  result: string | null | undefined,
+  measurementErrors?: Record<string, string> | null
 ): ReactNode => {
   const isFractionalComposition =
     methodName && methodName.toLowerCase().includes('фракционный состав');
 
-  if (isFractionalComposition && result) {
-    const isCondensate = isFractionalCondensateMethod(methodName);
-    const isOil = isFractionalOilMethod(methodName);
-    const isUmtsik = isFractionalUmtsikMethod(methodName);
+  if (isFractionalComposition && result && measurementErrors) {
+    try {
+      const parsedResult: unknown = typeof result === 'string' ? JSON.parse(result) : result;
+      if (parsedResult && typeof parsedResult === 'object') {
+        const resultRecord = parsedResult as Record<string, unknown>;
+        const errorValues = Object.entries(resultRecord)
+          .map(([key, value]) => {
+            const correctedKey = normalizeFractionalKey(key);
+            if (value !== null && value !== undefined && value !== '-') {
+              return {
+                key: correctedKey,
+                error: measurementErrors[correctedKey] || '-',
+              };
+            }
+            return null;
+          })
+          .filter((item): item is { key: string; error: string } => item !== null);
 
-    if (isCondensate || isOil || isUmtsik) {
-      try {
-        const parsedResult: unknown = typeof result === 'string' ? JSON.parse(result) : result;
-        if (parsedResult && typeof parsedResult === 'object') {
-          const resultRecord = parsedResult as Record<string, unknown>;
-          const errorMap: Record<string, string> = {};
+        if (errorValues.length === 0) return '-';
 
-          if (isCondensate) {
-            Object.keys(resultRecord).forEach(key => {
-              const correctedKey = normalizeFractionalKey(key);
-              if (correctedKey === 'Температура н.к.') {
-                errorMap[correctedKey] = '±5';
-              } else if (correctedKey === '10% отгона при температуре') {
-                errorMap[correctedKey] = '±4';
-              } else if (correctedKey === '50% отгона при температуре') {
-                errorMap[correctedKey] = '±2';
-              } else if (correctedKey === '90% отгона при температуре') {
-                errorMap[correctedKey] = '±5';
-              } else if (correctedKey === 'Объёмная доля остатка') {
-                errorMap[correctedKey] = '±0,3';
-              } else if (correctedKey === 'Температура к.к.') {
-                errorMap[correctedKey] = getCondensateKkMeasurementError(resultRecord[key]);
-              } else {
-                errorMap[correctedKey] = '-';
-              }
-            });
-          } else if (isOil) {
-            Object.keys(resultRecord).forEach(key => {
-              const correctedKey = normalizeFractionalKey(key);
-              if (correctedKey === 'Температура н.к.') {
-                errorMap[correctedKey] = '±5';
-              } else if (
-                correctedKey.includes('% отгона при температуре') ||
-                correctedKey.includes('выход фракций') ||
-                correctedKey.includes('Выход фракций')
-              ) {
-                errorMap[correctedKey] = '±1,4';
-              } else {
-                errorMap[correctedKey] = '-';
-              }
-            });
-          } else if (isUmtsik) {
-            Object.keys(resultRecord).forEach(key => {
-              const correctedKey = normalizeFractionalKey(key);
-              errorMap[correctedKey] = umtsikFractionalErrorForField(methodName, correctedKey);
-            });
-          }
-
-          const errorValues = Object.entries(resultRecord)
-            .map(([key, value]) => {
-              const correctedKey = normalizeFractionalKey(key);
-              if (value !== null && value !== undefined && value !== '-') {
-                return { key: correctedKey, error: errorMap[correctedKey] || '-' };
-              }
-              return null;
-            })
-            .filter((item): item is { key: string; error: string } => item !== null);
-
-          if (errorValues.length === 0) return '-';
-
-          return (
-            <div className="calculations-table-fractional-error-container">
-              {errorValues.map(item => (
-                <div key={item.key} className="calculations-table-fractional-error-item">
-                  {item.error}
-                </div>
-              ))}
-            </div>
-          );
-        }
-      } catch {
-        if (measurementError && measurementError !== '-') {
-          return `±${measurementError}`;
-        }
-        return '-';
+        return (
+          <div className="calculations-table-fractional-error-container">
+            {errorValues.map(item => (
+              <div key={item.key} className="calculations-table-fractional-error-item">
+                {item.error}
+              </div>
+            ))}
+          </div>
+        );
       }
+    } catch {
+      if (measurementError && measurementError !== '-') {
+        return `±${measurementError}`;
+      }
+      return '-';
     }
   }
 

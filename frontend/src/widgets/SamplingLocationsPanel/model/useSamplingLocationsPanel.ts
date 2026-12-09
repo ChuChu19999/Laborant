@@ -76,17 +76,23 @@ export const useSamplingLocationsPanel = (
     setSelectedBranch
   );
 
-  const samplingLocations = useMemo(
-    () =>
+  // При смене филиала keepPreviousData даёт чужой список — не показываем его в UI.
+  const samplingLocations = useMemo(() => {
+    if (isSamplingLocationsPlaceholder) {
+      return [];
+    }
+    return (
       samplingLocationsData?.items?.filter((location: SamplingLocation) => !location.deleted_at) ??
-      [],
-    [samplingLocationsData?.items]
-  );
+      []
+    );
+  }, [isSamplingLocationsPlaceholder, samplingLocationsData?.items]);
 
-  const wellModes = useMemo(
-    () => wellModesData?.items?.filter((mode: WellMode) => !mode.deleted_at) ?? [],
-    [wellModesData?.items]
-  );
+  const wellModes = useMemo(() => {
+    if (isWellModesPlaceholder) {
+      return [];
+    }
+    return wellModesData?.items?.filter((mode: WellMode) => !mode.deleted_at) ?? [];
+  }, [isWellModesPlaceholder, wellModesData?.items]);
 
   const department = useMemo(() => {
     if (!deptId || !departments) return null;

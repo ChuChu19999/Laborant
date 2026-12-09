@@ -248,10 +248,12 @@ export const protocolsApi = {
 
   getAvailableProtocolTemplates: async (
     laboratoryId: number,
-    departmentId?: number
+    departmentId?: number,
+    includeDeleted = false
   ): Promise<ProtocolTemplate[]> => {
     const params: Record<string, unknown> = {
       laboratory_id: laboratoryId,
+      include_deleted: includeDeleted,
     };
     if (departmentId) {
       params.department_id = departmentId;

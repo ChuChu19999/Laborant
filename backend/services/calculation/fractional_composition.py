@@ -6,13 +6,18 @@ import orjson
 from core.exceptions import DomainValidationError
 from core.logger import logger
 from schemas.calculation import CalculateResponse
-from utils.calculation.constants import METHOD_FRACTIONAL_KGS
+from utils.calculation.constants import (
+    METHOD_FRACTIONAL_CONDENSATE,
+    METHOD_FRACTIONAL_KGS,
+    METHOD_FRACTIONAL_OIL,
+)
 from utils.calculation.engine import (
     get_temperature_correction,
     get_temperature_correction_kpa,
     parse_decimal_value,
     round_decimal_half_up,
 )
+from utils.calculation.fractional_errors import fractional_measurement_errors_from_result
 from utils.calculation.fractional_keys import (
     VOLUME_DISTILLATE_FIELD,
     VOLUME_LOSSES_FIELD,
@@ -242,7 +247,11 @@ def _temps_to_intermediate(average_temps: dict[str, Any], *, half_degree: bool =
     return intermediate
 
 
-def _build_fractional_response(intermediate_results: dict[str, str]) -> CalculateResponse:
+def _build_fractional_response(
+    intermediate_results: dict[str, str],
+    *,
+    method_name: str | None = None,
+) -> CalculateResponse:
     """Собрать ответ расчёта фракционного состава."""
     result_json = orjson.dumps(intermediate_results, option=orjson.OPT_NON_STR_KEYS).decode("utf-8")
     return CalculateResponse.model_validate(
@@ -251,6 +260,7 @@ def _build_fractional_response(intermediate_results: dict[str, str]) -> Calculat
             "intermediate_results": intermediate_results,
             "result": result_json,
             "measurement_error": None,
+            "measurement_errors": fractional_measurement_errors_from_result(method_name, intermediate_results),
             "unit": "%",
             "conditions_info": [],
             "is_fractional_composition": True,
@@ -299,7 +309,7 @@ def calculate_fractional_condensate(input_data: dict[str, Any]) -> CalculateResp
         if volume_losses is not None:
             intermediate_results[VOLUME_LOSSES_FIELD] = _format_one_decimal_str(volume_losses)
 
-        return _build_fractional_response(intermediate_results)
+        return _build_fractional_response(intermediate_results, method_name=METHOD_FRACTIONAL_CONDENSATE)
     except DomainValidationError:
         raise
     except _CALC_ERRORS as e:
@@ -334,7 +344,7 @@ def calculate_fractional_oil(input_data: dict[str, Any]) -> CalculateResponse:
             if _is_nonempty_numeric(value):
                 intermediate_results[f"Выход фракций до {field_name}"] = _format_one_decimal_str(value)
 
-        return _build_fractional_response(intermediate_results)
+        return _build_fractional_response(intermediate_results, method_name=METHOD_FRACTIONAL_OIL)
     except DomainValidationError:
         raise
     except _CALC_ERRORS as e:
@@ -450,7 +460,7 @@ def calculate_fractional_generic(
                 )
             )
 
-        return _build_fractional_response(intermediate_results)
+        return _build_fractional_response(intermediate_results, method_name=method_name)
     except DomainValidationError:
         raise
     except _CALC_ERRORS as e:

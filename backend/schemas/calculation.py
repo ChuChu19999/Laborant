@@ -85,6 +85,10 @@ class CalculationResponse(CalculationBase):
     equipment: list[EquipmentBrief] | None = None
     sample: SampleResponse | None = None
     research_method: ResearchMethodBrief | None = None
+    measurement_errors: dict[str, str] | None = Field(
+        None,
+        description="Карта погрешностей показателей фракционного состава",
+    )
     created_at: datetime
     updated_at: datetime
     deleted_at: datetime | None = None
@@ -142,6 +146,10 @@ class CalculateResponse(BaseModel):
     result_reference: str | None = Field(None, description="Справочное значение результата")
     result_display: str | None = Field(None, description="Отображаемое представление результата")
     measurement_error: str | None = Field(None, description="Погрешность измерения")
+    measurement_errors: dict[str, str] | None = Field(
+        None,
+        description="Карта погрешностей показателей фракционного состава",
+    )
     unit: str | None = Field(None, description="Единица измерения")
     convergence: str | None = Field(None, description="Статус сходимости/повторяемости")
     intermediate_results: dict[str, str | IntermediateResultValue] | None = Field(

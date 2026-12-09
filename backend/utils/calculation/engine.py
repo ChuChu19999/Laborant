@@ -1,8 +1,10 @@
 from __future__ import annotations
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+import logging
 import re
 from typing import Any
-from core.logger import logger
+
+logger = logging.getLogger(__name__)
 
 
 def parse_decimal_value(value: Any) -> Decimal:
@@ -104,7 +106,7 @@ def evaluate_raw_measurement_error(
         error_variables = dict(variables)
         error_variables["result"] = result_for_formula
         return parse_decimal_value(evaluate_formula(error_config["value"], error_variables))
-    logger.warning("Неподдерживаемый тип погрешности: {}", error_type)
+    logger.warning("Неподдерживаемый тип погрешности: %s", error_type)
     return Decimal("0")
 
 

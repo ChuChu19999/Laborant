@@ -16,8 +16,8 @@ import { Button } from '@/shared/ui/Button';
 import { Checkbox } from '@/shared/ui/Checkbox';
 import { RadioGroup, Select } from '@/shared/ui/FormItems';
 import { Layout } from '@/shared/ui/Layout';
-import { LoadingCard } from '@/shared/ui/LoadingCard';
 import { NavigationBar } from '@/shared/ui/NavigationBar';
+import { Spin } from '@/shared/ui/Spin';
 import {
   CALCULATION_ACTION_LABELS,
   CALCULATION_ACTIONS,
@@ -32,17 +32,30 @@ import './RolePermissionsPanel.css';
 const RolePermissionsPanel = () => {
   const panel = useRolePermissionsPanel();
 
-  // Первая загрузка или смена роли (placeholder чужой роли) — без размонтирования из‑за sync draft.
-  if (
+  // Первая загрузка / смена роли.
+  const isRoleContentPending =
     (panel.roleLoading && !panel.role) ||
     panel.isRolePlaceholder ||
     (panel.role != null &&
       panel.draftSourceRoleId != null &&
-      panel.draftSourceRoleId !== panel.role.id)
-  ) {
+      panel.draftSourceRoleId !== panel.role.id);
+
+  if (isRoleContentPending) {
     return (
       <Layout title="Настройка прав">
-        <LoadingCard loading />
+        <div className="role-permissions-layout">
+          <NavigationBar
+            className="role-permissions-nav"
+            breadcrumbs={panel.breadcrumbsForRole}
+            onBack={panel.navigateToRoles}
+            showBack
+          />
+          <div className="role-permissions-pending">
+            <Spin spinning>
+              <div className="role-permissions-pending-placeholder" aria-hidden />
+            </Spin>
+          </div>
+        </div>
       </Layout>
     );
   }
