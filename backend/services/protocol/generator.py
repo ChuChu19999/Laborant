@@ -40,6 +40,7 @@ from utils.calculation.fractional_errors import (
 from utils.calculation.fractional_keys import normalize_fractional_key
 from utils.date import ensure_datetime
 from utils.excel_typing import require_worksheet
+from utils.protocol.display_rules import PROTOCOL_ACCREDITED_MARK
 from utils.protocol.template_markers import (
     CELL_NEWLINE_MARKER,
     END_WIDTH_MARKER,
@@ -77,6 +78,17 @@ from utils.sample.formatting import format_well_display
 
 # Аббревиатура для текущего формирования Excel (без протягивания по всем функциям).
 _protocol_abbreviation_ctx: ContextVar[str] = ContextVar("protocol_abbreviation", default="")
+
+# В шаблоне после номера: /07 или /07/{abbreviation} — убираем только это, дату и «Всего стр.» оставляем.
+_ACCREDITED_SUFFIX_AFTER_NUMBER_RE = re.compile(
+    r"\{test_protocol_number\}" + re.escape(PROTOCOL_ACCREDITED_MARK) + r"(?:/\{abbreviation\})?"
+)
+
+
+def _strip_accreditation_suffix_from_template(text: str) -> str:
+    """Убрать /07 и аббревиатуру после номера протокола, не трогая дату и остальной текст."""
+    return _ACCREDITED_SUFFIX_AFTER_NUMBER_RE.sub("{test_protocol_number}", text)
+
 
 TABLE1_END_MARKERS = {
     "{end_table1}",
@@ -125,10 +137,9 @@ async def process_cell_markers(
             if "{" not in cell_value:
                 return cell_value
 
-        # Не аккредитован — после номера протокола в этой ячейке ничего не выводить.
+        # Не аккредитован — убрать /07 и аббревиатуру, дату и остальной текст оставить.
         if not protocol.is_accredited and "{test_protocol_number}" in cell_value:
-            prefix = cell_value.split("{test_protocol_number}", 1)[0]
-            cell_value = f"{prefix}{{test_protocol_number}}"
+            cell_value = _strip_accreditation_suffix_from_template(cell_value)
 
         result = cell_value
         start = 0
@@ -627,10 +638,9 @@ async def process_footer_test_protocol_number(protocol: Protocol, samples: list[
     if not text or not isinstance(text, str):
         return orig_text
 
-    # Не аккредитован — после номера протокола ничего не выводить.
+    # Не аккредитован — убрать /07 и аббревиатуру, дату и «Всего стр.» оставить.
     if not protocol.is_accredited and "{test_protocol_number}" in text:
-        prefix = text.split("{test_protocol_number}", 1)[0]
-        text = f"{prefix}{{test_protocol_number}}"
+        text = _strip_accreditation_suffix_from_template(text)
 
     number = await get_marker_value_title(protocol, samples, "test_protocol_number")
     abbreviation = await get_marker_value_title(protocol, samples, "abbreviation")

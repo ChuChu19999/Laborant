@@ -1,11 +1,16 @@
 from __future__ import annotations
+from pathlib import Path
 import re
 import subprocess
 import sys
 from colorama import Fore, Style, init
+from dotenv import load_dotenv
 
 # Инициализация colorama для Windows
 init(autoreset=True)
+
+BACKEND_DIR = Path(__file__).resolve().parent
+ENV_LOCAL_PATH = BACKEND_DIR / ".env.local"
 
 
 def _configure_stdio_utf8() -> None:
@@ -16,6 +21,14 @@ def _configure_stdio_utf8() -> None:
 
 
 _configure_stdio_utf8()
+
+
+def load_local_env() -> None:
+    """Загрузить переменные из .env.local в окружение процесса."""
+    if not ENV_LOCAL_PATH.is_file():
+        print(f"{Fore.RED}Не найден {ENV_LOCAL_PATH}. ")
+        sys.exit(1)
+    load_dotenv(ENV_LOCAL_PATH, override=True)
 
 
 def colorize_log_line(line: str) -> str:
@@ -82,4 +95,5 @@ def run_uvicorn_with_colors() -> None:
 
 
 if __name__ == "__main__":
+    load_local_env()
     run_uvicorn_with_colors()
