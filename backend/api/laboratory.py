@@ -4,7 +4,7 @@ from core.auth_decorators import IsAuthenticated
 from core.deps import DbSession, PaginationSearchSortDep, UserPermissions, require_admin
 from schemas.laboratory import LaboratoryCreate, LaboratoryResponse, LaboratoryUpdate
 from schemas.pagination import PaginatedResponse, build_paginated_response
-from services.access_control import enforce_lab_management_access
+from services.access_control import allowed_laboratory_ids, enforce_lab_management_access
 from services.laboratory import (
     create_laboratory as create_laboratory_service,
     delete_laboratory as delete_laboratory_service,
@@ -12,6 +12,7 @@ from services.laboratory import (
     require_laboratory_by_id,
     update_laboratory as update_laboratory_service,
 )
+from services.user_permissions import require_scope_access
 
 router = APIRouter()
 
@@ -30,7 +31,7 @@ router = APIRouter()
 @IsAuthenticated
 async def list_laboratories(
     db: DbSession,
-    _effective: UserPermissions,
+    effective: UserPermissions,
     filters: PaginationSearchSortDep,
 ):
     items, total = await get_laboratories(
@@ -40,6 +41,7 @@ async def list_laboratories(
         search=filters.search,
         sort_by=filters.sort_by,
         sort_order=filters.sort_order,
+        laboratory_ids=allowed_laboratory_ids(effective),
     )
     return build_paginated_response(items, total, filters.page, filters.page_size)
 
@@ -80,8 +82,9 @@ async def create_laboratory(
 async def get_laboratory(
     laboratory_id: int,
     db: DbSession,
-    _effective: UserPermissions,
+    effective: UserPermissions,
 ):
+    require_scope_access(effective, laboratory_id)
     return await require_laboratory_by_id(db, laboratory_id)
 
 

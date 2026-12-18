@@ -1,14 +1,13 @@
 from __future__ import annotations
 from typing import Annotated, Literal, Protocol
-from fastapi import Depends, HTTPException, Query, Request, Security, status
-from fastapi.security import HTTPAuthorizationCredentials
+from fastapi import Depends, HTTPException, Query, Request, status
 import pendulum
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.bff_cookie import clear_cookie_session, get_cookie_session_id
 from core.database import get_db
 from core.exceptions import DomainValidationError, ForbiddenError
 from core.logger import logger
-from core.security import apply_user_context, decode_access_token, security_optional
+from core.security import apply_user_context
 from schemas.role import UserPermissionsResponse
 from services.bff_session import resolve_session_user
 from services.user_permissions import get_user_permissions_or_raise
@@ -24,29 +23,22 @@ SortOrder = Literal["asc", "desc"]
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 
 
-async def get_current_user(
-    request: Request,
-    credentials: Annotated[
-        HTTPAuthorizationCredentials | None,
-        Security(security_optional),
-    ] = None,
-) -> dict:
-    """Вернуть пользователя из серверной BFF-сессии или Bearer JWT."""
+async def get_current_user(request: Request) -> dict:
+    """Вернуть пользователя из серверной BFF-сессии (только cookie)."""
     session_id = get_cookie_session_id(request)
-    session_user, clear_cookie = await resolve_session_user(session_id)
+    session_user, clear_cookie = await resolve_session_user(
+        session_id,
+        user_agent=request.headers.get("user-agent"),
+    )
     if clear_cookie:
         clear_cookie_session(request)
     if session_user is not None:
         return apply_user_context(session_user)
 
-    if credentials and credentials.credentials:
-        return apply_user_context(await decode_access_token(credentials.credentials))
-
-    logger.warning("BFF session and Authorization header are missing")
+    logger.warning("BFF session cookie is missing or invalid")
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Not authenticated",
-        headers={"WWW-Authenticate": "Bearer"},
     )
 
 

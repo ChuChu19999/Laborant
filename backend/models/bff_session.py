@@ -34,6 +34,17 @@ class BffSession(Base):
         nullable=False,
         comment="Unix-время абсолютного конца BFF-сессии (как max_age cookie)",
     )
+    last_seen_at: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        index=True,
+        comment="Unix-время последней активности (idle-timeout)",
+    )
+    user_agent: Mapped[str | None] = mapped_column(
+        String(512),
+        nullable=True,
+        comment="User-Agent при установке сессии (лёгкая привязка)",
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

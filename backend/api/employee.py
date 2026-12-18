@@ -1,6 +1,7 @@
 from __future__ import annotations
 from fastapi import APIRouter, Query
 from core.auth_decorators import IsAuthenticated
+from core.deps import UserPermissions
 from schemas.employee import EmployeeResponse, EmployeesByHsnilsRequest, EmployeesByHsnilsResponse
 from services.employee import (
     get_employees_by_hsnils,
@@ -37,11 +38,13 @@ router = APIRouter()
             },
         },
         400: {"description": "Поисковый запрос короче 3 символов"},
+        403: {"description": "Отказано в доступе"},
         503: {"description": "Ошибка при обращении к HR API"},
     },
 )
 @IsAuthenticated
 async def search_employees(
+    _effective: UserPermissions,
     search_fio: str = Query(
         ...,
         min_length=3,
@@ -84,11 +87,13 @@ async def search_employees(
             },
         },
         400: {"description": ("Поисковый запрос короче 3 символов или не указано наименование лаборатории")},
+        403: {"description": "Отказано в доступе"},
         503: {"description": "Ошибка при обращении к HR API"},
     },
 )
 @IsAuthenticated
 async def search_employees_by_laboratory(
+    _effective: UserPermissions,
     search_fio: str = Query(
         ...,
         min_length=3,
@@ -136,6 +141,7 @@ async def search_employees_by_laboratory(
                 }
             },
         },
+        403: {"description": "Отказано в доступе"},
         404: {"description": "Сотрудник не найден"},
         503: {"description": "Ошибка при обращении к HR API"},
     },
@@ -143,6 +149,7 @@ async def search_employees_by_laboratory(
 @IsAuthenticated
 async def get_employee(
     hsnils: str,
+    _effective: UserPermissions,
     include_photo: bool = Query(
         True,
         alias="includePhoto",
@@ -179,12 +186,14 @@ async def get_employee(
                 }
             },
         },
+        403: {"description": "Отказано в доступе"},
         503: {"description": "Ошибка при обращении к HR API"},
     },
 )
 @IsAuthenticated
 async def get_employees_by_hsnils_endpoint(
     request: EmployeesByHsnilsRequest,
+    _effective: UserPermissions,
 ) -> EmployeesByHsnilsResponse:
     result = await get_employees_by_hsnils(request.hsnils, include_photo=request.include_photo)
     return EmployeesByHsnilsResponse(root=result)

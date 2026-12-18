@@ -4,7 +4,11 @@ from core.auth_decorators import IsAuthenticated
 from core.deps import DbSession, DepartmentListFiltersDep, UserPermissions, require_admin
 from schemas.department import DepartmentCreate, DepartmentResponse, DepartmentUpdate
 from schemas.pagination import PaginatedResponse, build_paginated_response
-from services.access_control import enforce_lab_management_access
+from services.access_control import (
+    enforce_lab_management_access,
+    filter_by_role_scope,
+    paginate_in_memory,
+)
 from services.department import (
     create_department as create_department_service,
     delete_department as delete_department_service,
@@ -12,6 +16,7 @@ from services.department import (
     require_department_by_id,
     update_department as update_department_service,
 )
+from services.user_permissions import require_scope_access
 
 router = APIRouter()
 
@@ -30,19 +35,28 @@ router = APIRouter()
 @IsAuthenticated
 async def list_departments(
     db: DbSession,
-    _effective: UserPermissions,
+    effective: UserPermissions,
     filters: DepartmentListFiltersDep,
 ):
-    departments, total = await get_departments(
+    if filters.laboratory_id is not None:
+        require_scope_access(effective, filters.laboratory_id)
+    departments, _ = await get_departments(
         db,
         laboratory_id=filters.laboratory_id,
-        page=filters.page,
-        page_size=filters.page_size,
+        page=None,
+        page_size=None,
         search=filters.search,
         sort_by=filters.sort_by,
         sort_order=filters.sort_order,
     )
-    return build_paginated_response(departments, total, filters.page, filters.page_size)
+    scoped = filter_by_role_scope(
+        effective,
+        departments,
+        laboratory_id_of=lambda item: item.laboratory_id,
+        department_id_of=lambda item: item.id,
+    )
+    page_items, total = paginate_in_memory(scoped, filters.page, filters.page_size)
+    return build_paginated_response(page_items, total, filters.page, filters.page_size)
 
 
 @router.get(
@@ -55,11 +69,17 @@ async def list_departments(
 @IsAuthenticated
 async def get_departments_by_laboratory(
     db: DbSession,
-    _effective: UserPermissions,
+    effective: UserPermissions,
     laboratory_id: int = Query(..., description="ID лаборатории"),
 ):
+    require_scope_access(effective, laboratory_id)
     departments, _ = await get_departments(db, laboratory_id=laboratory_id)
-    return departments
+    return filter_by_role_scope(
+        effective,
+        departments,
+        laboratory_id_of=lambda item: item.laboratory_id,
+        department_id_of=lambda item: item.id,
+    )
 
 
 @router.post(

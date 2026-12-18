@@ -21,7 +21,7 @@ from core.exceptions import BusinessLogicError
 from core.frontend_static import setup_frontend_static
 from core.http_clients import close_all_clients, init_all_clients
 from core.logger import logger
-from core.middleware import LogHeadersMiddleware
+from core.middleware import LogHeadersMiddleware, SecurityHeadersMiddleware
 from core.path_prefix import StripPublicPathPrefixMiddleware
 from core.responses import ORJSONResponse
 from core.swagger import setup_swagger_ui
@@ -53,7 +53,7 @@ app = FastAPI(
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
-    openapi_url="/api/openapi.json",
+    openapi_url=None,
     default_response_class=ORJSONResponse,
 )
 
@@ -80,6 +80,7 @@ if not settings.SESSION_SECRET.strip():
     raise RuntimeError("SESSION_SECRET обязателен для BFF cookie-сессии")
 
 app.add_middleware(LogHeadersMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
 
 app.add_middleware(
     CORSMiddleware,

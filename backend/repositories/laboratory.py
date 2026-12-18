@@ -47,11 +47,17 @@ async def get_laboratories(
     search: str | None = None,
     sort_by: str | None = None,
     sort_order: str | None = None,
+    laboratory_ids: list[int] | None = None,
 ) -> tuple[list[Laboratory], int]:
-    """Получить список лабораторий."""
+    """Получить список лабораторий; laboratory_ids — ограничить набор (пустой → пустой результат)."""
+    if laboratory_ids is not None and not laboratory_ids:
+        return [], 0
+
     query = filter_not_deleted(select(Laboratory), Laboratory.deleted_at).options(selectinload(Laboratory.departments))
 
     conditions = _build_laboratory_conditions(search=search)
+    if laboratory_ids is not None:
+        conditions.append(Laboratory.id.in_(laboratory_ids))
     if conditions:
         query = query.where(*conditions)
 

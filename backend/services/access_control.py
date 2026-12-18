@@ -1,11 +1,13 @@
 from __future__ import annotations
 from collections.abc import Callable
+from typing import TypeVar
 from core.exceptions import ForbiddenError
 from schemas.role import RolePermissions, UserPermissionsResponse
 from services.user_permissions import (
     get_effective_role_permissions,
     require_permission_in_effective,
     require_scope_access,
+    scopes_dicts_from_bindings,
 )
 from utils.permissions_constants import (
     EnforceCrudAction,
@@ -15,6 +17,9 @@ from utils.permissions_constants import (
     PermissionResource,
     SamplesMutationAction,
 )
+from utils.role_scopes import role_scope_matches
+
+T = TypeVar("T")
 
 
 def _enforce_permission_and_scope(
@@ -131,12 +136,49 @@ def resolve_calculations_read_access(
         enforce_crud_access(effective, "calculations", "execute", laboratory_id, department_id)
 
 
+def allowed_laboratory_ids(effective: UserPermissionsResponse) -> list[int] | None:
+    """Вернуть id лабораторий из scope; None — без ограничения (admin)."""
+    if effective.is_admin:
+        return None
+    return list(effective.visibility_scope.laboratory_ids)
+
+
+def filter_by_role_scope(
+    effective: UserPermissionsResponse,
+    items: list[T],
+    *,
+    laboratory_id_of: Callable[[T], int | None],
+    department_id_of: Callable[[T], int | None],
+) -> list[T]:
+    """Оставить элементы, попадающие в привязки роли; admin — без фильтра."""
+    if effective.is_admin:
+        return items
+    scopes = scopes_dicts_from_bindings(effective.scopes)
+    return [item for item in items if role_scope_matches(scopes, laboratory_id_of(item), department_id_of(item))]
+
+
+def paginate_in_memory(
+    items: list[T],
+    page: int | None,
+    page_size: int | None,
+) -> tuple[list[T], int]:
+    """Пагинация уже отфильтрованного списка в памяти."""
+    total = len(items)
+    if page is None or page_size is None:
+        return items, total
+    start = (page - 1) * page_size
+    return items[start : start + page_size], total
+
+
 __all__ = [
+    "allowed_laboratory_ids",
     "enforce_crud_access",
     "enforce_lab_management_access",
     "enforce_nav_access",
     "enforce_research_methods_read",
     "enforce_samples_mutation",
     "enforce_selection_conditions_read",
+    "filter_by_role_scope",
+    "paginate_in_memory",
     "resolve_calculations_read_access",
 ]

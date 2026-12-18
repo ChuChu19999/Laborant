@@ -75,8 +75,8 @@ def _token_error_detail(response: httpx.Response) -> str:
     return f"HTTP {response.status_code}"
 
 
-async def exchange_authorization_code(code: str) -> dict[str, Any]:
-    """Обменять authorization code на токены."""
+async def exchange_authorization_code(code: str, *, code_verifier: str) -> dict[str, Any]:
+    """Обменять authorization code на токены (с PKCE code_verifier)."""
     discovery = await get_oidc_discovery()
     token_url = discovery.get("token_endpoint")
     if not isinstance(token_url, str) or not token_url:
@@ -88,6 +88,7 @@ async def exchange_authorization_code(code: str) -> dict[str, Any]:
         "redirect_uri": settings.OIDC_REDIRECT_URI,
         "client_id": settings.OIDC_CLIENT_ID,
         "client_secret": settings.OIDC_CLIENT_SECRET,
+        "code_verifier": code_verifier,
     }
     async with httpx.AsyncClient(timeout=30.0, verify=_tls_verify()) as client:
         response = await client.post(token_url, data=data)

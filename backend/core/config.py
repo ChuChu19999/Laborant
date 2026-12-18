@@ -40,12 +40,11 @@ class Settings(BaseSettings):
 
     CERT_PATH: str = ""
 
-    JWT_SELF_SIGNED_SECRET: str
-    JWT_SELF_SIGNED_ISSUER: str
-
     SESSION_SECRET: str
     SESSION_COOKIE_NAME: str = "laborant_bff_session"
     SESSION_MAX_AGE_SECONDS: int = 60 * 60 * 8
+    # Простой без authenticated-запросов → сессия сбрасывается (подстраховка к абсолютному TTL).
+    SESSION_IDLE_SECONDS: int = 60 * 60
 
     # OIDC: при DEBUG можно оставить заполненными или пустыми.
     OIDC_AUTHORITY: str = ""
@@ -64,9 +63,9 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def require_keycloak_url_outside_debug(self) -> Self:
-        """При DEBUG=False требовать KEYCLOAK_PUBLIC_KEY_URL для проверки RS256-токенов."""
-        if not self.DEBUG and not self.KEYCLOAK_PUBLIC_KEY_URL.strip():
-            raise ValueError("KEYCLOAK_PUBLIC_KEY_URL обязателен при DEBUG=False")
+        """При DEBUG=False требовать KEYCLOAK_PUBLIC_KEY_URL (authority fallback для OIDC)."""
+        if not self.DEBUG and not self.KEYCLOAK_PUBLIC_KEY_URL.strip() and not self.OIDC_AUTHORITY.strip():
+            raise ValueError("OIDC_AUTHORITY или KEYCLOAK_PUBLIC_KEY_URL обязателен при DEBUG=False")
         return self
 
 

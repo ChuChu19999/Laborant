@@ -9,7 +9,7 @@ from schemas.branch import (
     BranchTestObjectsUpdate,
     BranchUpdate,
 )
-from services.access_control import enforce_crud_access
+from services.access_control import enforce_crud_access, filter_by_role_scope
 from services.branch import (
     create_branch as create_branch_service,
     delete_branch_by_id,
@@ -19,6 +19,7 @@ from services.branch import (
     require_branch_by_id,
     update_branch as update_branch_service,
 )
+from services.user_permissions import require_scope_access
 
 router = APIRouter()
 
@@ -35,16 +36,23 @@ router = APIRouter()
 @IsAuthenticated
 async def list_branches(
     db: DbSession,
-    _effective: UserPermissions,
+    effective: UserPermissions,
     filters: BranchListFiltersDep,
 ):
-    return await get_branches(
+    require_scope_access(effective, filters.laboratory_id, filters.department_id)
+    branches = await get_branches(
         db,
         laboratory_id=filters.laboratory_id,
         department_id=filters.department_id,
         search=filters.search,
         sort_by=filters.sort_by,
         sort_order=filters.sort_order,
+    )
+    return filter_by_role_scope(
+        effective,
+        branches,
+        laboratory_id_of=lambda item: item.laboratory_id,
+        department_id_of=lambda item: item.department_id,
     )
 
 

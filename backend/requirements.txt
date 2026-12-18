@@ -50,7 +50,6 @@ python-dateutil==2.9.0.post0
 python-dotenv==1.2.2
 python-multipart==0.0.32
 pytz==2026.2
-requests==2.34.2
 rich==15.0.0
 ruff==0.16.2
 setuptools==83.0.0

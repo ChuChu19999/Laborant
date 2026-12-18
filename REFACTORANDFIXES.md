@@ -2080,3 +2080,36 @@ Verify: `npm run lint` OK.
 
 **Не входило / ждёт решения:** —
 
+#### §212. Auth hardening: admin/open-redirect/scope/HR/PKCE/Bearer/Swagger (10.12.2026)
+
+**Причина:** аудит AUTH-01…09: эскалация admin по подстроке, open redirect, HR без роли, чтение оргструктуры без visibility, Bearer в обход BFF, открытый OpenAPI, без PKCE.
+
+**Сделано:**
+
+- `is_admin_role`: только точное `admin` (case-insensitive).
+- `_safe_return_to`: относительный путь или http(s) **того же host**, что у запроса.
+- HR `/employees/*`: `UserPermissions` (нужна роль из справочника / IDM).
+- List/get лабораторий, подразделений, филиалов, мест отбора, режимов — `require_scope_access` / фильтр по привязкам роли.
+- `@IsAuthenticated` на `replace_calculation`.
+- OIDC: PKCE S256 (`code_challenge` + `code_verifier` в signed cookie на время login).
+- API только BFF-cookie: убран Bearer/`generate-token`/SelfSigned JWT; из settings сняты `JWT_SELF_SIGNED_*`; удалён `services/auth_token.py`; `requests` из requirements.
+- `/api/docs` и `/api/openapi.json` только при валидной BFF-сессии (cookie same-origin после входа).
+
+**Не входило / ждёт решения:** idle-timeout BFF-сессии (logout при простое); RP-initiated `end_session`; отказ от `offline_access`.
+
+#### §213. Session theft mitigations: idle / single-session / UA / CSP (10.12.2026)
+
+**Причина:** после AUTH-hardening оставались практические дыры: украденная cookie живёт до абсолютного TTL; XSS без CSP; heartbeat без роли; несколько параллельных BFF-сессий на одного пользователя.
+
+**Сделано:**
+
+- `bff_sessions.last_seen_at` + `user_agent` (миграция `f3a4b5c6d7e8`); `SESSION_IDLE_SECONDS` (по умолчанию 3600).
+- Idle: сессия сбрасывается при простое без authenticated-запросов; GC чистит idle вместе с `session_expires_at`.
+- Одна живая сессия на `username`: при login/callback/dev-login прочие строки удаляются, refresh отзывается в IdP.
+- Лёгкая привязка к User-Agent: mismatch → снос сессии; legacy без UA привязывается при первом запросе.
+- `SecurityHeadersMiddleware`: CSP (`script-src 'self'`, для `/api/docs` + `'unsafe-inline'`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`.
+- Анти-XSS: в frontend нет `dangerouslySetInnerHTML` / сырого `innerHTML`.
+- `POST /monitoring/presence/heartbeat/`: `UserPermissions` + `access_granted` (как у client-errors).
+
+**Не входило / ждёт решения:** RP-initiated `end_session`; отказ от `offline_access`; кнопка logout в UI.
+

@@ -1,4 +1,6 @@
 from __future__ import annotations
+import base64
+import hashlib
 import secrets
 from typing import Any
 from urllib.parse import urlencode
@@ -69,8 +71,16 @@ def normalize_oidc_user_claims(raw: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-async def build_oidc_authorize_url(*, state: str) -> str:
-    """Собрать URL редиректа на IdP (Authorization Code)."""
+def new_pkce_pair() -> tuple[str, str]:
+    """Сгенерировать PKCE code_verifier и S256 code_challenge (RFC 7636)."""
+    verifier = secrets.token_urlsafe(64)
+    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    challenge = base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
+    return verifier, challenge
+
+
+async def build_oidc_authorize_url(*, state: str, code_challenge: str) -> str:
+    """Собрать URL редиректа на IdP (Authorization Code + PKCE S256)."""
     if not oidc_is_configured():
         raise RuntimeError("OIDC не настроен (CLIENT_ID / SECRET / REDIRECT_URI)")
 
@@ -87,6 +97,8 @@ async def build_oidc_authorize_url(*, state: str) -> str:
             "redirect_uri": settings.OIDC_REDIRECT_URI,
             "scope": scopes,
             "state": state,
+            "code_challenge": code_challenge,
+            "code_challenge_method": "S256",
         }
     )
     return f"{authorize_url}?{query}"
@@ -119,9 +131,9 @@ async def _load_oidc_raw_claims(tokens: dict[str, Any], access_token: str) -> di
         return _raw_claims_after_token_exchange(tokens, access_token)
 
 
-async def complete_oidc_login(code: str) -> dict[str, Any]:
-    """Обменять code; вернуть user + токены для BFF-сессии."""
-    tokens = await exchange_authorization_code(code)
+async def complete_oidc_login(code: str, *, code_verifier: str) -> dict[str, Any]:
+    """Обменять code (+ PKCE verifier); вернуть user + токены для BFF-сессии."""
+    tokens = await exchange_authorization_code(code, code_verifier=code_verifier)
     access_token = tokens.get("access_token")
     if not isinstance(access_token, str) or not access_token:
         raise RuntimeError("В ответе токена нет access_token")

@@ -2,18 +2,23 @@ from __future__ import annotations
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
-from core.bff_cookie import clear_cookie_session, get_cookie_session_id, set_cookie_session_id
+from core.bff_cookie import (
+    clear_cookie_session,
+    get_cookie_session_id,
+    pop_pkce_verifier,
+    set_cookie_session_id,
+)
 from core.config import settings
 from core.oidc_client import oidc_is_configured
 from core.path_prefix import PUBLIC_PATH_PREFIX
-from schemas.auth import DevLoginResponse, TokenGenerationRequest, TokenGenerationResponse
+from schemas.auth import DevLoginResponse, TokenGenerationRequest
 from services.auth_bff import (
     build_oidc_authorize_url,
     build_user_claims_from_dev_request,
     complete_oidc_login,
     new_oidc_state,
+    new_pkce_pair,
 )
-from services.auth_token import generate_self_signed_token
 from services.bff_session import (
     begin_oidc_login,
     claim_pending_oidc,
@@ -28,8 +33,8 @@ _SAFE_RETURN_DEFAULT = f"{PUBLIC_PATH_PREFIX}/"
 _BFF_AUTH_FAILED = "failed"
 
 
-def _safe_return_to(value: str | None) -> str:
-    """Разрешить только относительный путь или http(s) URL без javascript:."""
+def _safe_return_to(value: str | None, *, request_host: str | None) -> str:
+    """Разрешить только относительный путь или http(s) на тот же host, что у запроса."""
     if not value:
         return _SAFE_RETURN_DEFAULT
     trimmed = value.strip()
@@ -37,9 +42,14 @@ def _safe_return_to(value: str | None) -> str:
         return _SAFE_RETURN_DEFAULT
     if trimmed.startswith("/") and not trimmed.startswith("//"):
         return trimmed
-    if trimmed.startswith("http://") or trimmed.startswith("https://"):
-        return trimmed
-    return _SAFE_RETURN_DEFAULT
+    if not (trimmed.startswith("http://") or trimmed.startswith("https://")):
+        return _SAFE_RETURN_DEFAULT
+    parts = urlsplit(trimmed)
+    if not parts.hostname or "@" in (parts.netloc or ""):
+        return _SAFE_RETURN_DEFAULT
+    if not request_host or parts.hostname.lower() != request_host.lower():
+        return _SAFE_RETURN_DEFAULT
+    return trimmed
 
 
 def _with_bff_auth_flag(return_to: str, *, flag: str = _BFF_AUTH_FAILED) -> str:
@@ -50,9 +60,14 @@ def _with_bff_auth_flag(return_to: str, *, flag: str = _BFF_AUTH_FAILED) -> str:
     return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
 
 
-def _redirect_to_spa(return_to: str | None, *, failed: bool = False) -> RedirectResponse:
+def _redirect_to_spa(
+    return_to: str | None,
+    *,
+    request_host: str | None,
+    failed: bool = False,
+) -> RedirectResponse:
     """Редирект в SPA; при failed — с маркером bff_auth для AccessDenied."""
-    target = _safe_return_to(return_to)
+    target = _safe_return_to(return_to, request_host=request_host)
     if failed:
         target = _with_bff_auth_flag(target)
     return RedirectResponse(url=target, status_code=status.HTTP_302_FOUND)
@@ -61,7 +76,7 @@ def _redirect_to_spa(return_to: str | None, *, failed: bool = False) -> Redirect
 @router.get(
     "/login",
     summary="Начать OIDC-вход (BFF)",
-    description="Редирект на Keycloak Authorization Code. return_to — куда вернуть после callback.",
+    description="Редирект на Keycloak Authorization Code + PKCE. return_to — куда вернуть после callback.",
     responses={302: {"description": "Redirect на IdP"}, 503: {"description": "OIDC не настроен"}},
 )
 async def oidc_login(request: Request, return_to: str | None = None) -> RedirectResponse:
@@ -71,19 +86,20 @@ async def oidc_login(request: Request, return_to: str | None = None) -> Redirect
             detail="OIDC не настроен: задайте OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_REDIRECT_URI",
         )
     state = new_oidc_state()
+    pkce_verifier, pkce_challenge = new_pkce_pair()
     previous_sid = get_cookie_session_id(request)
     try:
         session_id = await begin_oidc_login(
             previous_session_id=previous_sid,
             state=state,
-            return_to=_safe_return_to(return_to),
+            return_to=_safe_return_to(return_to, request_host=request.url.hostname),
         )
     except Exception:
         clear_cookie_session(request)
         raise
-    set_cookie_session_id(request, session_id)
+    set_cookie_session_id(request, session_id, pkce_verifier=pkce_verifier)
     try:
-        authorize_url = await build_oidc_authorize_url(state=state)
+        authorize_url = await build_oidc_authorize_url(state=state, code_challenge=pkce_challenge)
     except RuntimeError as exc:
         await destroy_session(session_id, revoke=False)
         clear_cookie_session(request)
@@ -95,7 +111,7 @@ async def oidc_login(request: Request, return_to: str | None = None) -> Redirect
     "/callback",
     summary="OIDC callback (BFF)",
     description=(
-        "Обмен code на токены, запись claims + refresh в серверную сессию (cookie — только id), "
+        "Обмен code на токены (PKCE), запись claims + refresh в серверную сессию (cookie — только id), "
         "редирект на return_to. Дальше TTL access продлевается silent refresh без повторного входа."
     ),
     responses={302: {"description": "Redirect в SPA"}, 400: {"description": "Ошибка OIDC"}},
@@ -106,10 +122,11 @@ async def oidc_callback(
     state: str | None = None,
     error: str | None = None,
 ) -> RedirectResponse:
+    host = request.url.hostname
     if error:
-        return _redirect_to_spa(None, failed=True)
+        return _redirect_to_spa(None, request_host=host, failed=True)
     if not code or not state:
-        return _redirect_to_spa(None, failed=True)
+        return _redirect_to_spa(None, request_host=host, failed=True)
 
     session_id = get_cookie_session_id(request)
     claimed = await claim_pending_oidc(session_id, state=state)
@@ -118,10 +135,10 @@ async def oidc_callback(
         settled_return = await get_authenticated_return_to(session_id)
         if settled_return is not None and session_id:
             set_cookie_session_id(request, session_id)
-            return _redirect_to_spa(settled_return or None, failed=False)
-        return _redirect_to_spa(claimed.return_to, failed=True)
+            return _redirect_to_spa(settled_return or None, request_host=host, failed=False)
+        return _redirect_to_spa(claimed.return_to, request_host=host, failed=True)
 
-    return_to = _safe_return_to(claimed.return_to)
+    return_to = _safe_return_to(claimed.return_to, request_host=host)
 
     # Параллельный /callback: сосед уже обменял code — не трогаем Keycloak повторно.
     if claimed.status == "already_authenticated":
@@ -129,17 +146,23 @@ async def oidc_callback(
             set_cookie_session_id(request, session_id)
         return RedirectResponse(url=return_to, status_code=status.HTTP_302_FOUND)
 
+    code_verifier = pop_pkce_verifier(request)
+    if not code_verifier:
+        await destroy_session(session_id, revoke=False)
+        clear_cookie_session(request)
+        return _redirect_to_spa(return_to, request_host=host, failed=True)
+
     try:
-        payload = await complete_oidc_login(code)
+        payload = await complete_oidc_login(code, code_verifier=code_verifier)
     except (RuntimeError, ValueError):
         # invalid_grant при двойном callback: сосед мог уже записать claims — не сносим сессию.
         settled_return = await get_authenticated_return_to(session_id)
         if settled_return is not None and session_id:
             set_cookie_session_id(request, session_id)
-            return _redirect_to_spa(settled_return or return_to, failed=False)
+            return _redirect_to_spa(settled_return or return_to, request_host=host, failed=False)
         await destroy_session(session_id, revoke=False)
         clear_cookie_session(request)
-        return _redirect_to_spa(return_to, failed=True)
+        return _redirect_to_spa(return_to, request_host=host, failed=True)
 
     refresh_token = payload.get("refresh_token")
     new_sid = await establish_authenticated_session(
@@ -147,6 +170,7 @@ async def oidc_callback(
         user=payload["user"],
         expires_in=payload.get("expires_in"),
         refresh_token=refresh_token if isinstance(refresh_token, str) else None,
+        user_agent=request.headers.get("user-agent"),
     )
     set_cookie_session_id(request, new_sid)
     return RedirectResponse(url=return_to, status_code=status.HTTP_302_FOUND)
@@ -185,28 +209,7 @@ async def dev_login(request: Request, body: TokenGenerationRequest) -> DevLoginR
         None,
         user=build_user_claims_from_dev_request(body),
         expires_in=body.expires_in_seconds,
+        user_agent=request.headers.get("user-agent"),
     )
     set_cookie_session_id(request, new_sid)
     return DevLoginResponse()
-
-
-@router.post(
-    "/generate-token/",
-    response_model=TokenGenerationResponse,
-    summary="Выпуск самописного JWT для локальной разработки",
-    description=(
-        "Генерирует HS256 access_token (ручные проверки API). "
-        "Для SPA в DEV используйте POST /api/auth/dev-login (BFF-сессия)."
-    ),
-    responses={
-        200: {
-            "description": "Токен успешно сгенерирован",
-            "content": {"application/json": {"example": {"access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."}}},
-        },
-        404: {"description": "Not Found"},
-    },
-)
-async def generate_token(body: TokenGenerationRequest) -> TokenGenerationResponse:
-    if not settings.DEBUG:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
-    return TokenGenerationResponse(access_token=generate_self_signed_token(body))

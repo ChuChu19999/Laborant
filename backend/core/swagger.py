@@ -1,10 +1,12 @@
+from __future__ import annotations
 from pathlib import Path
 from typing import Any
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.responses import Response
+from core.deps import get_current_user
 from core.logger import logger
 from core.responses import ORJSONResponse
 
@@ -15,6 +17,9 @@ try:
 except ImportError:
     SWAGGER_UI_AVAILABLE = False
     swagger_ui_bundle = None
+
+_OPENAPI_PATH = "/api/openapi.json"
+_DOCS_PATH = "/api/docs"
 
 
 def get_swagger_ui_html_local(*args: Any, **kwargs: Any) -> HTMLResponse:
@@ -31,25 +36,43 @@ def get_swagger_ui_html_local(*args: Any, **kwargs: Any) -> HTMLResponse:
     )
 
 
-async def custom_swagger_ui_html(request: Request) -> Response:
-    """Отдать локальный Swagger UI (без доступа в интернет)."""
+async def custom_swagger_ui_html(
+    request: Request,
+    _user: dict = Depends(get_current_user),
+) -> Response:
+    """Отдать Swagger UI только при валидной BFF-сессии."""
+    _ = request
+    _ = _user
     if not SWAGGER_UI_AVAILABLE:
         return ORJSONResponse(
             status_code=503,
             content={"detail": "Swagger UI недоступен: swagger-ui-bundle не установлен"},
         )
 
-    app = request.app
-    openapi_url = app.openapi_url
-
     return get_swagger_ui_html_local(
-        openapi_url=openapi_url,
-        title=app.title + " - Swagger UI",
+        openapi_url=_OPENAPI_PATH,
+        title="Laborant API - Swagger UI",
     )
 
 
+async def protected_openapi_json(
+    request: Request,
+    _user: dict = Depends(get_current_user),
+) -> dict[str, Any]:
+    """Отдать OpenAPI JSON только при валидной BFF-сессии."""
+    _ = _user
+    return request.app.openapi()
+
+
 def setup_swagger_ui(app: FastAPI) -> None:
-    """Смонтировать статику Swagger UI и маршрут /api/docs."""
+    """Смонтировать статику Swagger UI и защищённые /api/docs + /api/openapi.json."""
+    app.add_api_route(
+        _OPENAPI_PATH,
+        protected_openapi_json,
+        include_in_schema=False,
+        methods=["GET"],
+    )
+
     if not SWAGGER_UI_AVAILABLE or swagger_ui_bundle is None:
         logger.warning("Swagger UI недоступен: swagger-ui-bundle не установлен")
         return
@@ -87,7 +110,7 @@ def setup_swagger_ui(app: FastAPI) -> None:
             )
             logger.info("Swagger UI статика смонтирована из: {}", static_path)
             app.add_api_route(
-                "/api/docs",
+                _DOCS_PATH,
                 custom_swagger_ui_html,
                 include_in_schema=False,
                 methods=["GET"],

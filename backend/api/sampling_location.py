@@ -7,7 +7,7 @@ from schemas.sampling_location import (
     SamplingLocationResponse,
     SamplingLocationUpdate,
 )
-from services.access_control import enforce_crud_access
+from services.access_control import enforce_crud_access, filter_by_role_scope
 from services.branch import require_branch_by_id
 from services.sampling_location import (
     create_sampling_location as create_sampling_location_service,
@@ -16,6 +16,7 @@ from services.sampling_location import (
     require_sampling_location_by_id,
     update_sampling_location as update_sampling_location_service,
 )
+from services.user_permissions import require_scope_access
 
 router = APIRouter()
 
@@ -30,15 +31,24 @@ router = APIRouter()
 @IsAuthenticated
 async def list_sampling_locations(
     db: DbSession,
-    _effective: UserPermissions,
+    effective: UserPermissions,
     filters: BranchItemListFiltersDep,
 ):
-    return await get_sampling_locations(
+    if filters.branch_id is not None:
+        branch = await require_branch_by_id(db, filters.branch_id)
+        require_scope_access(effective, branch.laboratory_id, branch.department_id)
+    locations = await get_sampling_locations(
         db,
         branch_id=filters.branch_id,
         search=filters.search,
         sort_by=filters.sort_by,
         sort_order=filters.sort_order,
+    )
+    return filter_by_role_scope(
+        effective,
+        locations,
+        laboratory_id_of=lambda item: item.branch.laboratory_id if item.branch else None,
+        department_id_of=lambda item: item.branch.department_id if item.branch else None,
     )
 
 
@@ -85,9 +95,12 @@ async def create_sampling_location(
 async def get_sampling_location(
     sampling_location_id: int,
     db: DbSession,
-    _effective: UserPermissions,
+    effective: UserPermissions,
 ):
-    return await require_sampling_location_by_id(db, sampling_location_id)
+    location = await require_sampling_location_by_id(db, sampling_location_id)
+    branch = await require_branch_by_id(db, location.branch_id)
+    require_scope_access(effective, branch.laboratory_id, branch.department_id)
+    return location
 
 
 @router.patch(

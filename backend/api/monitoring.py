@@ -178,7 +178,10 @@ async def report_client_error(
 @IsAuthenticated
 async def presence_heartbeat(
     db: DbSession,
+    effective: UserPermissions,
     decoded_token: CurrentUser,
     payload: HeartbeatCreate | None = None,
 ) -> MonitoringMessageResponse:
+    if not effective.access_granted:
+        raise ForbiddenError("Отказано в доступе")
     return await record_heartbeat(db, decoded_token, payload)

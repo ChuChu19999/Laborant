@@ -35,6 +35,9 @@ _SOFT_REFRESH_GRACE_MARKER = "__bff_soft_refresh_grace__"
 # Параллельный /callback: ждать, пока сосед обмещает code (не слать code в Keycloak повторно).
 _OIDC_CLAIM_WAIT_SECONDS = 35.0
 _OIDC_CLAIM_POLL_SECONDS = 0.25
+# Не писать last_seen_at на каждый запрос — раз в N секунд достаточно для idle.
+_LAST_SEEN_WRITE_MIN_SECONDS = 60
+_USER_AGENT_MAX_LEN = 512
 
 OidcClaimStatus = Literal[
     "claimed",
@@ -98,6 +101,35 @@ def _access_still_valid(expires_at: int | None) -> bool:
     return time.time() + _ACCESS_SKEW_SECONDS < float(expires_at)
 
 
+def normalize_user_agent(raw: str | None) -> str | None:
+    """Нормализовать User-Agent для хранения и сравнения."""
+    if not raw:
+        return None
+    trimmed = " ".join(raw.split())
+    if not trimmed:
+        return None
+    return trimmed[:_USER_AGENT_MAX_LEN]
+
+
+def _idle_deadline_ts(now_ts: int | None = None) -> int:
+    now = int(time.time()) if now_ts is None else now_ts
+    return now - int(settings.SESSION_IDLE_SECONDS)
+
+
+def _is_idle(row: BffSession, *, now_ts: int) -> bool:
+    if row.last_seen_at is None:
+        return False
+    return row.last_seen_at < _idle_deadline_ts(now_ts)
+
+
+def _user_agent_mismatch(row: BffSession, request_ua: str | None) -> bool:
+    stored = normalize_user_agent(row.user_agent)
+    current = normalize_user_agent(request_ua)
+    if stored is None or current is None:
+        return False
+    return stored != current
+
+
 def _claims_from_row(row: BffSession) -> dict[str, Any] | None:
     claims = row.user_claims
     if not isinstance(claims, dict):
@@ -133,10 +165,10 @@ async def destroy_session(session_id: str | None, *, revoke: bool) -> None:
 
 
 async def cleanup_expired_sessions(*, limit: int = 200) -> int:
-    """Удалить просроченные строки bff_sessions и отозвать их refresh в IdP.
+    """Удалить просроченные/idle строки bff_sessions и отозвать их refresh в IdP.
 
-    Чистит и pending без callback, и истёкшие auth-сессии, к которым больше
-    не приходит cookie (иначе они висят до ручного вмешательства).
+    Чистит pending без callback, истёкшие auth-сессии и сессии без активности
+    дольше SESSION_IDLE_SECONDS.
     """
     now_ts = int(time.time())
 
@@ -144,6 +176,7 @@ async def cleanup_expired_sessions(*, limit: int = 200) -> int:
         return await bff_session_repo.delete_expired_bff_sessions(
             db,
             now_ts=now_ts,
+            idle_before_ts=_idle_deadline_ts(now_ts),
             limit=limit,
         )
 
@@ -153,7 +186,7 @@ async def cleanup_expired_sessions(*, limit: int = 200) -> int:
             await _revoke_encrypted_refresh(encrypted)
     removed = len(encrypted_list)
     if removed:
-        logger.info("BFF GC: удалено просроченных сессий: {}", removed)
+        logger.info("BFF GC: удалено просроченных/idle сессий: {}", removed)
     return removed
 
 
@@ -245,21 +278,25 @@ async def establish_authenticated_session(
     user: dict[str, Any],
     expires_in: int | None = None,
     refresh_token: str | None = None,
+    user_agent: str | None = None,
 ) -> str:
-    """Записать auth в серверную сессию; вернуть session id для cookie."""
+    """Записать auth в серверную сессию; одна живая сессия на username; вернуть id для cookie."""
     sid = session_id or str(uuid.uuid4())
 
     username = str(user.get("preferred_username") or "").strip() or None
+    now_ts = int(time.time())
     access_expires_at: int | None = None
     if expires_in is not None and expires_in > 0:
-        access_expires_at = int(time.time()) + int(expires_in)
+        access_expires_at = now_ts + int(expires_in)
 
     encrypted: str | None = None
     if refresh_token:
         encrypted = _encrypt_refresh_token(refresh_token)
+    normalized_ua = normalize_user_agent(user_agent)
 
-    async def _op(db: AsyncSession) -> str | None:
+    async def _op(db: AsyncSession) -> list[str | None]:
         row = await bff_session_repo.get_bff_session_by_id_for_update(db, sid)
+        to_revoke: list[str | None] = []
         previous_enc: str | None = None
         if row is None:
             row = BffSession(
@@ -270,6 +307,8 @@ async def establish_authenticated_session(
                 refresh_token_enc=encrypted,
                 oidc_state=None,
                 session_expires_at=_session_deadline_ts(),
+                last_seen_at=now_ts,
+                user_agent=normalized_ua,
             )
             await bff_session_repo.add_bff_session(db, row)
         else:
@@ -281,11 +320,24 @@ async def establish_authenticated_session(
             row.oidc_state = None
             # return_to не трогаем: параллельный /callback читает его для редиректа.
             row.session_expires_at = _session_deadline_ts()
-        return previous_enc if previous_enc and previous_enc != encrypted else None
+            row.last_seen_at = now_ts
+            row.user_agent = normalized_ua
+        if previous_enc and previous_enc != encrypted:
+            to_revoke.append(previous_enc)
+        if username:
+            to_revoke.extend(
+                await bff_session_repo.delete_other_bff_sessions_by_username(
+                    db,
+                    username=username,
+                    keep_session_id=sid,
+                )
+            )
+        return to_revoke
 
-    previous_to_revoke = await run_isolated(_op)
-    if previous_to_revoke:
-        await _revoke_encrypted_refresh(previous_to_revoke)
+    encrypted_to_revoke = await run_isolated(_op)
+    for item in encrypted_to_revoke:
+        if item:
+            await _revoke_encrypted_refresh(item)
     return sid
 
 
@@ -398,28 +450,46 @@ async def _apply_silent_refresh(row: BffSession) -> dict[str, Any] | None:
     return claims
 
 
-async def resolve_session_user(session_id: str | None) -> tuple[dict[str, Any] | None, bool]:
+async def resolve_session_user(
+    session_id: str | None,
+    *,
+    user_agent: str | None = None,
+) -> tuple[dict[str, Any] | None, bool]:
     """Вернуть (claims | None, clear_cookie).
 
     clear_cookie=True — cookie нужно сбросить (сессии больше нет).
+    Проверяет абсолютный TTL, idle и совпадение User-Agent.
     При продлении строка блокируется SELECT FOR UPDATE на время запроса к Keycloak.
     """
     if not session_id:
         return None, False
 
     now = int(time.time())
+    request_ua = normalize_user_agent(user_agent)
 
-    async def _read(db: AsyncSession) -> tuple[str, dict[str, Any] | None, str | None]:
+    async def _read(
+        db: AsyncSession,
+    ) -> tuple[str, dict[str, Any] | None, str | None]:
         row = await bff_session_repo.get_bff_session_by_id(db, session_id)
         if row is None:
             return "expired", None, None
-        if row.session_expires_at < now:
+        if row.session_expires_at < now or _is_idle(row, now_ts=now):
+            encrypted = row.refresh_token_enc
+            await bff_session_repo.delete_bff_session_by_id(db, session_id)
+            return "expired", None, encrypted
+        if _user_agent_mismatch(row, request_ua):
+            logger.info("BFF session UA mismatch — сессия сброшена")
             encrypted = row.refresh_token_enc
             await bff_session_repo.delete_bff_session_by_id(db, session_id)
             return "expired", None, encrypted
         claims = _claims_from_row(row)
         if claims is None:
             return "pending", None, None
+        # Legacy-строки без UA: привязать при первом успешном запросе.
+        if row.user_agent is None and request_ua is not None:
+            row.user_agent = request_ua
+        if row.last_seen_at is None or now - int(row.last_seen_at) >= _LAST_SEEN_WRITE_MIN_SECONDS:
+            row.last_seen_at = now
         if row.access_expires_at is None or _access_still_valid(row.access_expires_at):
             return "ok", claims, None
         return "need_refresh", claims, None
@@ -436,18 +506,29 @@ async def resolve_session_user(session_id: str | None) -> tuple[dict[str, Any] |
 
     async def _refresh(db: AsyncSession) -> tuple[dict[str, Any] | None, str | None, bool]:
         row = await bff_session_repo.get_bff_session_by_id_for_update(db, session_id)
-        if row is None or row.session_expires_at < int(time.time()):
+        now_locked = int(time.time())
+        if row is None or row.session_expires_at < now_locked or _is_idle(row, now_ts=now_locked):
             return None, None, True
+        if _user_agent_mismatch(row, request_ua):
+            encrypted = row.refresh_token_enc
+            await bff_session_repo.delete_bff_session_by_id(db, session_id)
+            return None, encrypted, True
         still_valid_claims = _claims_from_row(row)
         if still_valid_claims is not None and (
             row.access_expires_at is None or _access_still_valid(row.access_expires_at)
         ):
+            if row.user_agent is None and request_ua is not None:
+                row.user_agent = request_ua
+            row.last_seen_at = now_locked
             return still_valid_claims, None, False
         refreshed = await _apply_silent_refresh(row)
         if refreshed is None:
             encrypted = row.refresh_token_enc
             await bff_session_repo.delete_bff_session_by_id(db, session_id)
             return None, encrypted, True
+        if row.user_agent is None and request_ua is not None:
+            row.user_agent = request_ua
+        row.last_seen_at = now_locked
         return refreshed, None, False
 
     refreshed, encrypted_to_revoke, clear_cookie = await run_isolated(_refresh)

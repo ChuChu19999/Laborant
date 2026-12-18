@@ -29,9 +29,18 @@ async def get_laboratories(
     search: str | None = None,
     sort_by: str | None = None,
     sort_order: str | None = None,
+    laboratory_ids: list[int] | None = None,
 ) -> tuple[list[Laboratory], int]:
-    """Получить список лабораторий."""
-    return await laboratory_repo.get_laboratories(db, page, page_size, search, sort_by, sort_order)
+    """Получить список лабораторий; laboratory_ids — ограничить набор для не-admin."""
+    return await laboratory_repo.get_laboratories(
+        db,
+        page,
+        page_size,
+        search,
+        sort_by,
+        sort_order,
+        laboratory_ids=laboratory_ids,
+    )
 
 
 async def create_laboratory(db: AsyncSession, laboratory_data: LaboratoryCreate) -> Laboratory:

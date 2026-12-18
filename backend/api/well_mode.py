@@ -3,8 +3,9 @@ from fastapi import APIRouter
 from core.auth_decorators import IsAuthenticated
 from core.deps import BranchItemListFiltersDep, DbSession, UserPermissions
 from schemas.well_mode import WellModeCreate, WellModeResponse, WellModeUpdate
-from services.access_control import enforce_crud_access
+from services.access_control import enforce_crud_access, filter_by_role_scope
 from services.branch import require_branch_by_id
+from services.user_permissions import require_scope_access
 from services.well_mode import (
     create_well_mode as create_well_mode_service,
     delete_well_mode_by_id,
@@ -26,15 +27,24 @@ router = APIRouter()
 @IsAuthenticated
 async def list_well_modes(
     db: DbSession,
-    _effective: UserPermissions,
+    effective: UserPermissions,
     filters: BranchItemListFiltersDep,
 ):
-    return await get_well_modes(
+    if filters.branch_id is not None:
+        branch = await require_branch_by_id(db, filters.branch_id)
+        require_scope_access(effective, branch.laboratory_id, branch.department_id)
+    modes = await get_well_modes(
         db,
         branch_id=filters.branch_id,
         search=filters.search,
         sort_by=filters.sort_by,
         sort_order=filters.sort_order,
+    )
+    return filter_by_role_scope(
+        effective,
+        modes,
+        laboratory_id_of=lambda item: item.branch.laboratory_id if item.branch else None,
+        department_id_of=lambda item: item.branch.department_id if item.branch else None,
     )
 
 
@@ -81,9 +91,12 @@ async def create_well_mode(
 async def get_well_mode(
     well_mode_id: int,
     db: DbSession,
-    _effective: UserPermissions,
+    effective: UserPermissions,
 ):
-    return await require_well_mode_by_id(db, well_mode_id)
+    well_mode = await require_well_mode_by_id(db, well_mode_id)
+    branch = await require_branch_by_id(db, well_mode.branch_id)
+    require_scope_access(effective, branch.laboratory_id, branch.department_id)
+    return well_mode
 
 
 @router.patch(

@@ -4,7 +4,7 @@ from schemas.common import NonEmptyStr
 
 
 class TokenGenerationRequest(BaseModel):
-    """Запрос на выпуск самописного JWT для локальной разработки."""
+    """Запрос на DEV BFF-сессию (dev-login)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -19,12 +19,6 @@ class TokenGenerationRequest(BaseModel):
     personnel_number: str | None = Field(None, max_length=64)
     department_number: int | None = None
     expires_in_seconds: int = Field(28800, ge=60, le=86400 * 7, description="Срок жизни токена")
-
-
-class TokenGenerationResponse(BaseModel):
-    """Ответ с самописным access_token."""
-
-    access_token: str
 
 
 class DevLoginResponse(BaseModel):

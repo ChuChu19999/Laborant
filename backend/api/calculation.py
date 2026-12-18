@@ -261,6 +261,7 @@ async def delete_calculation_endpoint(
         404: {"description": "Расчёт не найден"},
     },
 )
+@IsAuthenticated
 async def replace_calculation_endpoint(
     calculation_id: int,
     calculation_data: CalculationCreate,
