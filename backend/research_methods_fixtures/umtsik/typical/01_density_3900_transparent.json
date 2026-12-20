@@ -140,7 +140,7 @@
                 "use_multiple_rounding": false,
                 "use_result_rounding": false,
                 "rounding_type": "decimal",
-                "rounding_decimal": 2
+                "rounding_decimal": 1
             },
             {
                 "name": "ρ₁",
@@ -200,7 +200,7 @@
                 "use_multiple_rounding": false,
                 "use_result_rounding": false,
                 "rounding_type": "decimal",
-                "rounding_decimal": 2
+                "rounding_decimal": 1
             },
             {
                 "name": "ρ₂",
