@@ -49,6 +49,8 @@ export function columnFiltersToProtocolFilters(columnFilters: ColumnFiltersState
       newFilters.sampling_act_number = toDisplayString(filterValue);
     } else if (filter.id === 'samples_data' && filterValue) {
       newFilters.search_samples = toDisplayString(filterValue);
+    } else if (filter.id === 'test_objects' && filterValue) {
+      newFilters.search_test_object = toDisplayString(filterValue);
     } else if (filter.id === 'test_protocol_date' && filterValue) {
       if (Array.isArray(filterValue) && filterValue.length === 2) {
         const [start, end] = filterValue as [Dayjs | null, Dayjs | null];

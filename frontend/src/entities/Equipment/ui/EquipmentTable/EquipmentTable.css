@@ -69,14 +69,14 @@
   border-bottom: 1px solid #e4e6e8;
 }
 
-.equipment-table-filter-row th {
+.equipment-table .table-filter-row th {
   padding: 8px 10px;
   border-bottom: 2px solid #e4e6e8;
   background: #ffffff;
   transform: translateY(-1px);
 }
 
-.equipment-table-filter-cell {
+.equipment-table .table-filter-cell {
   padding: 8px 10px;
 }
 

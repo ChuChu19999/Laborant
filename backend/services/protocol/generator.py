@@ -41,6 +41,7 @@ from utils.calculation.fractional_keys import normalize_fractional_key
 from utils.date import ensure_datetime
 from utils.excel_typing import require_worksheet
 from utils.protocol.display_rules import PROTOCOL_ACCREDITED_MARK
+from utils.protocol.formatting import build_protocol_excel_filename
 from utils.protocol.template_markers import (
     CELL_NEWLINE_MARKER,
     END_WIDTH_MARKER,
@@ -3682,7 +3683,8 @@ async def generate_protocol_excel(db: AsyncSession, protocol_id: int) -> tuple[b
         new_workbook.save(output)
         output.seek(0)
 
-        # Сформировать имя файла: "Протокол_<Номер протокола>.xlsx".
+        # Имя файла: неаккредитованный — Протокол_<номер>.xlsx;
+        # аккредитованный — Протокол_<номер>_07[_аббревиатура].xlsx.
         protocol_number = None
         if protocol.test_protocol_number:
             protocol_number_str = str(protocol.test_protocol_number).strip()
@@ -3694,9 +3696,11 @@ async def generate_protocol_excel(db: AsyncSession, protocol_id: int) -> tuple[b
             protocol_number = str(protocol_id)
             logger.warning(f"Номер протокола отсутствует для протокола {protocol_id}, используется ID")
 
-        clean_protocol_number = re.sub(r'[<>:"/\\|?*\x00-\x1F]', "_", protocol_number)
-        clean_protocol_number = clean_protocol_number.replace(" ", "_")
-        filename_ru = f"Протокол_{clean_protocol_number}.xlsx"
+        filename_ru = build_protocol_excel_filename(
+            protocol_number,
+            is_accredited=bool(protocol.is_accredited),
+            protocol_abbreviation=protocol_abbreviation,
+        )
         return output.getvalue(), filename_ru
 
     except (NotFoundError, DomainValidationError):

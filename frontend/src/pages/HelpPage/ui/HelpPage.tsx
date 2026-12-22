@@ -87,6 +87,15 @@ const HelpPage = () => {
           <section className="help-guide-section">
             <p className="title">Новости обновлений</p>
             <div>
+              <p className="version-title">Версия 1.0.8:</p>
+              <ul className="list">
+                <li className="list-item">
+                  В протокол добавлено необязательное поле «Ж/Д цистерны»
+                </li>
+                <li className="list-item">
+                  При добавлении/редактировании метода испытания добавлены сворачиваемые секции
+                </li>
+              </ul>
               <p className="version-title">Версия 1.0.7:</p>
               <ul className="list">
                 <li className="list-item">

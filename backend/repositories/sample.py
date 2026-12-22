@@ -143,6 +143,17 @@ async def get_sample_ids_by_registration_search(db: AsyncSession, search_samples
     return await execute_scalars_all(db, query)
 
 
+async def get_sample_ids_by_test_object_search(db: AsyncSession, search_test_object: str) -> list[int]:
+    """Найти ID проб по объекту испытания."""
+    query = filter_not_deleted(
+        select(Sample.id).where(
+            Sample.test_object.ilike(f"%{search_test_object}%"),
+        ),
+        Sample.deleted_at,
+    )
+    return await execute_scalars_all(db, query)
+
+
 async def get_samples(
     db: AsyncSession,
     laboratory_id: int | None = None,

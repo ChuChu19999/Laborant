@@ -13,6 +13,7 @@ export interface Protocol {
   sampling_request_date?: string | null;
   sampling_method_nd?: string | null;
   sampling_plan_number?: string | null;
+  railway_tank_cars?: string | null;
   issued?: string;
   approved?: string;
   issued_position?: string;
@@ -22,6 +23,7 @@ export interface Protocol {
   department_id?: number;
   samples?: number[];
   samples_data?: Sample[];
+  test_objects?: string | null;
   laboratory_name?: string;
   department_name?: string;
   formatted_protocol_number?: string;
@@ -42,6 +44,7 @@ export interface ProtocolCreate {
   sampling_request_date?: string | null;
   sampling_method_nd?: string | null;
   sampling_plan_number?: string | null;
+  railway_tank_cars?: string | null;
   issued?: string;
   approved?: string;
   issued_position?: string;
@@ -63,6 +66,7 @@ export interface ProtocolUpdate {
   sampling_request_date?: string | null;
   sampling_method_nd?: string | null;
   sampling_plan_number?: string | null;
+  railway_tank_cars?: string | null;
   issued?: string | null;
   approved?: string | null;
   issued_position?: string | null;
@@ -77,6 +81,8 @@ export interface ProtocolUpdate {
 export interface ProtocolFilters {
   test_protocol_number?: string;
   sampling_act_number?: string;
+  search_samples?: string;
+  search_test_object?: string;
   is_accredited?: boolean;
   test_protocol_date_from?: string;
   test_protocol_date_to?: string;
@@ -149,6 +155,10 @@ export const protocolsApi = {
 
     if (filters?.search_samples) {
       params.search_samples = filters.search_samples;
+    }
+
+    if (filters?.search_test_object) {
+      params.search_test_object = filters.search_test_object;
     }
 
     if (filters?.is_accredited !== undefined && filters?.is_accredited !== null) {

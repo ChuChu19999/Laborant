@@ -1,7 +1,7 @@
 from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING, Any
-from sqlalchemy import JSON, Boolean, Date, ForeignKey, Index, Integer, String
+from sqlalchemy import JSON, Boolean, Date, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from core.config import get_database_schema
 from models.base import BaseModel
@@ -34,6 +34,9 @@ class Protocol(BaseModel):
     )
     sampling_plan_number: Mapped[str | None] = mapped_column(
         String(100), nullable=True, comment="Номер плана отбора проб"
+    )
+    railway_tank_cars: Mapped[str | None] = mapped_column(
+        Text, nullable=True, comment="Номера Ж/Д цистерн через запятую"
     )
     issued: Mapped[str | None] = mapped_column(String(150), nullable=True, comment="hsnils лица, оформившего протокол")
     approved: Mapped[str | None] = mapped_column(

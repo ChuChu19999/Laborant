@@ -21,9 +21,22 @@ from utils.protocol.search_filter import protocol_list_row_matches_display_ilike
 from utils.protocol.sort import (
     protocol_row_sort_combined,
     protocols_list_samples_registration_sort_subquery,
+    protocols_list_test_objects_sort_subquery,
     sampling_act_number_sort_expression,
 )
 from utils.sorting import build_order_by
+
+
+def _sample_ids_condition(
+    sample_ids: list[int] | None,
+    no_sample_match: bool,
+) -> ColumnElement[bool] | None:
+    """Условие: протокол содержит хотя бы одну из найденных проб."""
+    if no_sample_match:
+        return false()
+    if not sample_ids:
+        return None
+    return or_(*[func.cast(Protocol.samples, JSONB).contains([sample_id]) for sample_id in sample_ids])
 
 
 def _build_protocol_conditions(
@@ -36,6 +49,8 @@ def _build_protocol_conditions(
     search_sampling_act: str | None,
     sample_ids_for_search: list[int] | None,
     no_sample_match: bool,
+    sample_ids_for_test_object_search: list[int] | None,
+    no_test_object_match: bool,
     test_protocol_date_from: pendulum.DateTime | None,
     test_protocol_date_to: pendulum.DateTime | None,
     created_at_from: pendulum.DateTime | None,
@@ -72,14 +87,13 @@ def _build_protocol_conditions(
     if search_sampling_act:
         conditions.append(Protocol.sampling_act_number.ilike(f"%{search_sampling_act}%"))
 
-    if no_sample_match:
-        conditions.append(false())
-    elif sample_ids_for_search:
-        sample_conditions = []
-        for sample_id in sample_ids_for_search:
-            sample_conditions.append(func.cast(Protocol.samples, JSONB).contains([sample_id]))
-        if sample_conditions:
-            conditions.append(or_(*sample_conditions))
+    samples_condition = _sample_ids_condition(sample_ids_for_search, no_sample_match)
+    if samples_condition is not None:
+        conditions.append(samples_condition)
+
+    test_object_condition = _sample_ids_condition(sample_ids_for_test_object_search, no_test_object_match)
+    if test_object_condition is not None:
+        conditions.append(test_object_condition)
 
     add_date_range_filter(
         conditions,
@@ -135,6 +149,8 @@ async def get_protocols(
     search_sampling_act: str | None = None,
     sample_ids_for_search: list[int] | None = None,
     no_sample_match: bool = False,
+    sample_ids_for_test_object_search: list[int] | None = None,
+    no_test_object_match: bool = False,
     test_protocol_date_from: pendulum.DateTime | None = None,
     test_protocol_date_to: pendulum.DateTime | None = None,
     created_at_from: pendulum.DateTime | None = None,
@@ -154,6 +170,8 @@ async def get_protocols(
         search_sampling_act=search_sampling_act,
         sample_ids_for_search=sample_ids_for_search,
         no_sample_match=no_sample_match,
+        sample_ids_for_test_object_search=sample_ids_for_test_object_search,
+        no_test_object_match=no_test_object_match,
         test_protocol_date_from=test_protocol_date_from,
         test_protocol_date_to=test_protocol_date_to,
         created_at_from=created_at_from,
@@ -175,6 +193,12 @@ async def get_protocols(
             query = query.order_by(samples_sort.asc().nulls_last(), Protocol.id.asc())
         else:
             query = query.order_by(samples_sort.desc().nulls_first(), Protocol.id.desc())
+    elif sort_by == "test_objects":
+        test_objects_sort = protocols_list_test_objects_sort_subquery()
+        if sort_order == "asc":
+            query = query.order_by(test_objects_sort.asc().nulls_last(), Protocol.id.asc())
+        else:
+            query = query.order_by(test_objects_sort.desc().nulls_first(), Protocol.id.desc())
     elif sort_by == "sampling_act_number":
         act_sort = sampling_act_number_sort_expression()
         if sort_order == "asc":

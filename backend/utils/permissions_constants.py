@@ -23,6 +23,7 @@ PROTOCOL_OPTIONAL_FIELDS = (
     "sampling_method_nd",
     "sampling_plan_number",
     "sampling_act_date",
+    "railway_tank_cars",
 )
 
 SAMPLING_LOCATION_OPTIONAL_FIELDS = ("phone", "note", "customer_activity_place")

@@ -7,6 +7,7 @@ export const PROTOCOL_FILTER_KEYS = [
   'sampling_act_number',
   'is_accredited',
   'search_samples',
+  'search_test_object',
   'test_protocol_date_from',
   'test_protocol_date_to',
   'created_at_from',
@@ -25,6 +26,9 @@ export function buildProtocolsColumnFilters(searchParams: URLSearchParams): Colu
   }
   if (urlFilters.search_samples && typeof urlFilters.search_samples === 'string') {
     columnFilters.push({ id: 'samples_data', value: urlFilters.search_samples });
+  }
+  if (urlFilters.search_test_object && typeof urlFilters.search_test_object === 'string') {
+    columnFilters.push({ id: 'test_objects', value: urlFilters.search_test_object });
   }
   if (urlFilters.is_accredited !== undefined && urlFilters.is_accredited !== null) {
     const isAccreditedValue =

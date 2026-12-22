@@ -1,11 +1,30 @@
 from __future__ import annotations
 from datetime import date, datetime
+import re
 from typing import Annotated, Any
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, computed_field
 from schemas.common import NonEmptyStr, OptionalExecutorHsnils, OptionalNonEmptyStr, related_entity_name
 from schemas.sample import SampleResponse
+from utils.protocol.test_objects import format_protocol_test_objects
 
 SamplingActNumber = Annotated[NonEmptyStr, Field(max_length=50)]
+RAILWAY_TANK_CARS_PATTERN = re.compile(r"^(0|[1-9]\d*)(, (0|[1-9]\d*))*$")
+RAILWAY_TANK_CARS_ERROR = "Ж/Д цистерны: укажите целые числа от 0 через запятую и пробел, например 1279, 1367, 8089"
+
+
+def normalize_railway_tank_cars(value: Any) -> str | None:
+    """Привести номера Ж/Д цистерн к строке или None и проверить формат."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    if not RAILWAY_TANK_CARS_PATTERN.fullmatch(text):
+        raise ValueError(RAILWAY_TANK_CARS_ERROR)
+    return text
+
+
+OptionalRailwayTankCars = Annotated[str | None, BeforeValidator(normalize_railway_tank_cars)]
 
 
 class ProtocolBase(BaseModel):
@@ -22,6 +41,7 @@ class ProtocolBase(BaseModel):
         None, max_length=255, description="Нормативный документ на метод отбора пробы"
     )
     sampling_plan_number: str | None = Field(None, max_length=100, description="Номер плана отбора проб")
+    railway_tank_cars: OptionalRailwayTankCars = Field(None, description="Номера Ж/Д цистерн через запятую")
     issued: OptionalExecutorHsnils = Field(None, description="hsnils лица, оформившего протокол")
     approved: OptionalExecutorHsnils = Field(None, description="hsnils лица, утвердившего протокол")
     issued_position: str | None = Field(None, max_length=100, description="Должность оформившего")
@@ -49,6 +69,7 @@ class ProtocolUpdate(BaseModel):
     sampling_request_date: date | None = None
     sampling_method_nd: str | None = Field(None, max_length=255)
     sampling_plan_number: str | None = Field(None, max_length=100)
+    railway_tank_cars: OptionalRailwayTankCars = None
     issued: OptionalExecutorHsnils = None
     approved: OptionalExecutorHsnils = None
     issued_position: str | None = Field(None, max_length=100)
@@ -76,6 +97,7 @@ class ProtocolResponse(BaseModel):
         None, max_length=255, description="Нормативный документ на метод отбора пробы"
     )
     sampling_plan_number: str | None = Field(None, max_length=100, description="Номер плана отбора проб")
+    railway_tank_cars: str | None = Field(None, description="Номера Ж/Д цистерн через запятую")
     issued: OptionalExecutorHsnils = Field(None, description="hsnils лица, оформившего протокол")
     approved: OptionalExecutorHsnils = Field(None, description="hsnils лица, утвердившего протокол")
     issued_position: str | None = Field(None, max_length=100, description="Должность оформившего")
@@ -102,6 +124,13 @@ class ProtocolResponse(BaseModel):
     @property
     def department_name(self) -> str | None:
         return related_entity_name(self.department)
+
+    @computed_field
+    @property
+    def test_objects(self) -> str | None:
+        if not self.samples_data:
+            return None
+        return format_protocol_test_objects([sample.test_object for sample in self.samples_data])
 
 
 class ProtocolTemplateBase(BaseModel):

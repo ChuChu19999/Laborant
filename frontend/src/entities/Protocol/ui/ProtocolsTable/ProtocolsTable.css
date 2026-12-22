@@ -69,14 +69,14 @@
   border-bottom: 1px solid #e4e6e8;
 }
 
-.protocols-table-filter-row th {
+.protocols-table .table-filter-row th {
   padding: 8px 10px;
   border-bottom: 2px solid #e4e6e8;
   background: #ffffff;
   transform: translateY(-1px);
 }
 
-.protocols-table-filter-cell {
+.protocols-table .table-filter-cell {
   padding: 8px 10px;
 }
 

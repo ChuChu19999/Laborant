@@ -32,6 +32,7 @@ export interface ProtocolFormValues {
   sampling_request_date: Dayjs | null;
   sampling_method_nd: string;
   sampling_plan_number: string;
+  railway_tank_cars: string;
   issued: Employee | null;
   approved: Employee | null;
   issued_position: string | undefined;
@@ -79,6 +80,7 @@ const ProtocolFormFields = ({
         | 'sampling_request_number'
         | 'sampling_method_nd'
         | 'sampling_plan_number'
+        | 'railway_tank_cars'
     ) =>
     (event: ChangeEvent<HTMLInputElement>) => {
       onChange(field, event.target.value);
@@ -211,6 +213,25 @@ const ProtocolFormFields = ({
               value={value.sampling_plan_number}
               onChange={handleInputChange('sampling_plan_number')}
               placeholder="Введите номер плана отбора проб"
+            />
+          )}
+        </FormField>
+      ) : null}
+
+      {canShow('railway_tank_cars') ? (
+        <FormField
+          label="Ж/Д цистерны"
+          itemClassName="protocol-form-group"
+          tooltip="Целые числа от 0 через запятую и пробел."
+        >
+          {fieldId => (
+            <Input
+              id={fieldId}
+              value={value.railway_tank_cars}
+              onChange={handleInputChange('railway_tank_cars')}
+              placeholder="1279, 1367, 8089"
+              spellCheck={false}
+              status={errors.railway_tank_cars ? 'error' : ''}
             />
           )}
         </FormField>

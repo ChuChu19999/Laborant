@@ -66,6 +66,7 @@ async def list_protocols(
         search_date=filters.search_date,
         search_sampling_act=filters.search_sampling_act,
         search_samples=filters.search_samples,
+        search_test_object=filters.search_test_object,
         test_protocol_date_from=filters.test_protocol_date_from,
         test_protocol_date_to=filters.test_protocol_date_to,
         created_at_from=filters.created_at_from,

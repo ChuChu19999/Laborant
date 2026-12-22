@@ -8,6 +8,8 @@ import {
   type ProtocolCreate,
   type ProtocolFormValues,
   type ProtocolTemplate,
+  isValidRailwayTankCars,
+  RAILWAY_TANK_CARS_FORMAT_MESSAGE,
 } from '@/entities/Protocol';
 import {
   PROTOCOL_OPTIONAL_FIELDS,
@@ -30,6 +32,7 @@ const EMPTY_FORM: ProtocolFormValues = {
   sampling_request_date: null,
   sampling_method_nd: '',
   sampling_plan_number: '',
+  railway_tank_cars: '',
   issued: null,
   approved: null,
   issued_position: undefined,
@@ -152,10 +155,15 @@ export const useCreateProtocolModal = ({
     if (!formData.sampling_act_number.trim()) {
       newErrors.sampling_act_number = true;
     }
+    if (canShow('railway_tank_cars') && !isValidRailwayTankCars(formData.railway_tank_cars)) {
+      newErrors.railway_tank_cars = true;
+    }
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
-      notify.error(REQUIRED_FIELDS_MESSAGE);
+      notify.error(
+        newErrors.sampling_act_number ? REQUIRED_FIELDS_MESSAGE : RAILWAY_TANK_CARS_FORMAT_MESSAGE
+      );
       return false;
     }
 
@@ -189,6 +197,7 @@ export const useCreateProtocolModal = ({
         : undefined,
       sampling_method_nd: optionalText(formData.sampling_method_nd),
       sampling_plan_number: optionalText(formData.sampling_plan_number),
+      railway_tank_cars: optionalText(formData.railway_tank_cars),
       issued: formData.issued?.hsnils || undefined,
       approved: formData.approved?.hsnils || undefined,
       issued_position: formData.issued_position || undefined,

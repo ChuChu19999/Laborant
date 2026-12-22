@@ -60,6 +60,20 @@ def protocol_row_sort_combined():
     )
 
 
+def protocols_list_test_objects_sort_subquery():
+    """Минимальное имя объекта испытания среди проб протокола."""
+    protocol_table = cast(Table, Protocol.__table__).fullname
+    sample_table = cast(Table, Sample.__table__).fullname
+    protocol_links_sample = text(f"cast({protocol_table}.samples as jsonb) @> jsonb_build_array({sample_table}.id)")
+    return (
+        select(func.min(Sample.test_object))
+        .select_from(Sample)
+        .where(Sample.deleted_at.is_(None), protocol_links_sample)
+        .correlate(Protocol)
+        .scalar_subquery()
+    )
+
+
 def protocols_list_samples_registration_sort_subquery():
     """
     Минимальный ключ среди проб протокола — та же логика, что сортировка по номеру пробы

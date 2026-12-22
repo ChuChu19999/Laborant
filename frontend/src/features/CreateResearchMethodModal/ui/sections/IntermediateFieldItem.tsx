@@ -16,7 +16,6 @@ type IntermediateFieldItemProps = {
   index: number;
   formulaEditor: FormulaFieldEditor;
   onIntermediateDataChange: (index: number, field: string, value: unknown) => void;
-  onDeleteField: (index: number) => void;
   onRangeChange: (fieldIndex: number, rangeIndex: number, key: string, value: string) => void;
   onAddRange: (fieldIndex: number) => void;
   onDeleteRange: (fieldIndex: number, rangeIndex: number) => void;
@@ -29,7 +28,6 @@ export const IntermediateFieldItem = ({
   index,
   formulaEditor,
   onIntermediateDataChange,
-  onDeleteField,
   onRangeChange,
   onAddRange,
   onDeleteRange,
@@ -79,10 +77,7 @@ export const IntermediateFieldItem = ({
   const fieldKey = field.clientKey;
 
   return (
-    <div className="field-group">
-      <button type="button" className="delete-field-btn" onClick={() => onDeleteField(index)}>
-        ×
-      </button>
+    <div className="method-form-card-body">
       <FormField
         label="Переменная"
         itemClassName="create-research-method-form-group"
@@ -145,6 +140,7 @@ export const IntermediateFieldItem = ({
                 <button
                   type="button"
                   className="delete-range-btn"
+                  aria-label="Удалить диапазон"
                   onClick={() => onDeleteRange(index, rangeIndex)}
                 >
                   ×

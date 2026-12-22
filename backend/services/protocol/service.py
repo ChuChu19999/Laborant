@@ -53,6 +53,7 @@ async def get_protocols(
     search_date: str | None = None,
     search_sampling_act: str | None = None,
     search_samples: str | None = None,
+    search_test_object: str | None = None,
     test_protocol_date_from: pendulum.DateTime | None = None,
     test_protocol_date_to: pendulum.DateTime | None = None,
     created_at_from: pendulum.DateTime | None = None,
@@ -65,6 +66,15 @@ async def get_protocols(
         sample_ids_for_search = await sample_repo.get_sample_ids_by_registration_search(db, search_samples)
         if not sample_ids_for_search:
             no_sample_match = True
+
+    sample_ids_for_test_object_search = None
+    no_test_object_match = False
+    if search_test_object:
+        sample_ids_for_test_object_search = await sample_repo.get_sample_ids_by_test_object_search(
+            db, search_test_object
+        )
+        if not sample_ids_for_test_object_search:
+            no_test_object_match = True
 
     protocols, total = await protocol_repo.get_protocols(
         db,
@@ -81,6 +91,8 @@ async def get_protocols(
         search_sampling_act=search_sampling_act,
         sample_ids_for_search=sample_ids_for_search,
         no_sample_match=no_sample_match,
+        sample_ids_for_test_object_search=sample_ids_for_test_object_search,
+        no_test_object_match=no_test_object_match,
         test_protocol_date_from=test_protocol_date_from,
         test_protocol_date_to=test_protocol_date_to,
         created_at_from=created_at_from,
@@ -128,6 +140,7 @@ async def create_protocol(db: AsyncSession, protocol_data: ProtocolCreate) -> Pr
         sampling_request_date=protocol_data.sampling_request_date,
         sampling_method_nd=protocol_data.sampling_method_nd,
         sampling_plan_number=protocol_data.sampling_plan_number,
+        railway_tank_cars=protocol_data.railway_tank_cars,
         issued=protocol_data.issued,
         approved=protocol_data.approved,
         issued_position=protocol_data.issued_position,

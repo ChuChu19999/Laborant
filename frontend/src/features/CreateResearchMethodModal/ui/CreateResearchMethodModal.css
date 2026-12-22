@@ -55,14 +55,97 @@
   margin-top: 4px;
 }
 
-/* В field-group / field-stack шаг только через gap — без дополнительных margin */
+.method-form-collapse-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.method-form-collapse-toolbar-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  color: #1677ff;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.method-form-collapse-toolbar-btn:hover {
+  color: #4096ff;
+}
+
+.method-form-collapse-toolbar-btn:focus {
+  outline: none;
+}
+
+.method-form-collapse-toolbar-btn:focus-visible {
+  outline: 2px solid #1677ff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.method-form-sections {
+  margin-bottom: 8px;
+}
+
+.method-form-cards {
+  margin-bottom: 10px;
+}
+
+.method-form-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.method-form-card-delete {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: none;
+  color: #999;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.method-form-card-delete:hover {
+  background-color: #ff4d4f;
+  color: white;
+}
+
+.method-form-card-delete:focus {
+  outline: none;
+}
+
+.method-form-card-delete:focus-visible {
+  outline: 2px solid #1890ff;
+  outline-offset: 2px;
+}
+
+/* В field-group / field-stack / карточке шаг только через gap — без дополнительных margin */
 .create-research-method-modal .field-group .create-research-method-form-group,
 .create-research-method-modal .field-group .create-research-method-checkbox,
 .create-research-method-modal .field-group .range-header,
 .create-research-method-modal .field-group .intermediate-rounding-section,
 .create-research-method-modal .field-group .create-research-method-form-group-spacing,
 .create-research-method-modal .field-group .range-item,
-.create-research-method-modal .field-group .add-range-btn {
+.create-research-method-modal .field-group .add-range-btn,
+.create-research-method-modal .method-form-card-body .create-research-method-form-group,
+.create-research-method-modal .method-form-card-body .create-research-method-checkbox,
+.create-research-method-modal .method-form-card-body .range-header,
+.create-research-method-modal .method-form-card-body .intermediate-rounding-section,
+.create-research-method-modal .method-form-card-body .create-research-method-form-group-spacing,
+.create-research-method-modal .method-form-card-body .range-item,
+.create-research-method-modal .method-form-card-body .add-range-btn {
   margin-top: 0;
   margin-bottom: 0;
 }
@@ -339,7 +422,7 @@
 }
 
 .single-content {
-  min-height: 800px;
+  min-height: 0;
 }
 
 .create-research-method-form-group-spacing {

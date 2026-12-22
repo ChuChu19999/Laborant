@@ -59,6 +59,14 @@ export function createProtocolsTableColumns({
       size: 250,
     },
     {
+      accessorKey: 'test_objects',
+      header: 'Объект испытания',
+      cell: ({ row }) => row.original.test_objects || '-',
+      enableSorting: true,
+      enableColumnFilter: true,
+      size: 220,
+    },
+    {
       accessorKey: 'is_accredited',
       header: 'Аккредитован',
       cell: ({ row }) => (

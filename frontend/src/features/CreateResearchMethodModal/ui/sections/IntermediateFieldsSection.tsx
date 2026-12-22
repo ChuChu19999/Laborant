@@ -1,10 +1,13 @@
+import { intermediateFieldCollapseLabel } from '../../lib/collapseLabels';
 import { AddFieldButton } from '../AddFieldButton';
+import { MethodFormCardsCollapse } from '../MethodFormCardsCollapse';
 import { IntermediateFieldItem } from './IntermediateFieldItem';
 import type { IntermediateFieldForm, ResearchMethodFormData } from '../../lib';
 import type { FormulaFieldEditor } from '../../model/useFormulaFieldEditor';
 
 type IntermediateFieldsSectionProps = {
   formData: ResearchMethodFormData;
+  collapseAllSignal?: number;
   formulaEditor: FormulaFieldEditor;
   onIntermediateDataChange: (index: number, field: string, value: unknown) => void;
   onDeleteField: (index: number) => void;
@@ -18,6 +21,7 @@ type IntermediateFieldsSectionProps = {
 
 export const IntermediateFieldsSection = ({
   formData,
+  collapseAllSignal,
   formulaEditor,
   onIntermediateDataChange,
   onDeleteField,
@@ -29,22 +33,28 @@ export const IntermediateFieldsSection = ({
   onRoundingModeChange,
 }: IntermediateFieldsSectionProps) => (
   <div className="form-section">
-    <h3>Промежуточные вычисления</h3>
-    {formData.intermediate_data.fields.map((field, index) => (
-      <IntermediateFieldItem
-        key={field.clientKey}
-        field={field}
-        index={index}
-        formulaEditor={formulaEditor}
-        onIntermediateDataChange={onIntermediateDataChange}
-        onDeleteField={onDeleteField}
-        onRangeChange={onRangeChange}
-        onAddRange={onAddRange}
-        onDeleteRange={onDeleteRange}
-        getRoundingMode={getRoundingMode}
-        onRoundingModeChange={onRoundingModeChange}
-      />
-    ))}
+    <MethodFormCardsCollapse
+      collapseAllSignal={collapseAllSignal}
+      items={formData.intermediate_data.fields.map((field, index) => ({
+        key: field.clientKey,
+        label: intermediateFieldCollapseLabel(field.name, index, field.formula),
+        deleteLabel: 'Удалить промежуточную переменную',
+        onDelete: () => onDeleteField(index),
+        children: (
+          <IntermediateFieldItem
+            field={field}
+            index={index}
+            formulaEditor={formulaEditor}
+            onIntermediateDataChange={onIntermediateDataChange}
+            onRangeChange={onRangeChange}
+            onAddRange={onAddRange}
+            onDeleteRange={onDeleteRange}
+            getRoundingMode={getRoundingMode}
+            onRoundingModeChange={onRoundingModeChange}
+          />
+        ),
+      }))}
+    />
     <div
       className={
         formData.intermediate_data.fields.length === 0 ? 'empty-fields-container' : undefined

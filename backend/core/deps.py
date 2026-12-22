@@ -262,6 +262,7 @@ class ProtocolListFilters:
         search_date: str | None = Query(None),
         search_sampling_act: str | None = Query(None),
         search_samples: str | None = Query(None),
+        search_test_object: str | None = Query(None),
         test_protocol_date_from: str | None = Query(None),
         test_protocol_date_to: str | None = Query(None),
         created_at_from: str | None = Query(None),
@@ -273,6 +274,7 @@ class ProtocolListFilters:
         self.search_date = search_date
         self.search_sampling_act = search_sampling_act
         self.search_samples = search_samples
+        self.search_test_object = search_test_object
         self.test_protocol_date_from, self.test_protocol_date_to = parse_date_range(
             test_protocol_date_from, test_protocol_date_to
         )

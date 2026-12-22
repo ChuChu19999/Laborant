@@ -34,6 +34,7 @@ export const PROTOCOL_OPTIONAL_FIELDS = [
   'sampling_method_nd',
   'sampling_plan_number',
   'sampling_act_date',
+  'railway_tank_cars',
 ] as const;
 
 export type ProtocolOptionalField = (typeof PROTOCOL_OPTIONAL_FIELDS)[number];
@@ -44,6 +45,7 @@ export const PROTOCOL_OPTIONAL_FIELD_LABELS: Record<ProtocolOptionalField, strin
   sampling_method_nd: 'Нормативный документ на метод отбора пробы',
   sampling_plan_number: 'Номер плана отбора проб',
   sampling_act_date: 'Дата акта отбора',
+  railway_tank_cars: 'Ж/Д цистерны',
 };
 
 export const SAMPLE_REQUIRED_FIELDS = ['registration_number', 'test_object', 'added_by'] as const;

@@ -20,6 +20,7 @@ import {
 import { useSampleQueries } from '@/entities/Sample';
 import { extractErrorMessage } from '@/shared/lib/errors';
 import { notify } from '@/shared/lib/notify';
+import { buildLaboratoryDepartmentsPath } from '@/shared/lib/routing';
 import { useAdminWorkspaceMethodSelection } from './useAdminWorkspaceMethodSelection';
 import type { DeleteResearchMethodTarget } from '@/features/DeleteResearchMethodModal';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
@@ -173,6 +174,16 @@ export const useAdminWorkspace = () => {
   }, [selectedMethodId]);
 
   const handleBack = () => {
+    if (labId != null && Number.isFinite(labId)) {
+      const hasDepartments =
+        departmentId != null ||
+        (laboratory?.departments_count ?? 0) > 0 ||
+        Boolean(departments?.some(item => !item.deleted_at));
+      if (hasDepartments) {
+        void navigate(buildLaboratoryDepartmentsPath(labId));
+        return;
+      }
+    }
     void navigate('/laboratory-management');
   };
 
@@ -191,10 +202,9 @@ export const useAdminWorkspace = () => {
       items.push(
         departmentId && labId != null && Number.isFinite(labId)
           ? {
-              // На уровень лаборатории внутри admin, а не на корень «Управление лабораториями».
               label: laboratory.name,
               onClick: () => {
-                void navigate(`/admin/laboratory/${labId}`);
+                void navigate(buildLaboratoryDepartmentsPath(labId));
               },
             }
           : { label: laboratory.name }

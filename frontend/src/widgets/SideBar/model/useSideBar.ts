@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PAGE_STATE_KEYS } from '@/shared/config';
+import { getLaboratoryManagementPathFromAdmin } from '@/shared/lib/routing';
 import { usePageState } from '@/shared/model';
 import { buildSidebarRoutes, isPathActive } from '../lib/buildSidebarRoutes';
 import type { SidebarRouteItem } from '../ui/SideBar';
@@ -126,6 +127,12 @@ export const useSideBar = ({
       }
 
       if (targetPath === '/laboratory-management') {
+        const adminParentPath = getLaboratoryManagementPathFromAdmin(location.pathname);
+        if (adminParentPath) {
+          void navigate(adminParentPath, { replace: true });
+          setOpenSubmenus([]);
+          return;
+        }
         if (adminPageState.restoreState()) {
           setOpenSubmenus([]);
           return;
@@ -198,6 +205,7 @@ export const useSideBar = ({
       adminPageState,
       equipmentPageState,
       laboratoryManagementPageState,
+      location.pathname,
       navigate,
       ndNormsPageState,
       protocolsPageState,
