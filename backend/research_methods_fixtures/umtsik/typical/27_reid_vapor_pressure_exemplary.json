@@ -1,0 +1,182 @@
+{
+    "name": "Образцовые без проверки воспроизводимости",
+    "sample_type": [
+        "diesel_fuel",
+        "liquid_hydrocarbons_mixture",
+        "condensate"
+    ],
+    "formula": "Pср",
+    "measurement_error": {
+        "type": "formula",
+        "value": "Δ"
+    },
+    "unit": "кПа",
+    "measurement_method": "ГОСТ 1756",
+    "nd_code": "ГОСТ 1756-2000",
+    "nd_name": "Нефтепродукты. Определение давления насыщенных паров",
+    "input_data": {
+        "fields": [
+            {
+                "name": "N₁",
+                "unit": "",
+                "card_index": 1,
+                "description": "Устойчивое показание шкалы манометра для первой параллели"
+            },
+            {
+                "name": "Ц₁",
+                "unit": "0,1 МПа",
+                "card_index": 1,
+                "description": "Цена деления шкалы для первой параллели"
+            },
+            {
+                "name": "K₁",
+                "unit": "",
+                "card_index": 1,
+                "description": "Поправочный коэффициент манометра для первой параллели"
+            },
+            {
+                "name": "N₂",
+                "unit": "",
+                "card_index": 2,
+                "description": "Устойчивое показание шкалы манометра для второй параллели"
+            },
+            {
+                "name": "Ц₂",
+                "unit": "0,1 МПа",
+                "card_index": 2,
+                "description": "Цена деления шкалы для второй параллели"
+            },
+            {
+                "name": "K₂",
+                "unit": "",
+                "card_index": 2,
+                "description": "Поправочный коэффициент манометра для второй параллели"
+            }
+        ]
+    },
+    "intermediate_data": {
+        "fields": [
+            {
+                "name": "P₁",
+                "unit": "кПа",
+                "formula": "N₁*Ц₁*K₁*100",
+                "description": "ДНП для первой параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            },
+            {
+                "name": "P₂",
+                "unit": "кПа",
+                "formula": "N₂*Ц₂*K₂*100",
+                "description": "ДНП для второй параллели",
+                "multiple_value": "",
+                "show_calculation": true,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            },
+            {
+                "name": "Pср",
+                "unit": "кПа",
+                "formula": "(P₁+P₂)/2",
+                "description": "Среднее значение ДНП",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            },
+            {
+                "name": "r",
+                "unit": "кПа",
+                "formula": "0",
+                "description": "Повторяемость",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "range_calculation": {
+                    "ranges": [
+                        {
+                            "condition": "Pср<=35",
+                            "formula": "0.7"
+                        },
+                        {
+                            "condition": "Pср>35",
+                            "formula": "2.1"
+                        }
+                    ]
+                },
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            },
+            {
+                "name": "Δ",
+                "unit": "кПа",
+                "formula": "0",
+                "description": "Погрешность",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "range_calculation": {
+                    "ranges": [
+                        {
+                            "condition": "Pср<10",
+                            "formula": "0"
+                        },
+                        {
+                            "condition": "(Pср>=10) and (Pср<=35)",
+                            "formula": "1.7"
+                        },
+                        {
+                            "condition": "(Pср>35) and (Pср<=110)",
+                            "formula": "3.5"
+                        },
+                        {
+                            "condition": "Pср>110",
+                            "formula": "0"
+                        }
+                    ]
+                },
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            }
+        ]
+    },
+    "convergence_conditions": {
+        "formulas": [
+            {
+                "formula": "Pср<10",
+                "custom_value": "менее 10,0",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "Pср>110",
+                "custom_value": "более 110,0",
+                "convergence_value": "custom"
+            },
+            {
+                "formula": "abs(P₁-P₂)<=r",
+                "convergence_value": "satisfactory"
+            },
+            {
+                "formula": "abs(P₁-P₂)>r",
+                "convergence_value": "unsatisfactory"
+            }
+        ]
+    },
+    "is_deleted": false,
+    "rounding_type": "decimal",
+    "rounding_decimal": 1,
+    "is_active": true,
+    "is_group_member": false,
+    "groups": [],
+    "group_name": "Давление насыщенных паров"
+}

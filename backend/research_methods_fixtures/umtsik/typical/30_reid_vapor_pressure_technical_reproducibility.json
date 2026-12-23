@@ -1,5 +1,5 @@
 {
-    "name": "Без проверки воспроизводимости",
+    "name": "Технические, с проверкой воспроизводимости",
     "sample_type": [
         "diesel_fuel",
         "liquid_hydrocarbons_mixture",
@@ -18,15 +18,9 @@
         "fields": [
             {
                 "name": "N₁",
-                "unit": "",
+                "unit": "кПа",
                 "card_index": 1,
                 "description": "Устойчивое показание шкалы манометра для первой параллели"
-            },
-            {
-                "name": "Ц₁",
-                "unit": "кгс/см²",
-                "card_index": 1,
-                "description": "Цена деления шкалы для первой параллели"
             },
             {
                 "name": "K₁",
@@ -36,21 +30,21 @@
             },
             {
                 "name": "N₂",
-                "unit": "",
+                "unit": "кПа",
                 "card_index": 2,
                 "description": "Устойчивое показание шкалы манометра для второй параллели"
-            },
-            {
-                "name": "Ц₂",
-                "unit": "кгс/см²",
-                "card_index": 2,
-                "description": "Цена деления шкалы для второй параллели"
             },
             {
                 "name": "K₂",
                 "unit": "",
                 "card_index": 2,
                 "description": "Поправочный коэффициент манометра для второй параллели"
+            },
+            {
+                "name": "Pзав",
+                "unit": "кПа",
+                "card_index": 3,
+                "description": "Давление насыщенных паров по данным ЗПКТ (для проверки воспроизводимости)"
             }
         ]
     },
@@ -59,7 +53,7 @@
             {
                 "name": "P₁",
                 "unit": "кПа",
-                "formula": "N₁*Ц₁*K₁*98.0665",
+                "formula": "N₁*K₁",
                 "description": "ДНП для первой параллели",
                 "multiple_value": "",
                 "show_calculation": true,
@@ -71,7 +65,7 @@
             {
                 "name": "P₂",
                 "unit": "кПа",
-                "formula": "N₂*Ц₂*K₂*98.0665",
+                "formula": "N₂*K₂",
                 "description": "ДНП для второй параллели",
                 "multiple_value": "",
                 "show_calculation": true,
@@ -109,6 +103,30 @@
                         {
                             "condition": "Pср>35",
                             "formula": "2.1"
+                        }
+                    ]
+                },
+                "use_result_rounding": false,
+                "rounding_type": "decimal",
+                "rounding_decimal": 2
+            },
+            {
+                "name": "R",
+                "unit": "кПа",
+                "formula": "0",
+                "description": "Воспроизводимость (сверка с ЗПКТ)",
+                "multiple_value": "",
+                "show_calculation": false,
+                "use_multiple_rounding": false,
+                "range_calculation": {
+                    "ranges": [
+                        {
+                            "condition": "Pср<=35",
+                            "formula": "2.4"
+                        },
+                        {
+                            "condition": "Pср>35",
+                            "formula": "4.9"
                         }
                     ]
                 },
@@ -163,11 +181,15 @@
                 "convergence_value": "custom"
             },
             {
-                "formula": "abs(P₁-P₂)<=r",
+                "formula": "(abs(P₁-P₂)<=r) and (abs(Pзав-Pср)<=R)",
                 "convergence_value": "satisfactory"
             },
             {
                 "formula": "abs(P₁-P₂)>r",
+                "convergence_value": "unsatisfactory"
+            },
+            {
+                "formula": "abs(Pзав-Pср)>R",
                 "convergence_value": "unsatisfactory"
             }
         ]

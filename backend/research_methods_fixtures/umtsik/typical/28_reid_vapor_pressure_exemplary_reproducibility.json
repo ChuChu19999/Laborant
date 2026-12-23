@@ -1,5 +1,5 @@
 {
-    "name": "С проверкой воспроизводимости",
+    "name": "Образцовые с проверкой воспроизводимости",
     "sample_type": [
         "diesel_fuel",
         "liquid_hydrocarbons_mixture",
@@ -24,7 +24,7 @@
             },
             {
                 "name": "Ц₁",
-                "unit": "кгс/см²",
+                "unit": "0,1 МПа",
                 "card_index": 1,
                 "description": "Цена деления шкалы для первой параллели"
             },
@@ -42,7 +42,7 @@
             },
             {
                 "name": "Ц₂",
-                "unit": "кгс/см²",
+                "unit": "0,1 МПа",
                 "card_index": 2,
                 "description": "Цена деления шкалы для второй параллели"
             },
@@ -65,7 +65,7 @@
             {
                 "name": "P₁",
                 "unit": "кПа",
-                "formula": "N₁*Ц₁*K₁*98.0665",
+                "formula": "N₁*Ц₁*K₁*100",
                 "description": "ДНП для первой параллели",
                 "multiple_value": "",
                 "show_calculation": true,
@@ -77,7 +77,7 @@
             {
                 "name": "P₂",
                 "unit": "кПа",
-                "formula": "N₂*Ц₂*K₂*98.0665",
+                "formula": "N₂*Ц₂*K₂*100",
                 "description": "ДНП для второй параллели",
                 "multiple_value": "",
                 "show_calculation": true,
