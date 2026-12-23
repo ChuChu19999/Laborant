@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import { isMassFractionOilResearchMethod } from '@/entities/ResearchMethod/@x/Calculation';
-import { formatNumberForDisplay } from '@/shared/lib/formatting';
+import { formatNumberForDisplay, formatNumberWithFixedDecimals } from '@/shared/lib/formatting';
 import type { Calculation } from '../api/calculation';
 import type { ResearchMethod } from '@/entities/ResearchMethod/@x/Calculation';
 import type { Dayjs } from 'dayjs';
@@ -81,10 +81,10 @@ export function buildCalculationFormPrefill(
         continue;
       }
 
-      if (
+      const isMfC =
         isMassFractionOilResearchMethod(currentMethod) &&
-        (field.name === 'C₁' || field.name === 'C1' || field.name === 'C₂' || field.name === 'C2')
-      ) {
+        (field.name === 'C₁' || field.name === 'C1' || field.name === 'C₂' || field.name === 'C2');
+      if (isMfC) {
         const rawStr =
           value !== null && value !== undefined
             ? typeof value === 'string' || typeof value === 'number'
@@ -100,7 +100,9 @@ export function buildCalculationFormPrefill(
         value !== null &&
         value !== undefined &&
         (typeof value === 'string' || typeof value === 'number')
-          ? formatNumberForDisplay(value)
+          ? isMfC
+            ? formatNumberWithFixedDecimals(value, 2)
+            : formatNumberForDisplay(value)
           : '';
     }
   }

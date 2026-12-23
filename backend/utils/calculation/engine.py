@@ -514,15 +514,36 @@ def evaluate_formula(formula, variables, is_condition=False, range_calculation=N
         raise ValueError(f"Ошибка при вычислении формулы '{formula}': {e!s}") from e
 
 
-def _format_step_decimal(value: Decimal) -> str:
+def _format_step_decimal(value: Decimal, decimal_places: int | None = None) -> str:
     """Число для отображения в шагах повторяемости."""
+    if decimal_places is not None:
+        rounded = round_decimal_half_up(value, decimal_places)
+        return format(rounded, "f").replace(".", ",")
     text = format(value.normalize(), "f")
     if "." in text:
         text = text.rstrip("0").rstrip(".")
     return text.replace(".", ",")
 
 
-def _build_convergence_steps_tree(expression: str, safe_dict: dict[str, Any]) -> dict[str, Any] | None:
+def _format_formula_numbers_for_display(formula: str, decimal_places: int) -> str:
+    """Показать все числа формулы с заданным числом знаков после запятой."""
+
+    def repl(match: re.Match[str]) -> str:
+        raw = match.group(1).replace(",", ".")
+        try:
+            rounded = round_decimal_half_up(Decimal(raw), decimal_places)
+        except (InvalidOperation, ValueError):
+            return match.group(0)
+        return format(rounded, "f")
+
+    return _FORMULA_NUMBER_RE.sub(repl, formula)
+
+
+def _build_convergence_steps_tree(
+    expression: str,
+    safe_dict: dict[str, Any],
+    display_decimal_places: int | None = None,
+) -> dict[str, Any] | None:
     """Собрать дерево шагов повторяемости с учётом скобок у and/or."""
     text = _unwrap_outer_parens(expression)
     or_parts = _split_top_level(text, " or ")
@@ -533,13 +554,21 @@ def _build_convergence_steps_tree(expression: str, safe_dict: dict[str, Any]) ->
             if len(and_parts) > 1:
                 and_steps = []
                 for and_part in and_parts:
-                    step = _calculate_single_condition(_unwrap_outer_parens(and_part), safe_dict)
+                    step = _calculate_single_condition(
+                        _unwrap_outer_parens(and_part),
+                        safe_dict,
+                        display_decimal_places,
+                    )
                     if step:
                         and_steps.append(step)
                 if and_steps:
                     steps.append({"type": "and", "conditions": and_steps})
                 continue
-            step = _calculate_single_condition(_unwrap_outer_parens(or_part), safe_dict)
+            step = _calculate_single_condition(
+                _unwrap_outer_parens(or_part),
+                safe_dict,
+                display_decimal_places,
+            )
             if step:
                 steps.append({"type": "single", "condition": step})
         return {"type": "or", "steps": steps} if steps else None
@@ -548,7 +577,7 @@ def _build_convergence_steps_tree(expression: str, safe_dict: dict[str, Any]) ->
     if len(and_parts) > 1:
         steps = []
         for and_part in and_parts:
-            nested = _build_convergence_steps_tree(and_part, safe_dict)
+            nested = _build_convergence_steps_tree(and_part, safe_dict, display_decimal_places)
             if nested is None:
                 continue
             if nested.get("type") == "single" and nested.get("step"):
@@ -562,25 +591,25 @@ def _build_convergence_steps_tree(expression: str, safe_dict: dict[str, Any]) ->
                 steps.append(nested)
         return {"type": "and", "steps": steps} if steps else None
 
-    step = _calculate_single_condition(text, safe_dict)
+    step = _calculate_single_condition(text, safe_dict, display_decimal_places)
     if step:
         return {"type": "single", "step": step}
     return None
 
 
-def calculate_convergence_steps(formula, variables):
-    """Вычисляет шаги расчёта повторяемости."""
+def calculate_convergence_steps(formula, variables, display_decimal_places: int | None = None):
+    """Вычислить шаги расчёта повторяемости."""
     try:
         normalized_formula = _normalize_formula_text(formula)
         step1 = _substitute_formula_variables(normalized_formula, variables)
-        return _build_convergence_steps_tree(step1, _formula_safe_dict({}))
+        return _build_convergence_steps_tree(step1, _formula_safe_dict({}), display_decimal_places)
     except _FORMULA_EVAL_ERRORS as e:
         logger.error(f"Ошибка при вычислении шагов повторяемости: {e!s}")
         return None
 
 
-def _calculate_single_condition(condition, safe_dict):
-    """Вычисляет шаги для одиночного условия."""
+def _calculate_single_condition(condition, safe_dict, display_decimal_places: int | None = None):
+    """Вычислить шаги для одиночного условия."""
     for operator in ["<=", ">=", ">", "<", "="]:
         if operator in condition:
             left, right = condition.split(operator, 1)
@@ -590,11 +619,14 @@ def _calculate_single_condition(condition, safe_dict):
                 left_result = _eval_numeric_result(eval(left_prepared, {"__builtins__": None}, safe_dict))
                 right_result = _eval_numeric_result(eval(right_prepared, {"__builtins__": None}, safe_dict))
 
-                left_str = _format_step_decimal(left_result)
-                right_str = _format_step_decimal(right_result)
+                left_str = _format_step_decimal(left_result, display_decimal_places)
+                right_str = _format_step_decimal(right_result, display_decimal_places)
+                original = condition
+                if display_decimal_places is not None:
+                    original = _format_formula_numbers_for_display(condition, display_decimal_places)
 
                 return {
-                    "original": condition.replace("*", "×").replace("/", "÷"),
+                    "original": original.replace("*", "×").replace("/", "÷"),
                     "evaluated": f"{left_str}{operator}{right_str}",
                 }
             except _FORMULA_EVAL_ERRORS as e:

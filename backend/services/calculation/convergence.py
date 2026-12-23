@@ -37,6 +37,7 @@ def evaluate_convergence(
     formulas = _convergence_formulas(research_method)
     cached: dict[int, tuple[str, bool, Any]] = {}
     satisfied_conditions: list[str] = []
+    display_decimal_places = 2 if is_mass_fraction_oil_method(research_method) else None
 
     logger.debug("Проверка повторяемости, условий={}", len(formulas))
     for condition in formulas:
@@ -65,7 +66,7 @@ def evaluate_convergence(
             cached[id(condition)] = (
                 "ok",
                 condition_result,
-                calculate_convergence_steps(formula, variables_rounded),
+                calculate_convergence_steps(formula, variables_rounded, display_decimal_places),
             )
         except CALC_ERRORS as e:
             logger.error("Ошибка при проверке условия повторяемости: {}", e)
@@ -144,7 +145,9 @@ def evaluate_convergence(
                     "formula": formula,
                     "satisfied": condition_result,
                     "convergence_value": convergence_value,
-                    "calculation_steps": calculate_convergence_steps(formula, variables_rounded),
+                    "calculation_steps": calculate_convergence_steps(
+                        formula, variables_rounded, display_decimal_places
+                    ),
                 }
             )
         except CALC_ERRORS as e:

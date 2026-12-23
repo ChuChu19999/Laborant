@@ -9,6 +9,7 @@ import {
 } from '@/entities/ResearchMethod/@x/Calculation';
 import {
   formatNumberForDisplay,
+  formatNumberWithFixedDecimals,
   toNormalizedInputString,
   toDisplayString,
 } from '@/shared/lib/formatting';
@@ -320,7 +321,7 @@ export const useCalculationPanel = ({
               const label = labels?.[field.name];
               const displayStr = label
                 ? label
-                : formatNumberForDisplay(toDisplayString(updatedValue));
+                : formatNumberWithFixedDecimals(toDisplayString(updatedValue), 2);
               updatedValues[fieldKey] = displayStr;
               finalInputData[field.name] = updatedValue;
             }
