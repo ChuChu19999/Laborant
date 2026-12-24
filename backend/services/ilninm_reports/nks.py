@@ -383,7 +383,7 @@ async def _get_samples_for_nks_report(
     sampling_date_from: pendulum.DateTime,
     sampling_date_to: pendulum.DateTime,
 ) -> list[Sample]:
-    """Загрузить пробы нефтеконденсатной смеси за период по дате отбора."""
+    """Загрузить пробы нефтегазоконденсатной смеси за период по дате отбора."""
     samples = await sample_repo.get_nks_samples_by_sampling_date_range(
         db,
         laboratory_id,
