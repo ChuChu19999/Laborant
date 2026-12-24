@@ -111,7 +111,7 @@ class GenerateKgsReportRequest(BaseModel):
 
 
 class GenerateNksReportRequest(BaseModel):
-    """Параметры формирования отчёта «Результаты НКС» (ИЛНиНМ)."""
+    """Параметры формирования отчёта «Результаты НГКС» (ИЛНиНМ)."""
 
     laboratory_id: int = Field(..., description="ID лаборатории")
     department_id: int | None = Field(
@@ -120,7 +120,7 @@ class GenerateNksReportRequest(BaseModel):
     )
     template_id: int | None = Field(
         None,
-        description="ID шаблона; если не указан — последний для типа «Результаты НКС»",
+        description="ID шаблона; если не указан — последний для типа «Результаты НГКС»",
     )
     date_from: date = Field(..., description="Начало периода по дате отбора пробы (YYYY-MM-DD)")
     date_to: date = Field(..., description="Конец периода по дате отбора пробы (YYYY-MM-DD)")

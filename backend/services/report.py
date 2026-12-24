@@ -329,16 +329,16 @@ async def generate_kgs_report_file(db: AsyncSession, body: GenerateKgsReportRequ
 
 
 async def generate_nks_report_file(db: AsyncSession, body: GenerateNksReportRequest) -> tuple[bytes, str, str]:
-    """Сформировать Excel-файл отчёта «Результаты НКС»."""
+    """Сформировать Excel-файл отчёта «Результаты НГКС»."""
     template = await resolve_ilninm_report_template(
         db,
         laboratory_id=body.laboratory_id,
         report_type=ReportType.NKS_RESULTS.value,
         template_id=body.template_id,
         department_id=body.department_id,
-        report_type_label="Результаты НКС",
+        report_type_label="Результаты НГКС",
         template_not_found_msg=(
-            "Не найден шаблон отчёта «Результаты НКС» для данной лаборатории"
+            "Не найден шаблон отчёта «Результаты НГКС» для данной лаборатории"
             + (" и подразделения" if body.department_id is not None else "")
         ),
     )
@@ -356,5 +356,5 @@ async def generate_nks_report_file(db: AsyncSession, body: GenerateNksReportRequ
         department_id=body.department_id,
     )
 
-    filename = f"Результаты_НКС_{body.date_from}_{body.date_to}.xlsx"
+    filename = f"Результаты_НГКС_{body.date_from}_{body.date_to}.xlsx"
     return excel_bytes, filename, _EXCEL_MEDIA_TYPE

@@ -70,7 +70,7 @@ const TestObjectFormFields = ({ value, onChange, errors = {} }: TestObjectFormFi
             id={fieldId}
             value={value.protocol_abbreviation}
             onChange={handleInputChange('protocol_abbreviation')}
-            placeholder="Например: н, дк, нкс"
+            placeholder="Например: н, дк, НГКС"
             maxLength={8}
           />
         )}

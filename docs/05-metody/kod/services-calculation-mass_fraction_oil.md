@@ -67,11 +67,9 @@ def is_mass_fraction_oil_method(research_method: dict[str, Any]) -> bool:
 
 
 def _mf_oil_display_from_decimal(value: Decimal) -> str:
-    """Отформатировать Decimal массовой доли нефти для отображения."""
-    text = format(value.normalize(), "f")
-    if "." in text:
-        text = text.rstrip("0").rstrip(".")
-    return text.replace(".", ",")
+    """Отформатировать массовую долю нефти с двумя знаками после запятой."""
+    quantized = value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return format(quantized, "f").replace(".", ",")
 
 
 async def calculate_mass_fraction_from_refraction(
@@ -88,7 +86,7 @@ async def calculate_mass_fraction_from_refraction(
                 "Нет активных точек градуировочного графика для метода {}",
                 research_method_id,
             )
-            return MassFractionFromRefractionOutcome(Decimal("0"), "0", False)
+            return MassFractionFromRefractionOutcome(Decimal("0"), "0,00", False)
 
         n_at_c_zero: list[Decimal] = []
         for entry in table_entries:
@@ -127,9 +125,9 @@ async def calculate_mass_fraction_from_refraction(
         max_n = points[-1][1]
 
         if n_value < min_n:
-            return MassFractionFromRefractionOutcome(Decimal("0"), "0", False)
+            return MassFractionFromRefractionOutcome(Decimal("0"), "0,00", False)
         if n_value > max_n:
-            return MassFractionFromRefractionOutcome(Decimal("100"), "100", False)
+            return MassFractionFromRefractionOutcome(Decimal("100"), "100,00", False)
 
         for i in range(len(points) - 1):
             n1, c1 = points[i][1], points[i][0]

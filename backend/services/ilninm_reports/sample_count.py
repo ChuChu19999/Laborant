@@ -592,7 +592,7 @@ def _build_tovarnaya_produkciya_ois(
 def _build_neftecondensatnaya_smes(
     samples: list[Sample],
 ) -> tuple[str, list[Sample]]:
-    """Сформировать текст строки «Нефтеконденсатная смесь» по местам отбора."""
+    """Сформировать текст строки «Нефтегазоконденсатная смесь» по местам отбора."""
     items = [s for s in samples if _test_object_ilike(s, TEST_OBJECT_NKS_MIXTURE)]
     if not items:
         return "", []

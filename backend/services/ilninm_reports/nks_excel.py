@@ -78,7 +78,7 @@ def _write_data_row(
     values_by_column: dict[int, str],
     template_row_height: float | None,
 ) -> None:
-    """Записать строку данных отчёта НКС на лист."""
+    """Записать строку данных отчёта НГКС на лист."""
     if output_row != template_row:
         copy_row_formatting(ws, ws, template_row, output_row, merged_cells_map=None)
         for col in range(1, NKS_MAX_COLUMN + 1):
@@ -109,7 +109,7 @@ async def build_nks_excel(
     report_year: int,
     department_id: int | None = None,
 ) -> bytes:
-    """Загрузить данные отчёта НКС и собрать Excel-файл."""
+    """Загрузить данные отчёта НГКС и собрать Excel-файл."""
     rows = await get_nks_report_rows(
         db,
         laboratory_id,
@@ -126,7 +126,7 @@ def render_nks_excel(
     report_year: int,
     rows: list[NksReportRow],
 ) -> bytes:
-    """Собрать байты Excel-отчёта НКС по шаблону и готовым строкам."""
+    """Собрать байты Excel-отчёта НГКС по шаблону и готовым строкам."""
     template_bytes = base64.b64decode(template_file_base64)
     wb = openpyxl.load_workbook(BytesIO(template_bytes))
     ws = wb.worksheets[0] if wb.worksheets else require_worksheet(wb)

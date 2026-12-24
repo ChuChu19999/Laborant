@@ -54,7 +54,7 @@ ROW_TITLE_OIS_EN_YAHA = "ОИС Ен-Яха"
 ROW_TITLE_OIS = "ОИС"
 ROW_TITLE_TOVARNAYA_PRODUKCIYA_OIS = "Товарная продукция ОИС"
 ROW_TITLE_PROCHIE = "Прочие"
-ROW_TITLE_NEFTECONDENSATNAYA_SMES = "Нефтеконденсатная смесь"
+ROW_TITLE_NEFTECONDENSATNAYA_SMES = "Нефтегазоконденсатная смесь"
 ROW_TITLE_DIZTOPIVO = "Дизтопливо"
 ROW_TITLE_INGIBITOR = "Ингибитор коррозии"
 
@@ -144,8 +144,8 @@ KGS_SAMPLING_LOCATION_PREFIXES = (
     GKP_SAMPLING_NAME_PREFIX_22,
 )
 
-# Отчёт «Результаты НКС».
-TEST_OBJECT_NKS_MIXTURE = "нефтеконденсатная смесь"
+# Отчёт «Результаты НГКС».
+TEST_OBJECT_NKS_MIXTURE = "нефтегазоконденсатная смесь"
 NKS_TEMPLATE_HEADER_LAST_ROW = 18
 NKS_TEMPLATE_DATA_ROW = 19
 NKS_PLACEHOLDER_PERIOD = "{period}"

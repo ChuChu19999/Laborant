@@ -383,11 +383,11 @@ async def get_nks_samples_by_sampling_date_range(
     sampling_date_to: pendulum.DateTime,
     department_id: int | None = None,
 ) -> list[Sample]:
-    """Пробы для отчёта НКС за период по дате отбора."""
+    """Пробы для отчёта НГКС за период по дате отбора."""
     query = filter_not_deleted(
         select(Sample).where(
             Sample.laboratory_id == laboratory_id,
-            Sample.test_object.ilike("%нефтеконденсатная смесь%"),
+            Sample.test_object.ilike("%нефтегазоконденсатная смесь%"),
         ),
         Sample.deleted_at,
     )

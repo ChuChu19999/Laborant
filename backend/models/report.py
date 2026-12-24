@@ -15,7 +15,7 @@ class ReportType(PyEnum):
     SAMPLE_COUNT = "Количество проб"
     PHYSICOCHEMICAL_CHARACTERISTIC = "Физико-химическая характеристика"
     KGS_RESULTS = "Результаты КГС"
-    NKS_RESULTS = "Результаты НКС"
+    NKS_RESULTS = "Результаты НГКС"
 
 
 class ReportTemplate(BaseModel):

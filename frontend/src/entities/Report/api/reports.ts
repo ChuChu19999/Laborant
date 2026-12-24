@@ -6,7 +6,7 @@ export const REPORT_TYPES = [
   'Количество проб',
   'Физико-химическая характеристика',
   'Результаты КГС',
-  'Результаты НКС',
+  'Результаты НГКС',
 ] as const;
 
 /** Тип отчёта. */
@@ -170,7 +170,7 @@ export const reportsApi = {
     return postReportBlob(
       '/api/report-templates/generate/nks-results/',
       params,
-      `Результаты_НКС_${params.report_month}_${params.report_year}_${params.date_from}_${params.date_to}.xlsx`
+      `Результаты_НГКС_${params.report_month}_${params.report_year}_${params.date_from}_${params.date_to}.xlsx`
     );
   },
 

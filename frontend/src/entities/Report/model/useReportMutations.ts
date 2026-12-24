@@ -71,7 +71,7 @@ export const useGenerateKgsReport = () => {
   );
 };
 
-/** Генерирует отчёт НКС. */
+/** Генерирует отчёт НГКС. */
 export const useGenerateNksReport = () => {
   return useAutoInvalidateMutation<{ blob: Blob; filename: string }, unknown, NksParams>(
     params => reportsApi.generateNksReport(params),

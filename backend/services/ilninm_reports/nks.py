@@ -73,7 +73,7 @@ _NKS_MONTH_NAMES = (
 
 
 def format_nks_report_period(month: int, year: int) -> str:
-    """Сформировать период для метки {period} в шапке отчёта НКС, например «июнь 2026 г.»."""
+    """Сформировать период для метки {period} в шапке отчёта НГКС, например «июнь 2026 г.»."""
     if not 1 <= month <= 12:
         raise DomainValidationError("Месяц отчёта должен быть от 1 до 12")
     return f"{_NKS_MONTH_NAMES[month - 1]} {year} г."
@@ -81,7 +81,7 @@ def format_nks_report_period(month: int, year: int) -> str:
 
 @dataclass
 class NksReportRow:
-    """Строка отчёта НКС (столбцы A–S)."""
+    """Строка отчёта НГКС (столбцы A–S)."""
 
     row_index: int
     well: str
@@ -121,7 +121,7 @@ def _selection_condition_raw(sample: Sample, variable_name: str) -> str | None:
 
 
 def _format_selection_condition(value: str | None) -> str:
-    """Отформатировать условие отбора для ячейки отчёта НКС."""
+    """Отформатировать условие отбора для ячейки отчёта НГКС."""
     if value is None or not str(value).strip():
         return REPORT_EMPTY_CELL_VALUE
     return str(value).strip().replace(".", ",")
@@ -257,7 +257,7 @@ def _format_nks_numeric(
     *,
     cap_temperature: bool = False,
 ) -> str:
-    """Отформатировать числовое значение для ячейки отчёта НКС."""
+    """Отформатировать числовое значение для ячейки отчёта НГКС."""
     if value is None:
         return REPORT_EMPTY_CELL_VALUE
     text = str(value).strip()
@@ -300,7 +300,7 @@ def _is_q_zero(q_display: str) -> bool:
 
 
 def _density_result(calc: Calculation) -> str:
-    """Вернуть отображаемое значение плотности для отчёта НКС."""
+    """Вернуть отображаемое значение плотности для отчёта НГКС."""
     method_name = calc.research_method.name or ""
     display = format_calculation_result_display(calc.result, method_name, calc.input_data)
     if display != str(calc.result):
@@ -324,7 +324,7 @@ def _build_mass_fraction_columns(
 
 
 def _build_row_values(calculations: list[Calculation]) -> dict[int, str]:
-    """Собрать значения столбцов строки отчёта НКС по расчётам пробы."""
+    """Собрать значения столбцов строки отчёта НГКС по расчётам пробы."""
     values: dict[int, str] = {}
 
     mf_calc = _find_first_mass_fraction_oil_calc(calculations)
@@ -409,7 +409,7 @@ async def get_nks_report_rows(
     sampling_date_from: pendulum.DateTime,
     sampling_date_to: pendulum.DateTime,
 ) -> list[NksReportRow]:
-    """Собрать строки отчёта НКС по пробам за период по дате отбора."""
+    """Собрать строки отчёта НГКС по пробам за период по дате отбора."""
     samples = await _get_samples_for_nks_report(
         db,
         laboratory_id,
