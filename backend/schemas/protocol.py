@@ -103,6 +103,9 @@ class ProtocolResponse(BaseModel):
     issued_position: str | None = Field(None, max_length=100, description="Должность оформившего")
     approved_position: str | None = Field(None, max_length=100, description="Должность утвердившего")
     samples: list[int] | None = Field(None, description="Массив ID проб, привязанных к протоколу")
+    protocol_abbreviation: str | None = Field(
+        None, description="Снимок аббревиатуры объекта испытаний для номера протокола"
+    )
     laboratory_id: int
     department_id: int | None = None
     protocol_template_id: int | None = None

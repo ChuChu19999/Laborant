@@ -28,6 +28,13 @@
   margin-left: 2px;
 }
 
+.test-object-form-warning {
+  margin: -8px 0 16px;
+  color: #ad6800;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .test-object-form .visibility-scope-form-title {
   font-size: 14px;
   font-weight: 500;

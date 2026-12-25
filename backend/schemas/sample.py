@@ -22,7 +22,7 @@ class SampleBase(BaseModel):
         ..., description="Регистрационный номер пробы"
     )
     sample_type: str | None = Field(None, max_length=255, description="Тип пробы")
-    test_object: Annotated[NonEmptyStr, Field(max_length=255)] = Field(..., description="Объект испытаний")
+    test_object_id: int = Field(..., description="ID объекта испытаний")
     sampling_date: date | None = Field(None, description="Дата отбора пробы")
     receiving_date: date | None = Field(None, description="Дата получения пробы в лабораторию")
     branch_id: int | None = Field(None, description="ID филиала")
@@ -49,7 +49,7 @@ class SampleUpdate(BaseModel):
 
     registration_number: OptionalNonEmptyStr = Field(None, max_length=50)
     sample_type: str | None = Field(None, max_length=255)
-    test_object: OptionalNonEmptyStr = Field(None, max_length=255)
+    test_object_id: int | None = None
     sampling_date: date | None = None
     receiving_date: date | None = None
     branch_id: int | None = None
@@ -72,6 +72,7 @@ class SampleResponse(SampleBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    test_object: str
     laboratory_id: int
     department_id: int | None = None
     laboratory: Any = Field(default=None, exclude=True)

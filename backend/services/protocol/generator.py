@@ -29,10 +29,7 @@ from models.selection_conditions import SelectionConditions
 from services.employee import (
     get_employee_position_and_name,
 )
-from services.test_object import (
-    get_protocol_abbreviations_by_names,
-    pick_first_protocol_abbreviation,
-)
+from services.test_object import resolve_protocol_display_abbreviation
 from utils.calculation.fractional_errors import (
     condensate_error_for_field,
     oil_error_for_field,
@@ -2051,10 +2048,8 @@ async def _load_applicable_nd_norms(
     if not method_ids:
         return []
 
-    test_objects = {
-        sample.test_object.strip().lower() for sample in samples if sample.test_object and sample.test_object.strip()
-    }
-    if not test_objects:
+    test_object_ids = {sample.test_object_id for sample in samples}
+    if not test_object_ids:
         return []
 
     conditions = [
@@ -2067,7 +2062,7 @@ async def _load_applicable_nd_norms(
     result = await db.execute(select(NdNorm).where(*conditions).order_by(NdNorm.name))
     applicable: list[tuple[NdNorm, dict[int, str]]] = []
     for norm in result.scalars().all():
-        if (norm.test_object or "").strip().lower() not in test_objects:
+        if norm.test_object_id not in test_object_ids:
             continue
         values_by_method: dict[int, str] = {}
         for item in norm.method_data or []:
@@ -3498,13 +3493,10 @@ async def generate_protocol_excel(db: AsyncSession, protocol_id: int) -> tuple[b
             equipment_result = await db.execute(equipment_query)
             equipment_list = list(equipment_result.scalars().all())
 
-        abbreviations_by_name = await get_protocol_abbreviations_by_names(
+        protocol_abbreviation = await resolve_protocol_display_abbreviation(
             db,
-            [sample.test_object for sample in samples if sample.test_object],
-        )
-        protocol_abbreviation = pick_first_protocol_abbreviation(
-            abbreviations_by_name,
-            [sample.test_object for sample in samples],
+            protocol.protocol_abbreviation,
+            samples,
         )
         _protocol_abbreviation_ctx.set(protocol_abbreviation)
 

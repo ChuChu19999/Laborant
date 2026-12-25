@@ -109,42 +109,6 @@ async def get_test_objects(
     return items, total
 
 
-async def resolve_tag_by_name(
-    db: AsyncSession,
-    test_object_name: str,
-) -> str | None:
-    """Найти тег справочника по наименованию объекта испытаний."""
-    query = filter_not_deleted(
-        select(TestObject.tag).where(
-            func.lower(TestObject.name) == test_object_name.strip().lower(),
-        ),
-        TestObject.deleted_at,
-    ).limit(1)
-    return await execute_scalar_one_or_none(db, query)
-
-
-async def get_protocol_abbreviations_by_names(
-    db: AsyncSession,
-    names: list[str],
-) -> dict[str, str]:
-    """Аббревиатуры протокола по наименованиям."""
-    normalized = sorted({name.strip().lower() for name in names if name and str(name).strip()})
-    if not normalized:
-        return {}
-
-    query = filter_not_deleted(select(TestObject.name, TestObject.protocol_abbreviation), TestObject.deleted_at).where(
-        func.lower(TestObject.name).in_(normalized),
-        TestObject.protocol_abbreviation.is_not(None),
-    )
-    result = await db.execute(query)
-    abbreviations: dict[str, str] = {}
-    for name, abbreviation in result.all():
-        if not abbreviation:
-            continue
-        abbreviations[name.strip().lower()] = abbreviation.strip()
-    return abbreviations
-
-
 async def exists_test_object_by_name(
     db: AsyncSession,
     name: str,
@@ -160,14 +124,62 @@ async def exists_test_object_by_name(
     return await execute_exists(db, query)
 
 
+async def exists_test_object_by_tag(
+    db: AsyncSession,
+    tag: str,
+    exclude_id: int | None = None,
+) -> bool:
+    """Проверить существование живого объекта испытаний с таким тегом."""
+    query = filter_not_deleted(
+        select(TestObject.id).where(func.lower(TestObject.tag) == tag.lower()),
+        TestObject.deleted_at,
+    )
+    if exclude_id is not None:
+        query = query.where(TestObject.id != exclude_id)
+    return await execute_exists(db, query)
+
+
+async def get_deleted_test_objects_by_name_or_tag(
+    db: AsyncSession,
+    *,
+    name: str | None = None,
+    tag: str | None = None,
+    exclude_id: int | None = None,
+) -> list[TestObject]:
+    """Вернуть удалённые объекты испытаний с тем же именем или тегом."""
+    conditions = [TestObject.deleted_at.is_not(None)]
+    name_or_tag = []
+    if name:
+        name_or_tag.append(func.lower(TestObject.name) == name.lower())
+    if tag:
+        name_or_tag.append(func.lower(TestObject.tag) == tag.lower())
+    if not name_or_tag:
+        return []
+    query = select(TestObject).where(*conditions, or_(*name_or_tag))
+    if exclude_id is not None:
+        query = query.where(TestObject.id != exclude_id)
+    return list(await execute_scalars_all(db, query))
+
+
+async def resolve_tag_by_id(
+    db: AsyncSession,
+    test_object_id: int,
+) -> str | None:
+    """Найти тег объекта испытаний по ID, включая удалённые записи."""
+    query = select(TestObject.tag).where(TestObject.id == test_object_id).limit(1)
+    return await execute_scalar_one_or_none(db, query)
+
+
 async def get_test_objects_by_ids(
     db: AsyncSession,
     test_object_ids: list[int],
+    include_deleted: bool = False,
 ) -> list[TestObject]:
-    """Вернуть активные объекты испытаний по списку id."""
+    """Вернуть объекты испытаний по списку id."""
     if not test_object_ids:
         return []
-    query = filter_not_deleted(select(TestObject), TestObject.deleted_at).where(TestObject.id.in_(test_object_ids))
+    query = select(TestObject).where(TestObject.id.in_(test_object_ids))
+    query = filter_not_deleted_unless(query, TestObject.deleted_at, include_deleted)
     return list(await execute_scalars_all(db, query))
 
 

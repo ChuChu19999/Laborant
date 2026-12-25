@@ -30,6 +30,7 @@ const CreateTestObjectModal = ({ open, onClose, onSuccess }: CreateTestObjectMod
         value={modal.formData}
         onChange={modal.handleChange}
         errors={modal.errors}
+        ilninmNameWarning={modal.ilninmNameWarning}
       />
     </Modal>
   );

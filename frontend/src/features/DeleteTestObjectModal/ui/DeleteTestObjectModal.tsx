@@ -1,4 +1,4 @@
-import { useDeleteTestObject } from '@/entities/TestObject';
+import { TEST_OBJECT_DELETE_HINT, useDeleteTestObject } from '@/entities/TestObject';
 import { ConfirmationModal } from '@/shared/ui/ConfirmationModal';
 import type { TestObjectCatalogItem } from '@/entities/TestObject';
 
@@ -32,7 +32,7 @@ const DeleteTestObjectModal = ({
     <ConfirmationModal
       open={open}
       title="Удаление объекта испытаний"
-      message={`Вы действительно хотите удалить объект испытаний "${testObject.name}"?`}
+      message={`Вы действительно хотите удалить объект испытаний "${testObject.name}"? ${TEST_OBJECT_DELETE_HINT}`}
       confirmText="Подтвердить"
       cancelText="Отмена"
       onConfirm={handleConfirm}

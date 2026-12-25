@@ -1,5 +1,6 @@
 from __future__ import annotations
 from sqlalchemy import func, literal, select
+from models.protocol import Protocol
 from models.sample import Sample
 from models.test_object import TestObject
 
@@ -19,23 +20,20 @@ def get_protocol_suffix(abbreviation: str | None) -> str:
 
 
 def build_protocol_suffix_sql_case():
-    """Аббревиатура из справочника объектов испытаний по наименованию пробы (SQL)."""
-    return func.coalesce(
-        (
-            select(TestObject.protocol_abbreviation)
-            .where(
-                TestObject.deleted_at.is_(None),
-                Sample.test_object.is_not(None),
-                func.lower(TestObject.name) == func.lower(func.trim(Sample.test_object)),
-                TestObject.protocol_abbreviation.is_not(None),
-                func.trim(TestObject.protocol_abbreviation) != literal(""),
-            )
-            .limit(1)
-            .correlate(Sample)
-            .scalar_subquery()
-        ),
-        literal(""),
+    """Аббревиатура протокола: снимок, иначе справочник по ключу пробы, включая удалённый объект."""
+    snapshot = func.nullif(func.trim(func.coalesce(Protocol.protocol_abbreviation, literal(""))), literal(""))
+    catalog = (
+        select(TestObject.protocol_abbreviation)
+        .where(
+            Sample.test_object_id == TestObject.id,
+            TestObject.protocol_abbreviation.is_not(None),
+            func.trim(TestObject.protocol_abbreviation) != literal(""),
+        )
+        .limit(1)
+        .correlate(Sample)
+        .scalar_subquery()
     )
+    return func.coalesce(snapshot, catalog, literal(""))
 
 
 def build_accredited_protocol_number(number: str, abbreviation: str | None) -> str:

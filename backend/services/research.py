@@ -26,7 +26,7 @@ from services.laboratory import require_laboratory_by_id
 from services.nd_norm import remap_nd_norm_method_ids
 from services.sample.service import require_sample_by_id
 from services.test_object import (
-    resolve_tag_by_name,
+    resolve_tag_by_id,
     validate_research_method_sample_types,
 )
 
@@ -142,7 +142,11 @@ async def get_research_methods(
     return methods, total
 
 
-async def create_research_method(db: AsyncSession, method_data: ResearchMethodCreate) -> ResearchMethod:
+async def create_research_method(
+    db: AsyncSession,
+    method_data: ResearchMethodCreate,
+    allowed_existing_tags: set[str] | None = None,
+) -> ResearchMethod:
     """Создать метод исследования."""
     if method_data.laboratory_id is not None:
         await require_laboratory_by_id(db, method_data.laboratory_id, include_deleted=True)
@@ -159,7 +163,11 @@ async def create_research_method(db: AsyncSession, method_data: ResearchMethodCr
     if sort_order is not None and not method_data.is_group_member:
         await _resolve_sort_order_conflict(db, sort_order)
 
-    await validate_research_method_sample_types(db, method_data.sample_type)
+    await validate_research_method_sample_types(
+        db,
+        method_data.sample_type,
+        allowed_existing_tags=allowed_existing_tags,
+    )
 
     method = ResearchMethod(
         name=method_data.name,
@@ -190,7 +198,14 @@ async def update_research_method(
 ) -> ResearchMethod:
     """Обновить метод исследования."""
     if method_data.sample_type is not None:
-        await validate_research_method_sample_types(db, method_data.sample_type)
+        existing_tags = set(method.sample_type) if isinstance(method.sample_type, list) else set()
+        if method.sample_type and not isinstance(method.sample_type, list):
+            existing_tags = {str(method.sample_type)}
+        await validate_research_method_sample_types(
+            db,
+            method_data.sample_type,
+            allowed_existing_tags=existing_tags,
+        )
 
     if method_data.laboratory_id is not None or method_data.department_id is not None:
         lab_id = method_data.laboratory_id if method_data.laboratory_id is not None else method.laboratory_id
@@ -227,7 +242,10 @@ async def replace_research_method(
     группы (если была) и мягко удаляет старую версию.
     """
     active_group = next((group for group in (old_method.groups or []) if group.deleted_at is None), None)
-    new_method = await create_research_method(db, method_data)
+    existing_tags = set(old_method.sample_type) if isinstance(old_method.sample_type, list) else set()
+    if old_method.sample_type and not isinstance(old_method.sample_type, list):
+        existing_tags = {str(old_method.sample_type)}
+    new_method = await create_research_method(db, method_data, allowed_existing_tags=existing_tags)
     await remap_nd_norm_method_ids(db, old_method.id, new_method.id)
 
     if active_group is not None:
@@ -566,19 +584,18 @@ async def get_available_research_methods(
         used_method_ids = {calc.research_method_id for calc in calculations}
         methods = [method for method in methods if method.id not in used_method_ids]
 
-        if sample.test_object:
-            sample_type = await resolve_tag_by_name(db, sample.test_object)
-            if sample_type:
-                filtered_methods = []
-                for method in methods:
-                    if not method.sample_type:
-                        continue
-                    method_sample_types = (
-                        method.sample_type if isinstance(method.sample_type, list) else [method.sample_type]
-                    )
-                    if sample_type in method_sample_types:
-                        filtered_methods.append(method)
-                methods = filtered_methods
+        sample_type = await resolve_tag_by_id(db, sample.test_object_id)
+        if sample_type:
+            filtered_methods = []
+            for method in methods:
+                if not method.sample_type:
+                    continue
+                method_sample_types = (
+                    method.sample_type if isinstance(method.sample_type, list) else [method.sample_type]
+                )
+                if sample_type in method_sample_types:
+                    filtered_methods.append(method)
+            methods = filtered_methods
 
     all_methods: list[AvailableResearchMethodEntry] = []
     groups_by_id: dict[int, AvailableResearchMethodEntry] = {}

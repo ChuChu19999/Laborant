@@ -108,6 +108,8 @@ async def list_test_object_names(
         laboratory_id=filters.laboratory_id,
         department_id=filters.department_id,
         branch_id=filters.branch_id,
+        include_historical=filters.include_historical,
+        historical_source=filters.historical_source,
     )
 
 

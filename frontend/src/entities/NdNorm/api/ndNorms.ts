@@ -9,6 +9,7 @@ export interface NdNormMethodDataItem {
 export interface NdNorm {
   id: number;
   name: string;
+  test_object_id: number;
   test_object: string;
   laboratory_id: number;
   department_id?: number;
@@ -23,7 +24,7 @@ export interface NdNorm {
 /** Данные для создания нормы НД. */
 export interface NdNormCreate {
   name: string;
-  test_object: string;
+  test_object_id: number;
   laboratory_id: number;
   department_id?: number;
   method_data: NdNormMethodDataItem[];
@@ -32,7 +33,7 @@ export interface NdNormCreate {
 /** Данные для обновления нормы НД. */
 export interface NdNormUpdate {
   name?: string;
-  test_object?: string;
+  test_object_id?: number;
   laboratory_id?: number;
   department_id?: number;
   method_data?: NdNormMethodDataItem[];

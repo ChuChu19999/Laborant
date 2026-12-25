@@ -616,16 +616,22 @@ class TestObjectSelectFilters:
     laboratory_id: int | None
     department_id: int | None
     branch_id: int | None
+    include_historical: bool
+    historical_source: Literal["samples", "nd_norms"] | None
 
     def __init__(
         self,
         laboratory_id: int | None = Query(None),
         department_id: int | None = Query(None),
         branch_id: int | None = Query(None),
+        include_historical: bool = Query(False),
+        historical_source: Literal["samples", "nd_norms"] | None = Query(None),
     ):
         self.laboratory_id = laboratory_id
         self.department_id = department_id
         self.branch_id = branch_id
+        self.include_historical = include_historical
+        self.historical_source = historical_source
 
 
 class MonitoringErrorListFilters:

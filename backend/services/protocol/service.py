@@ -18,12 +18,29 @@ from schemas.protocol import (
 from schemas.sample import SampleResponse
 from services.protocol.template import require_protocol_template_by_id
 from services.test_object import (
-    get_protocol_abbreviations_by_names,
-    pick_first_protocol_abbreviation,
-    pick_protocol_abbreviation,
+    resolve_protocol_abbreviation_snapshot,
+    resolve_protocol_display_abbreviation,
 )
 from services.visibility import validate_lab_and_department
 from utils.protocol.formatting import format_protocol_display
+
+
+def _require_samples_same_test_object(samples_list: list) -> None:
+    """Запретить протокол с пробами разных объектов испытаний."""
+    test_object_ids = {sample.test_object_id for sample in samples_list}
+    if len(test_object_ids) > 1:
+        names = sorted({sample.test_object for sample in samples_list if sample.test_object})
+        raise DomainValidationError(
+            f"Все пробы в протоколе должны иметь одинаковый объект испытания. "
+            f"Найдены разные объекты: {', '.join(names)}"
+        )
+
+
+def _ordered_samples(sample_ids: list[int] | None, samples_by_id: dict[int, Any]) -> list[Any]:
+    """Вернуть пробы в порядке списка идентификаторов протокола."""
+    if not sample_ids:
+        return []
+    return [samples_by_id[sample_id] for sample_id in sample_ids if sample_id in samples_by_id]
 
 
 async def get_protocol_by_id(db: AsyncSession, protocol_id: int, include_deleted: bool = False) -> Protocol | None:
@@ -117,18 +134,18 @@ async def create_protocol(db: AsyncSession, protocol_data: ProtocolCreate) -> Pr
     ):
         raise ConflictError("Протокол с таким номером акта отбора уже существует в этой лаборатории и подразделении")
 
+    ordered_samples = []
     if protocol_data.samples:
         samples_list = await sample_repo.get_samples_by_ids(db, protocol_data.samples)
 
         if len(samples_list) != len(protocol_data.samples):
             raise NotFoundError("Одна или несколько проб не найдены")
 
-        test_objects = {sample.test_object for sample in samples_list if sample.test_object}
-        if len(test_objects) > 1:
-            raise DomainValidationError(
-                f"Все пробы в протоколе должны иметь одинаковый объект испытания. "
-                f"Найдены разные объекты: {', '.join(sorted(test_objects))}"
-            )
+        _require_samples_same_test_object(samples_list)
+        samples_by_id = {sample.id: sample for sample in samples_list}
+        ordered_samples = [
+            samples_by_id[sample_id] for sample_id in protocol_data.samples if sample_id in samples_by_id
+        ]
 
     protocol = Protocol(
         test_protocol_number=protocol_data.test_protocol_number,
@@ -149,6 +166,7 @@ async def create_protocol(db: AsyncSession, protocol_data: ProtocolCreate) -> Pr
         laboratory_id=protocol_data.laboratory_id,
         department_id=protocol_data.department_id,
         samples=protocol_data.samples or [],
+        protocol_abbreviation=await resolve_protocol_abbreviation_snapshot(db, ordered_samples),
     )
     await protocol_repo.add_protocol(db, protocol)
     return await require_protocol_by_id(db, protocol.id)
@@ -188,12 +206,12 @@ async def update_protocol(db: AsyncSession, protocol: Protocol, protocol_data: P
         if len(samples_list) != len(update_data["samples"]):
             raise NotFoundError("Одна или несколько проб не найдены")
 
-        test_objects = {sample.test_object for sample in samples_list if sample.test_object}
-        if len(test_objects) > 1:
-            raise DomainValidationError(
-                f"Все пробы в протоколе должны иметь одинаковый объект испытания. "
-                f"Найдены разные объекты: {', '.join(sorted(test_objects))}"
-            )
+        _require_samples_same_test_object(samples_list)
+        samples_by_id = {sample.id: sample for sample in samples_list}
+        ordered_samples = [
+            samples_by_id[sample_id] for sample_id in update_data["samples"] if sample_id in samples_by_id
+        ]
+        protocol.protocol_abbreviation = await resolve_protocol_abbreviation_snapshot(db, ordered_samples)
 
     for key, value in update_data.items():
         setattr(protocol, key, value)
@@ -234,25 +252,23 @@ def build_protocol_response(
     return response.model_copy(update=updates)
 
 
-def _protocol_enrichment_fields(
+async def _protocol_enrichment_fields(
+    db: AsyncSession,
     protocol: Protocol,
     samples_by_id: dict[int, Any],
     sample_ids_with_calculations: set[int],
-    abbreviations_by_name: dict[str, str],
 ) -> tuple[list[Any], bool, str]:
     """Собрать доп. поля протокола: список проб, номер и признак незакрытых расчётов."""
-    protocol_abbreviation = ""
-    samples_data: list[Any] = []
+    samples_data = _ordered_samples(protocol.samples, samples_by_id)
     has_undeleted_calculations = False
     if protocol.samples:
-        for sample_id in protocol.samples:
-            sample = samples_by_id.get(sample_id)
-            if sample:
-                samples_data.append(sample)
-                if not protocol_abbreviation and sample.test_object:
-                    protocol_abbreviation = pick_protocol_abbreviation(abbreviations_by_name, sample.test_object)
         has_undeleted_calculations = any(sample_id in sample_ids_with_calculations for sample_id in protocol.samples)
 
+    protocol_abbreviation = await resolve_protocol_display_abbreviation(
+        db,
+        protocol.protocol_abbreviation,
+        samples_data,
+    )
     formatted_protocol_number = format_protocol_display(
         protocol.test_protocol_number,
         protocol.test_protocol_date,
@@ -274,11 +290,6 @@ async def build_protocol_responses(db: AsyncSession, protocols: list[Protocol]) 
         samples_list = await get_samples_by_ids(db, list(all_sample_ids))
         samples_by_id = {sample.id: sample for sample in samples_list}
 
-    abbreviations_by_name = await get_protocol_abbreviations_by_names(
-        db,
-        [sample.test_object for sample in samples_by_id.values() if sample.test_object],
-    )
-
     sample_ids_with_calculations: set[int] = set()
     if all_sample_ids:
         calculations = await calculation_repo.get_calculations_by_sample(
@@ -288,11 +299,11 @@ async def build_protocol_responses(db: AsyncSession, protocols: list[Protocol]) 
 
     responses: list[ProtocolResponse] = []
     for protocol in protocols:
-        samples_data, has_undeleted_calculations, formatted_protocol_number = _protocol_enrichment_fields(
+        samples_data, has_undeleted_calculations, formatted_protocol_number = await _protocol_enrichment_fields(
+            db,
             protocol,
             samples_by_id,
             sample_ids_with_calculations,
-            abbreviations_by_name,
         )
         responses.append(
             build_protocol_response(
@@ -360,16 +371,14 @@ async def get_protocol_for_response_light(
     if protocol is None:
         protocol = await require_protocol_by_id(db, protocol_id)
 
-    protocol_abbreviation = ""
-    if protocol.samples:
+    protocol_abbreviation = (protocol.protocol_abbreviation or "").strip()
+    if not protocol_abbreviation and protocol.samples:
         samples_list = await sample_repo.get_samples_by_ids(db, protocol.samples)
-        abbreviations = await get_protocol_abbreviations_by_names(
+        samples_by_id = {sample.id: sample for sample in samples_list}
+        protocol_abbreviation = await resolve_protocol_display_abbreviation(
             db,
-            [sample.test_object for sample in samples_list if sample.test_object],
-        )
-        protocol_abbreviation = pick_first_protocol_abbreviation(
-            abbreviations,
-            [sample.test_object for sample in samples_list],
+            protocol.protocol_abbreviation,
+            _ordered_samples(protocol.samples, samples_by_id),
         )
 
     return build_protocol_response(

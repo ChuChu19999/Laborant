@@ -65,7 +65,7 @@ const LaboratoryManagement = ({ onBack }: LaboratoryManagementProps) => {
             {panel.canManageStructure && <AddLaboratoryCard onClick={panel.openCreateModal} />}
           </div>
         ) : panel.viewMode === 'departments' &&
-          panel.isLoading &&
+          panel.isDepartmentsPending &&
           panel.departments.length === 0 ? (
           <div className="laboratory-management-pending">
             <Spin spinning>

@@ -10,6 +10,7 @@ from models.research import (
 )
 from repositories.base import (
     add_and_flush,
+    execute_exists,
     execute_scalar_one_or_none,
     execute_scalars_all,
     filter_not_deleted,
@@ -188,6 +189,24 @@ async def get_max_sort_order(db: AsyncSession) -> int:
         ),
     )
     return max(max_method or 0, max_group or 0)
+
+
+async def exists_research_method_by_sample_type_tag(db: AsyncSession, tag: str) -> bool:
+    """Проверить, есть ли метод с указанным тегом объекта испытаний, включая удалённые."""
+    query = select(ResearchMethod.id).where(func.cast(ResearchMethod.sample_type, JSONB).contains([tag]))
+    return await execute_exists(db, query)
+
+
+async def get_research_method_sample_type_tags(db: AsyncSession) -> set[str]:
+    """Вернуть теги объектов испытаний из sample_type всех методов, включая удалённые."""
+    methods = await execute_scalars_all(db, select(ResearchMethod.sample_type))
+    tags: set[str] = set()
+    for sample_type in methods:
+        if isinstance(sample_type, list):
+            tags.update(str(tag) for tag in sample_type if tag)
+        elif sample_type:
+            tags.add(str(sample_type))
+    return tags
 
 
 async def get_research_methods_referencing_equipment(

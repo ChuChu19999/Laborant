@@ -20,7 +20,7 @@ import {
 import { useSampleTypesList } from '@/entities/SampleType';
 import { useSamplingLocationsByBranch } from '@/entities/SamplingLocation';
 import { useSelectionConditionsFields } from '@/entities/SelectionCondition';
-import { useTestObjectNames } from '@/entities/TestObject';
+import { useTestObjectsForSelect } from '@/entities/TestObject';
 import { useTestPurposesList } from '@/entities/TestPurpose';
 import { useWellModesByBranch } from '@/entities/WellMode';
 import { extractErrorMessage } from '@/shared/lib/errors';
@@ -31,7 +31,7 @@ dayjs.locale('ru');
 const EMPTY_FORM: SampleFormValues = {
   registration_number: '',
   sample_type: undefined,
-  test_object: undefined,
+  test_object_id: undefined,
   sampling_date: null,
   receiving_date: null,
   branch_id: undefined,
@@ -112,14 +112,18 @@ export const useCreateSampleModal = ({
   const { data: sampleTypesData } = useSampleTypesList(laboratoryId, departmentId, open);
   const { data: testPurposesData } = useTestPurposesList(laboratoryId, departmentId, open);
   const { data: testObjectOptionsData, isPlaceholderData: testObjectsPlaceholder } =
-    useTestObjectNames(
+    useTestObjectsForSelect(
       laboratoryId,
       departmentId,
       testObjectSelectEnabled,
-      'select',
       testObjectBranchId
     );
-  const testObjectOptions = testObjectsPlaceholder ? [] : (testObjectOptionsData ?? []);
+  const testObjectOptions = (testObjectsPlaceholder ? [] : (testObjectOptionsData ?? [])).map(
+    item => ({
+      value: item.id,
+      label: item.name,
+    })
+  );
   const { data: branchesData, isLoading: branchesLoading } = useBranches(
     laboratoryId,
     departmentId,
@@ -198,7 +202,7 @@ export const useCreateSampleModal = ({
     setFormData(prev => {
       const next = { ...prev, ...patch };
       if ('branch_id' in patch && patch.branch_id !== prev.branch_id) {
-        next.test_object = undefined;
+        next.test_object_id = undefined;
         next.sampling_location_id = undefined;
         next.mode = undefined;
       }
@@ -221,8 +225,8 @@ export const useCreateSampleModal = ({
     if (!formData.registration_number) {
       newErrors.registration_number = true;
     }
-    if (!formData.test_object) {
-      newErrors.test_object = true;
+    if (!formData.test_object_id) {
+      newErrors.test_object_id = true;
     }
     if (canShowBranch && !formData.branch_id) {
       newErrors.branch_id = true;
@@ -252,8 +256,8 @@ export const useCreateSampleModal = ({
       return;
     }
 
-    const testObject = formData.test_object;
-    if (testObject == null || laboratoryId == null) {
+    const testObjectId = formData.test_object_id;
+    if (testObjectId == null || laboratoryId == null) {
       return;
     }
 
@@ -269,7 +273,7 @@ export const useCreateSampleModal = ({
       registration_number: formData.registration_number,
       sample_type: formData.sample_type || undefined,
       test_purpose: formData.test_purpose || undefined,
-      test_object: testObject,
+      test_object_id: testObjectId,
       sampling_date: formData.sampling_date
         ? dayjs(formData.sampling_date).format('YYYY-MM-DD')
         : undefined,

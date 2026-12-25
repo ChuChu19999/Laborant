@@ -2,6 +2,7 @@ from __future__ import annotations
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.exceptions import (
     ConflictError,
+    DomainValidationError,
     NotFoundError,
     ServiceUnavailableError,
 )
@@ -23,6 +24,7 @@ from services.branch import require_branch_by_id
 from services.employee import search_employees_by_fio
 from services.protocol.sample_map import get_protocols_by_sample_ids
 from services.sampling_location import require_sampling_location_by_id
+from services.test_object import get_test_object_by_id, require_live_test_object_for_write
 from services.visibility import validate_lab_and_department
 
 
@@ -164,10 +166,19 @@ async def create_sample(db: AsyncSession, sample_data: SampleCreate) -> Sample:
             "Проба с таким регистрационным номером уже существует для данной лаборатории и подразделения"
         )
 
+    test_object = await require_live_test_object_for_write(
+        db,
+        sample_data.test_object_id,
+        sample_data.laboratory_id,
+        sample_data.department_id,
+        sample_data.branch_id,
+    )
+
     sample = Sample(
         registration_number=sample_data.registration_number,
         sample_type=sample_data.sample_type,
-        test_object=sample_data.test_object,
+        test_object_id=test_object.id,
+        test_object=test_object.name,
         sampling_date=sample_data.sampling_date,
         receiving_date=sample_data.receiving_date,
         laboratory_id=sample_data.laboratory_id,
@@ -195,6 +206,7 @@ async def update_sample(db: AsyncSession, sample: Sample, sample_data: SampleUpd
     """Обновить пробу."""
     update_data = sample_data.model_dump(exclude_unset=True)
     update_data.pop("added_by", None)
+    fields_set = sample_data.model_fields_set
 
     branch_obj = None
     if "branch_id" in update_data and update_data["branch_id"] is not None:
@@ -215,6 +227,48 @@ async def update_sample(db: AsyncSession, sample: Sample, sample_data: SampleUpd
         ):
             raise ConflictError(
                 "Проба с таким регистрационным номером уже существует для данной лаборатории и подразделения"
+            )
+
+    next_laboratory_id = update_data.get("laboratory_id", sample.laboratory_id)
+    next_department_id = update_data.get("department_id", sample.department_id)
+    next_branch_id = update_data.get("branch_id", sample.branch_id)
+    object_id_changed = "test_object_id" in fields_set
+    scope_changed = "laboratory_id" in fields_set or "department_id" in fields_set or "branch_id" in fields_set
+
+    if object_id_changed:
+        new_test_object_id = update_data.get("test_object_id")
+        if new_test_object_id is None:
+            raise DomainValidationError("Объект испытаний обязателен")
+        if new_test_object_id != sample.test_object_id:
+            test_object = await require_live_test_object_for_write(
+                db,
+                new_test_object_id,
+                next_laboratory_id,
+                next_department_id,
+                next_branch_id,
+            )
+            sample.test_object_id = test_object.id
+            sample.test_object = test_object.name
+        elif scope_changed:
+            current_object = await get_test_object_by_id(db, sample.test_object_id, include_deleted=True)
+            if current_object is not None and current_object.deleted_at is None:
+                await require_live_test_object_for_write(
+                    db,
+                    sample.test_object_id,
+                    next_laboratory_id,
+                    next_department_id,
+                    next_branch_id,
+                )
+        update_data.pop("test_object_id", None)
+    elif scope_changed:
+        current_object = await get_test_object_by_id(db, sample.test_object_id, include_deleted=True)
+        if current_object is not None and current_object.deleted_at is None:
+            await require_live_test_object_for_write(
+                db,
+                sample.test_object_id,
+                next_laboratory_id,
+                next_department_id,
+                next_branch_id,
             )
 
     for key, value in update_data.items():

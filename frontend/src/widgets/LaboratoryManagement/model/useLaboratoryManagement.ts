@@ -37,6 +37,7 @@ export const useLaboratoryManagement = (onBack: () => void) => {
   const previousSearchRef = useRef<string>(location.search);
   const isClearingRef = useRef(false);
   const autoNavigateLabIdRef = useRef<number | null>(null);
+  const isLeavingToLaboratoryMethodsRef = useRef(false);
   const [viewMode, setViewMode] = useState<ViewMode>('laboratories');
   const [selectedLaboratory, setSelectedLaboratory] = useState<Laboratory | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -95,6 +96,17 @@ export const useLaboratoryManagement = (onBack: () => void) => {
   const { data: laboratoryMethodsProbe, isError: isLaboratoryMethodsProbeError } =
     useLaboratoryHasResearchMethodsQuery(selectedLaboratory?.id, shouldProbeLaboratoryMethods);
 
+  // Пустой экран не показываем, пока неизвестно, есть ли методы: иначе мелькает «нет подразделений».
+  const isResolvingLaboratoryMethods =
+    shouldProbeLaboratoryMethods &&
+    laboratoryMethodsProbe == null &&
+    isLaboratoryMethodsProbeError === false;
+  const isAutoOpeningLaboratoryMethods =
+    shouldProbeLaboratoryMethods && (laboratoryMethodsProbe?.total ?? 0) > 0;
+  const isDepartmentsPending =
+    viewMode === 'departments' &&
+    (isLoading || isResolvingLaboratoryMethods || isAutoOpeningLaboratoryMethods);
+
   useEffect(() => {
     if (isLaboratoriesError) {
       notify.error('Не удалось загрузить лаборатории');
@@ -116,17 +128,28 @@ export const useLaboratoryManagement = (onBack: () => void) => {
   useEffect(() => {
     if (!shouldProbeLaboratoryMethods || selectedLaboratory?.id == null) {
       autoNavigateLabIdRef.current = null;
+      isLeavingToLaboratoryMethodsRef.current = false;
       return;
     }
-    if (!laboratoryMethodsProbe || laboratoryMethodsProbe.total <= 0) {
+    if (laboratoryMethodsProbe == null || laboratoryMethodsProbe.total <= 0) {
       return;
     }
     if (autoNavigateLabIdRef.current === selectedLaboratory.id) {
       return;
     }
     autoNavigateLabIdRef.current = selectedLaboratory.id;
-    void navigate(`/admin/laboratory/${selectedLaboratory.id}`);
-  }, [shouldProbeLaboratoryMethods, laboratoryMethodsProbe, selectedLaboratory, navigate]);
+    // URL-sync в том же коммите не должен replace-нуть историю обратно на подразделения.
+    isLeavingToLaboratoryMethodsRef.current = true;
+    void navigate(`/admin/laboratory/${selectedLaboratory.id}`, { replace: true });
+  }, [
+    shouldProbeLaboratoryMethods,
+    laboratoryMethodsProbe,
+    selectedLaboratory,
+    navigate,
+    departments.length,
+    isLoading,
+    viewMode,
+  ]);
 
   useLayoutEffect(() => {
     if (laboratories.length === 0) {
@@ -187,6 +210,12 @@ export const useLaboratoryManagement = (onBack: () => void) => {
     if (!isUrlStateReadyRef.current || isClearingRef.current) {
       return;
     }
+    if (isLeavingToLaboratoryMethodsRef.current) {
+      return;
+    }
+    if (location.pathname.startsWith('/laboratory-management') === false) {
+      return;
+    }
 
     const urlViewMode = searchParams.get('viewMode');
     const urlLaboratoryId = searchParams.get('laboratoryId');
@@ -208,7 +237,7 @@ export const useLaboratoryManagement = (onBack: () => void) => {
     if (newParams.toString() !== searchParams.toString()) {
       setSearchParams(newParams, { replace: true });
     }
-  }, [viewMode, selectedLaboratory, searchParams, setSearchParams]);
+  }, [viewMode, selectedLaboratory, searchParams, setSearchParams, location.pathname]);
 
   const handleLaboratoryClick = (laboratory: Laboratory) => {
     if (!laboratory.id) return;
@@ -333,6 +362,7 @@ export const useLaboratoryManagement = (onBack: () => void) => {
     laboratories,
     departments,
     isLoading,
+    isDepartmentsPending,
     breadcrumbs,
     isCreateModalOpen,
     isEditModalOpen,

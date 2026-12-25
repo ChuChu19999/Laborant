@@ -262,6 +262,35 @@ async def get_samples(
     return samples, total
 
 
+async def exists_sample_by_test_object_id(db: AsyncSession, test_object_id: int) -> bool:
+    """Проверить, есть ли проба с указанным объектом испытаний, включая удалённые."""
+    query = select(Sample.id).where(Sample.test_object_id == test_object_id)
+    return await execute_exists(db, query)
+
+
+async def get_sample_test_object_ids_in_use(db: AsyncSession, test_object_ids: list[int]) -> set[int]:
+    """Вернуть id объектов испытаний, на которые ссылаются пробы, включая удалённые."""
+    if not test_object_ids:
+        return set()
+    query = select(Sample.test_object_id).where(Sample.test_object_id.in_(test_object_ids)).distinct()
+    return set(await execute_scalars_all(db, query))
+
+
+async def get_sample_test_object_names(
+    db: AsyncSession,
+    laboratory_id: int | None = None,
+    department_id: int | None = None,
+) -> list[str]:
+    """Вернуть уникальные снимки наименований объектов испытаний в пробах области."""
+    query = filter_not_deleted(select(Sample.test_object).distinct(), Sample.deleted_at)
+    if laboratory_id is not None:
+        query = query.where(Sample.laboratory_id == laboratory_id)
+    if department_id is not None:
+        query = query.where(Sample.department_id == department_id)
+    names = await execute_scalars_all(db, query)
+    return [name for name in names if name]
+
+
 async def exists_sample_by_registration(
     db: AsyncSession,
     registration_number: str,

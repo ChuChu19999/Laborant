@@ -1,0 +1,13 @@
+/*
+  body-content модалки центрирует детей без ширины. Без ограничения блок
+  растягивается по длинному названию объекта и выходит за край окна.
+*/
+.bind-branch-test-objects-field {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

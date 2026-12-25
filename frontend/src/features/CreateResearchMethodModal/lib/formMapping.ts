@@ -261,13 +261,13 @@ export function methodToFormData(method: ResearchMethod): ResearchMethodFormData
 /** Собирает payload создания метода из данных формы. */
 export function buildResearchMethodCreatePayload(
   formData: ResearchMethodFormData,
-  catalogTagSet: Set<string>,
+  allowedTagSet: Set<string>,
   laboratoryId?: number,
   departmentId?: number
 ): ResearchMethodCreate {
   return {
     name: formData.name,
-    sample_type: formData.sample_type.filter(tag => catalogTagSet.has(tag)),
+    sample_type: formData.sample_type.filter(tag => allowedTagSet.has(tag)),
     formula: formData.formula,
     measurement_error: serializeMeasurementErrorForApi(formData.measurement_error),
     unit: formData.unit,

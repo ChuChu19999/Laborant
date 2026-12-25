@@ -10,15 +10,20 @@ const { Option } = Select;
 
 export interface NdNormFormValues {
   name: string;
-  test_object: string | undefined;
+  test_object_id: number | undefined;
   methodTexts: Record<number, string>;
+}
+
+export interface NdNormTestObjectOption {
+  value: number;
+  label: string;
 }
 
 interface NdNormFormFieldsProps {
   value: NdNormFormValues;
   onChange: (patch: Partial<NdNormFormValues>) => void;
-  errors?: Partial<Record<'name' | 'test_object', boolean>>;
-  testObjectOptions: string[];
+  errors?: Partial<Record<'name' | 'test_object_id', boolean>>;
+  testObjectOptions: NdNormTestObjectOption[];
   methods: ResearchMethodDisplayItem[];
   methodsLoading?: boolean;
   laboratoryId?: number;
@@ -42,7 +47,7 @@ const NdNormFormFields = ({
   };
 
   const handleTestObjectChange = (next: unknown) => {
-    onChange({ test_object: (next as string | undefined) || undefined });
+    onChange({ test_object_id: (next as number | undefined) || undefined });
   };
 
   const handleMethodTextChange = (methodId: number, text: string) => {
@@ -94,16 +99,16 @@ const NdNormFormFields = ({
         {fieldId => (
           <Select
             id={fieldId}
-            value={value.test_object}
+            value={value.test_object_id}
             onChange={handleTestObjectChange}
             placeholder="Выберите объект испытаний"
-            status={errors.test_object ? 'error' : ''}
+            status={errors.test_object_id ? 'error' : ''}
             listHeight={100}
             allowClear
           >
             {testObjectOptions.map(option => (
-              <Option key={option} value={option}>
-                {option}
+              <Option key={option.value} value={option.value}>
+                {option.label}
               </Option>
             ))}
           </Select>

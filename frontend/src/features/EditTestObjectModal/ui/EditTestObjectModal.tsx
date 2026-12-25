@@ -37,6 +37,8 @@ const EditTestObjectModal = ({
         value={modal.formData}
         onChange={modal.handleChange}
         errors={modal.errors}
+        identityLocked={modal.identityLocked}
+        ilninmNameWarning={modal.ilninmNameWarning}
       />
     </Modal>
   );

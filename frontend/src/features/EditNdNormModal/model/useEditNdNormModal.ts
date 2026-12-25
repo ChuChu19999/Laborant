@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   useUpdateNdNorm,
   type NdNorm,
   type NdNormFormValues,
   type NdNormUpdate,
 } from '@/entities/NdNorm';
-import { useTestObjectNames } from '@/entities/TestObject';
+import { formatTestObjectCatalogLabel, useTestObjectsForSelect } from '@/entities/TestObject';
 import { notify } from '@/shared/lib/notify';
 import type { ResearchMethodDisplayItem } from '@/entities/ResearchMethod';
 
@@ -26,18 +26,31 @@ export const useEditNdNormModal = ({
   methods,
 }: UseEditNdNormModalParams) => {
   const updateNdNormMutation = useUpdateNdNorm();
-  const [errors, setErrors] = useState<Partial<Record<'name' | 'test_object', boolean>>>({});
+  const [errors, setErrors] = useState<Partial<Record<'name' | 'test_object_id', boolean>>>({});
   const [formData, setFormData] = useState<NdNormFormValues>({
     name: '',
-    test_object: undefined,
+    test_object_id: undefined,
     methodTexts: {},
   });
 
-  const { data: testObjectOptions = [] } = useTestObjectNames(
+  const { data: testObjectItems = [] } = useTestObjectsForSelect(
     ndNorm.laboratory_id,
     ndNorm.department_id,
     open
   );
+  const testObjectOptions = useMemo(() => {
+    const options = testObjectItems.map(item => ({
+      value: item.id,
+      label: item.name,
+    }));
+    if (ndNorm.test_object_id && !options.some(option => option.value === ndNorm.test_object_id)) {
+      options.push({
+        value: ndNorm.test_object_id,
+        label: formatTestObjectCatalogLabel(ndNorm.test_object, true),
+      });
+    }
+    return options;
+  }, [testObjectItems, ndNorm.test_object_id, ndNorm.test_object]);
 
   useEffect(() => {
     if (open && ndNorm) {
@@ -47,7 +60,7 @@ export const useEditNdNormModal = ({
       });
       setFormData({
         name: ndNorm.name,
-        test_object: ndNorm.test_object || undefined,
+        test_object_id: ndNorm.test_object_id,
         methodTexts: texts,
       });
       setErrors({});
@@ -61,28 +74,28 @@ export const useEditNdNormModal = ({
       if (patch.name !== undefined) {
         next.name = false;
       }
-      if (patch.test_object !== undefined) {
-        next.test_object = false;
+      if (patch.test_object_id !== undefined) {
+        next.test_object_id = false;
       }
       return next;
     });
   };
 
   const validateForm = (): boolean => {
-    const newErrors: Partial<Record<'name' | 'test_object', boolean>> = {};
+    const newErrors: Partial<Record<'name' | 'test_object_id', boolean>> = {};
 
     if (!formData.name.trim()) {
       newErrors.name = true;
     }
-    if (!formData.test_object) {
-      newErrors.test_object = true;
+    if (!formData.test_object_id) {
+      newErrors.test_object_id = true;
     }
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       if (newErrors.name) {
         notify.error('Пожалуйста, заполните наименование нормы');
-      } else if (newErrors.test_object) {
+      } else if (newErrors.test_object_id) {
         notify.error('Пожалуйста, выберите объект испытаний');
       }
       return false;
@@ -99,7 +112,7 @@ export const useEditNdNormModal = ({
 
     const updateData: NdNormUpdate = {
       name: formData.name.trim(),
-      test_object: formData.test_object,
+      test_object_id: formData.test_object_id,
       method_data: methods.map(method => ({
         method_id: method.id,
         value: (formData.methodTexts[method.id] || '').trim(),

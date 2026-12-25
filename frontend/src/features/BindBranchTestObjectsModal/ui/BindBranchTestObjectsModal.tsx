@@ -3,6 +3,7 @@ import { Select } from '@/shared/ui/FormItems';
 import { Modal } from '@/shared/ui/Modal';
 import { useBindBranchTestObjectsModal } from '../model/useBindBranchTestObjectsModal';
 import type { Branch } from '@/entities/Branch';
+import './BindBranchTestObjectsModal.css';
 
 interface BindBranchTestObjectsModalProps {
   open: boolean;
@@ -47,6 +48,7 @@ const BindBranchTestObjectsModal = ({
     >
       <FormField
         label="Объекты испытаний"
+        itemClassName="bind-branch-test-objects-field"
         tooltip="Только выбранные объекты будут доступны при добавлении пробы с этим филиалом."
       >
         {fieldId => (

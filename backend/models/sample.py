@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from models.department import Department
     from models.laboratory import Laboratory
     from models.sampling_location import SamplingLocation
+    from models.test_object import TestObject
 
 
 class Sample(BaseModel):
@@ -21,7 +22,15 @@ class Sample(BaseModel):
 
     registration_number: Mapped[str] = mapped_column(String(50), nullable=False, comment="Регистрационный номер пробы")
     sample_type: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="Тип пробы")
-    test_object: Mapped[str] = mapped_column(String(255), nullable=False, comment="Объект испытаний")
+    test_object_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey(f"{get_database_schema()}.test_objects.id", ondelete="RESTRICT"),
+        nullable=False,
+        comment="ID объекта испытаний",
+    )
+    test_object: Mapped[str] = mapped_column(
+        String(255), nullable=False, comment="Снимок наименования объекта испытаний"
+    )
     sampling_date: Mapped[date | None] = mapped_column(Date, nullable=True, comment="Дата отбора пробы")
     receiving_date: Mapped[date | None] = mapped_column(
         Date, nullable=True, comment="Дата получения пробы в лабораторию"
@@ -63,6 +72,7 @@ class Sample(BaseModel):
     department: Mapped["Department | None"] = relationship(back_populates="samples")
     branch: Mapped["Branch | None"] = relationship(back_populates="samples")
     sampling_location: Mapped["SamplingLocation | None"] = relationship(back_populates="samples")
+    test_object_ref: Mapped["TestObject"] = relationship()
     calculations: Mapped[list["Calculation"]] = relationship(back_populates="sample")
 
     __table_args__ = (
@@ -76,6 +86,7 @@ class Sample(BaseModel):
         ),
         Index("idx_sample_laboratory", "laboratory_id"),
         Index("idx_sample_department", "department_id"),
+        Index("idx_sample_test_object_id", "test_object_id"),
         {"schema": get_database_schema()},
     )
 

@@ -20,7 +20,7 @@ interface SamplesTableFilterRowProps {
   applyFiltersWithNewValue: (columnId: string, newValue: string[]) => void;
   headers: Header<Sample, unknown>[];
   sampleTypes: string[];
-  testObjects: string[];
+  testObjects: { value: string; label: string }[];
 }
 
 export function SamplesTableFilterRow({
@@ -86,10 +86,7 @@ export function SamplesTableFilterRow({
                     const labelText = typeof label === 'string' ? label : '';
                     return labelText.toLowerCase().includes(input.toLowerCase());
                   }}
-                  options={testObjects.map(obj => ({
-                    label: obj,
-                    value: obj,
-                  }))}
+                  options={testObjects}
                   {...tableFilterMultiSelectProps(selectPopup)}
                 />
               ) : header.column.getCanFilter() ? (

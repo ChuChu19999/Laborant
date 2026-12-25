@@ -15,7 +15,7 @@ const { Option } = Select;
 export interface SampleFormValues {
   registration_number: string;
   sample_type: string | undefined;
-  test_object: string | undefined;
+  test_object_id: number | undefined;
   sampling_date: Dayjs | null;
   receiving_date: Dayjs | null;
   branch_id: number | undefined;
@@ -40,7 +40,7 @@ interface SampleFormFieldsProps {
   terminologyLabel: string;
   sampleTypeOptions: SampleFormSelectOption[];
   testPurposeOptions: SampleFormSelectOption[];
-  testObjectOptions: string[];
+  testObjectOptions: SampleFormSelectOption[];
   testObjectDisabled?: boolean;
   branchOptions: SampleFormSelectOption[];
   branchesLoading?: boolean;
@@ -108,7 +108,7 @@ const SampleFormFields = ({
       field:
         | 'sample_type'
         | 'test_purpose'
-        | 'test_object'
+        | 'test_object_id'
         | 'branch_id'
         | 'sampling_location_id'
         | 'mode'
@@ -119,7 +119,7 @@ const SampleFormFields = ({
           branch_id: (next as number | undefined) || undefined,
           sampling_location_id: undefined,
           mode: undefined,
-          test_object: undefined,
+          test_object_id: undefined,
         });
         return;
       }
@@ -234,19 +234,19 @@ const SampleFormFields = ({
         {fieldId => (
           <Select
             id={fieldId}
-            value={value.test_object}
-            onChange={handleSelectChange('test_object')}
+            value={value.test_object_id}
+            onChange={handleSelectChange('test_object_id')}
             placeholder={
               testObjectDisabled ? 'Сначала выберите филиал' : 'Выберите объект испытаний'
             }
-            status={errors.test_object ? 'error' : ''}
+            status={errors.test_object_id ? 'error' : ''}
             showSearch
             optionFilterProp="children"
             disabled={testObjectDisabled}
           >
-            {testObjectOptions.map(name => (
-              <Option key={name} value={name}>
-                {name}
+            {testObjectOptions.map(option => (
+              <Option key={option.value} value={option.value}>
+                {option.label}
               </Option>
             ))}
           </Select>

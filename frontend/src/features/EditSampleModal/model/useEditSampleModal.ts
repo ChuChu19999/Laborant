@@ -20,7 +20,7 @@ import {
 import { useSampleTypesList } from '@/entities/SampleType';
 import { useSamplingLocationsByBranch } from '@/entities/SamplingLocation';
 import { useSelectionConditionsFields } from '@/entities/SelectionCondition';
-import { useTestObjectNames } from '@/entities/TestObject';
+import { formatTestObjectCatalogLabel, useTestObjectsForSelect } from '@/entities/TestObject';
 import { useTestPurposesList } from '@/entities/TestPurpose';
 import { useWellModesByBranch } from '@/entities/WellMode';
 import { extractErrorMessage } from '@/shared/lib/errors';
@@ -38,7 +38,7 @@ const optionalText = (value: string) => {
 const toFormValues = (sample: Sample): SampleFormValues => ({
   registration_number: sample.registration_number,
   sample_type: sample.sample_type ?? undefined,
-  test_object: sample.test_object,
+  test_object_id: sample.test_object_id,
   sampling_date: sample.sampling_date ? dayjs(sample.sampling_date) : null,
   receiving_date: sample.receiving_date ? dayjs(sample.receiving_date) : null,
   branch_id: sample.branch_id,
@@ -111,21 +111,26 @@ export const useEditSampleModal = ({
   const { data: sampleTypesData } = useSampleTypesList(laboratoryId, departmentId, open);
   const { data: testPurposesData } = useTestPurposesList(laboratoryId, departmentId, open);
   const { data: testObjectOptionsData, isPlaceholderData: testObjectsPlaceholder } =
-    useTestObjectNames(
+    useTestObjectsForSelect(
       laboratoryId,
       departmentId,
       testObjectSelectEnabled,
-      'select',
       testObjectBranchId
     );
   const testObjectSelectOptions = useMemo(() => {
-    const testObjectOptions = testObjectsPlaceholder ? [] : (testObjectOptionsData ?? []);
-    const names = new Set(testObjectOptions);
-    if (formData.test_object) {
-      names.add(formData.test_object);
+    const liveItems = testObjectsPlaceholder ? [] : (testObjectOptionsData ?? []);
+    const options = liveItems.map(item => ({
+      value: item.id,
+      label: item.name,
+    }));
+    if (sample.test_object_id && !options.some(option => option.value === sample.test_object_id)) {
+      options.push({
+        value: sample.test_object_id,
+        label: formatTestObjectCatalogLabel(sample.test_object, true),
+      });
     }
-    return Array.from(names);
-  }, [testObjectOptionsData, testObjectsPlaceholder, formData.test_object]);
+    return options;
+  }, [testObjectOptionsData, testObjectsPlaceholder, sample.test_object_id, sample.test_object]);
 
   const { data: branchesData, isLoading: branchesLoading } = useBranches(
     laboratoryId,
@@ -222,7 +227,7 @@ export const useEditSampleModal = ({
     setFormData(prev => {
       const next = { ...prev, ...patch };
       if ('branch_id' in patch && patch.branch_id !== prev.branch_id) {
-        next.test_object = undefined;
+        next.test_object_id = undefined;
         next.sampling_location_id = undefined;
         next.mode = undefined;
       }
@@ -245,8 +250,8 @@ export const useEditSampleModal = ({
     if (!formData.registration_number) {
       newErrors.registration_number = true;
     }
-    if (!formData.test_object) {
-      newErrors.test_object = true;
+    if (!formData.test_object_id) {
+      newErrors.test_object_id = true;
     }
     if (canShowBranch && !formData.branch_id) {
       newErrors.branch_id = true;
@@ -286,7 +291,7 @@ export const useEditSampleModal = ({
       registration_number: formData.registration_number,
       sample_type: formData.sample_type ?? null,
       test_purpose: formData.test_purpose ?? null,
-      test_object: formData.test_object,
+      test_object_id: formData.test_object_id,
       sampling_date: formData.sampling_date
         ? dayjs(formData.sampling_date).format('YYYY-MM-DD')
         : null,

@@ -1,7 +1,7 @@
 import React from 'react';
 import dayjs, { type Dayjs } from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
-import { useTestObjectNames } from '@/entities/TestObject/@x/NdNorm';
+import { useTestObjectFilterOptions } from '@/entities/TestObject/@x/NdNorm';
 import { getDateRangeFilterValue, getDateRangePresets } from '@/shared/lib/formatting';
 import { Input, RangePicker } from '@/shared/ui/FormItems';
 import { MultiSelectColumnFilter } from '@/shared/ui/MultiSelectColumnFilter';
@@ -29,7 +29,12 @@ export function NdNormsTableFilterRow({
   headers,
   laboratoryId,
 }: NdNormsTableFilterRowProps) {
-  const { data: testObjects = [] } = useTestObjectNames(laboratoryId, departmentId, !!laboratoryId);
+  const testObjects = useTestObjectFilterOptions(
+    laboratoryId,
+    departmentId,
+    !!laboratoryId,
+    'nd_norms'
+  );
 
   return (
     <TableFilterTheme>
@@ -73,10 +78,7 @@ export function NdNormsTableFilterRow({
                     const labelText = typeof label === 'string' ? label : '';
                     return labelText.toLowerCase().includes(input.toLowerCase());
                   }}
-                  options={testObjects.map(obj => ({
-                    label: obj,
-                    value: obj,
-                  }))}
+                  options={testObjects}
                   {...tableFilterMultiSelectProps(selectPopup)}
                 />
               ) : header.column.getCanFilter() && header.column.id === 'name' ? (

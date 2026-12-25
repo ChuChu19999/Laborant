@@ -28,6 +28,7 @@ from services.research import (
     require_research_method_by_id,
 )
 from services.sample.service import require_sample_by_id
+from services.test_object import resolve_tag_by_id
 from services.visibility import validate_lab_and_department
 from utils.calculation.fractional_errors import fractional_measurement_errors_from_result
 
@@ -202,11 +203,26 @@ async def get_calculations(
     return build_calculation_responses(calculations, equipment_map), total
 
 
+async def _require_method_matches_sample(
+    db: AsyncSession,
+    sample_id: int,
+    method_id: int,
+) -> None:
+    """Проверить, что метод исследования подходит к объекту испытаний пробы."""
+    sample = await require_sample_by_id(db, sample_id)
+    method = await require_research_method_by_id(db, method_id)
+    sample_tag = await resolve_tag_by_id(db, sample.test_object_id)
+    method_sample_types = method.sample_type if isinstance(method.sample_type, list) else [method.sample_type]
+    if not sample_tag or sample_tag not in method_sample_types:
+        raise DomainValidationError("Метод исследования не подходит к объекту испытаний пробы")
+
+
 async def create_calculation(db: AsyncSession, calculation_data: CalculationCreate) -> Calculation:
     """Создать расчёт."""
     await require_sample_by_id(db, calculation_data.sample_id)
     await validate_lab_and_department(db, calculation_data.laboratory_id, calculation_data.department_id)
     await require_research_method_by_id(db, calculation_data.research_method_id)
+    await _require_method_matches_sample(db, calculation_data.sample_id, calculation_data.research_method_id)
 
     if await calculation_repo.exists_calculation_by_sample_and_method(
         db,
@@ -248,6 +264,7 @@ async def update_calculation(
             db, sample_id, method_id, exclude_id=calculation.id
         ):
             raise ConflictError("Расчёт для данной пробы и метода исследования уже существует")
+        await _require_method_matches_sample(db, sample_id, method_id)
 
     for key, value in update_data.items():
         setattr(calculation, key, value)

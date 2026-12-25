@@ -39,7 +39,12 @@ class TestObject(BaseModel):
             unique=True,
             postgresql_where=text("deleted_at IS NULL"),
         ),
-        Index("idx_test_object_tag", "tag"),
+        Index(
+            "unique_test_object_tag",
+            "tag",
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
         {"schema": get_database_schema()},
     )
 

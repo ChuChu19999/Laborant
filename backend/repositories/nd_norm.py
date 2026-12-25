@@ -7,6 +7,7 @@ from sqlalchemy.orm import selectinload
 from models.nd_norm import NdNorm
 from repositories.base import (
     add_and_flush,
+    execute_exists,
     execute_scalar_one_or_none,
     execute_scalars_all,
     filter_not_deleted,
@@ -122,6 +123,35 @@ async def get_nd_norms_by_method_id(db: AsyncSession, method_id: int) -> list[Nd
         .options(selectinload(NdNorm.laboratory), selectinload(NdNorm.department))
     )
     return await execute_scalars_all(db, query)
+
+
+async def exists_nd_norm_by_test_object_id(db: AsyncSession, test_object_id: int) -> bool:
+    """Проверить, есть ли норма НД с указанным объектом испытаний, включая удалённые."""
+    query = select(NdNorm.id).where(NdNorm.test_object_id == test_object_id)
+    return await execute_exists(db, query)
+
+
+async def get_nd_norm_test_object_ids_in_use(db: AsyncSession, test_object_ids: list[int]) -> set[int]:
+    """Вернуть id объектов испытаний, на которые ссылаются нормы НД, включая удалённые."""
+    if not test_object_ids:
+        return set()
+    query = select(NdNorm.test_object_id).where(NdNorm.test_object_id.in_(test_object_ids)).distinct()
+    return set(await execute_scalars_all(db, query))
+
+
+async def get_nd_norm_test_object_names(
+    db: AsyncSession,
+    laboratory_id: int | None = None,
+    department_id: int | None = None,
+) -> list[str]:
+    """Вернуть уникальные снимки наименований объектов испытаний в нормах области."""
+    query = filter_not_deleted(select(NdNorm.test_object).distinct(), NdNorm.deleted_at)
+    if laboratory_id is not None:
+        query = query.where(NdNorm.laboratory_id == laboratory_id)
+    if department_id is not None:
+        query = query.where((NdNorm.department_id == department_id) | (NdNorm.department_id.is_(None)))
+    names = await execute_scalars_all(db, query)
+    return [name for name in names if name]
 
 
 async def add_nd_norm(db: AsyncSession, nd_norm: NdNorm) -> NdNorm:

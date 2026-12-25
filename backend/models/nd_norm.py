@@ -8,6 +8,7 @@ from models.base import BaseModel
 if TYPE_CHECKING:
     from models.department import Department
     from models.laboratory import Laboratory
+    from models.test_object import TestObject
 
 
 class NdNorm(BaseModel):
@@ -19,10 +20,16 @@ class NdNorm(BaseModel):
         nullable=False,
         comment="Наименование нормы",
     )
+    test_object_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey(f"{get_database_schema()}.test_objects.id", ondelete="RESTRICT"),
+        nullable=False,
+        comment="ID объекта испытаний",
+    )
     test_object: Mapped[str] = mapped_column(
         String(255),
         nullable=False,
-        comment="Объект испытаний",
+        comment="Снимок наименования объекта испытаний",
     )
     laboratory_id: Mapped[int] = mapped_column(
         Integer,
@@ -43,10 +50,12 @@ class NdNorm(BaseModel):
 
     laboratory: Mapped["Laboratory"] = relationship(back_populates="nd_norms")
     department: Mapped["Department | None"] = relationship(back_populates="nd_norms")
+    test_object_ref: Mapped["TestObject"] = relationship()
 
     __table_args__ = (
         Index("idx_nd_norm_name", "name"),
         Index("idx_nd_norm_test_object", "test_object"),
+        Index("idx_nd_norm_test_object_id", "test_object_id"),
         {"schema": get_database_schema()},
     )
 

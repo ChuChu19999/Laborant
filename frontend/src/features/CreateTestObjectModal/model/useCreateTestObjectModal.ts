@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useLaboratoriesWithDepartments } from '@/entities/Laboratory';
 import {
+  ILNINM_TEST_OBJECT_NAME_WARNING,
+  isTestObjectVisibleToIlninm,
+  testObjectNameMatchesIlninmReport,
   useCreateTestObject,
   type TestObjectCreate,
   type TestObjectFormValues,
@@ -29,6 +33,7 @@ export const useCreateTestObjectModal = ({
   onSuccess,
 }: UseCreateTestObjectModalParams) => {
   const createMutation = useCreateTestObject();
+  const { labsWithDepartments } = useLaboratoriesWithDepartments(open);
   const [formData, setFormData] = useState<TestObjectFormValues>(EMPTY_FORM);
   const [errors, setErrors] = useState<Partial<Record<'name' | 'tag', boolean>>>({});
 
@@ -97,9 +102,16 @@ export const useCreateTestObjectModal = ({
     onClose();
   };
 
+  const ilninmNameWarning =
+    testObjectNameMatchesIlninmReport(formData.name) &&
+    isTestObjectVisibleToIlninm(formData.visibility_scope, labsWithDepartments)
+      ? ILNINM_TEST_OBJECT_NAME_WARNING
+      : null;
+
   return {
     formData,
     errors,
+    ilninmNameWarning,
     handleChange,
     handleSave,
     handleCancel,

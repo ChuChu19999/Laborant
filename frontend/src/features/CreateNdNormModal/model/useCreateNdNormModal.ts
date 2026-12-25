@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useCreateNdNorm, type NdNormCreate, type NdNormFormValues } from '@/entities/NdNorm';
-import { useTestObjectNames } from '@/entities/TestObject';
+import { useTestObjectsForSelect } from '@/entities/TestObject';
 import { notify } from '@/shared/lib/notify';
 import type { ResearchMethodDisplayItem } from '@/entities/ResearchMethod';
 
 const EMPTY_FORM: NdNormFormValues = {
   name: '',
-  test_object: undefined,
+  test_object_id: undefined,
   methodTexts: {},
 };
 
@@ -29,14 +29,18 @@ export const useCreateNdNormModal = ({
   methods,
 }: UseCreateNdNormModalParams) => {
   const createNdNormMutation = useCreateNdNorm();
-  const [errors, setErrors] = useState<Partial<Record<'name' | 'test_object', boolean>>>({});
+  const [errors, setErrors] = useState<Partial<Record<'name' | 'test_object_id', boolean>>>({});
   const [formData, setFormData] = useState<NdNormFormValues>(EMPTY_FORM);
 
-  const { data: testObjectOptions = [] } = useTestObjectNames(
+  const { data: testObjectItems = [] } = useTestObjectsForSelect(
     laboratoryId,
     departmentId,
     open && !!laboratoryId
   );
+  const testObjectOptions = testObjectItems.map(item => ({
+    value: item.id,
+    label: item.name,
+  }));
 
   useEffect(() => {
     if (!open) {
@@ -52,28 +56,28 @@ export const useCreateNdNormModal = ({
       if (patch.name !== undefined) {
         next.name = false;
       }
-      if (patch.test_object !== undefined) {
-        next.test_object = false;
+      if (patch.test_object_id !== undefined) {
+        next.test_object_id = false;
       }
       return next;
     });
   };
 
   const validateForm = (): boolean => {
-    const newErrors: Partial<Record<'name' | 'test_object', boolean>> = {};
+    const newErrors: Partial<Record<'name' | 'test_object_id', boolean>> = {};
 
     if (!formData.name.trim()) {
       newErrors.name = true;
     }
-    if (!formData.test_object) {
-      newErrors.test_object = true;
+    if (!formData.test_object_id) {
+      newErrors.test_object_id = true;
     }
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       if (newErrors.name) {
         notify.error('Пожалуйста, заполните наименование нормы');
-      } else if (newErrors.test_object) {
+      } else if (newErrors.test_object_id) {
         notify.error('Пожалуйста, выберите объект испытаний');
       }
       return false;
@@ -93,14 +97,14 @@ export const useCreateNdNormModal = ({
       return;
     }
 
-    const testObject = formData.test_object;
-    if (testObject == null) {
+    const testObjectId = formData.test_object_id;
+    if (testObjectId == null) {
       return;
     }
 
     const ndNormData: NdNormCreate = {
       name: formData.name.trim(),
-      test_object: testObject,
+      test_object_id: testObjectId,
       laboratory_id: laboratoryId,
       department_id: departmentId,
       method_data: methods.map(method => ({

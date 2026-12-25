@@ -17,6 +17,7 @@ export interface Sample {
   registration_number: string;
   sample_type?: string | null;
   test_purpose?: string | null;
+  test_object_id: number;
   test_object: string;
   sampling_date?: string;
   receiving_date?: string;
@@ -46,7 +47,7 @@ export interface SampleCreate {
   registration_number: string;
   sample_type?: string | null;
   test_purpose?: string | null;
-  test_object: string;
+  test_object_id: number;
   sampling_date?: string;
   receiving_date?: string;
   indicators_count?: number | null;
@@ -67,7 +68,7 @@ export interface SampleUpdate {
   registration_number?: string;
   sample_type?: string | null;
   test_purpose?: string | null;
-  test_object?: string;
+  test_object_id?: number;
   sampling_date?: string | null;
   receiving_date?: string | null;
   indicators_count?: number | null;

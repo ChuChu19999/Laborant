@@ -8,6 +8,7 @@ export interface TestObjectCatalogItem {
   tag: string;
   protocol_abbreviation?: string | null;
   visibility_scope: VisibilityScope;
+  identity_locked: boolean;
   created_at: string;
   updated_at: string;
   deleted_at?: string;
@@ -18,7 +19,10 @@ export interface TestObjectSelectItem {
   id: number;
   name: string;
   tag: string;
+  deleted?: boolean;
 }
+
+export type TestObjectHistoricalSource = 'samples' | 'nd_norms';
 
 /** Данные для создания объекта испытаний. */
 export interface TestObjectCreate {
@@ -106,9 +110,11 @@ export const testObjectsApi = {
   getTestObjectNames: async (
     laboratoryId?: number,
     departmentId?: number,
-    branchId?: number
+    branchId?: number,
+    includeHistorical = false,
+    historicalSource?: TestObjectHistoricalSource
   ): Promise<string[]> => {
-    const params: Record<string, number> = {};
+    const params: Record<string, number | boolean | string> = {};
 
     if (laboratoryId) {
       params.laboratory_id = laboratoryId;
@@ -120,6 +126,13 @@ export const testObjectsApi = {
 
     if (branchId) {
       params.branch_id = branchId;
+    }
+
+    if (includeHistorical) {
+      params.include_historical = true;
+      if (historicalSource) {
+        params.historical_source = historicalSource;
+      }
     }
 
     const response = await axiosInstance.get<string[]>('/api/test-objects/names/', {

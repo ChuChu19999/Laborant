@@ -1,1 +1,2 @@
-export { useTestObjectNames } from '../model/useTestObjectNames';
+export { useTestObjectFilterOptions } from '../model/useTestObjectFilterOptions';
+export type { TestObjectFilterOption } from '../model/useTestObjectFilterOptions';

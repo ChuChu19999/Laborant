@@ -10,7 +10,7 @@ from schemas.nd_norm import (
     NdNormMethodDataItem,
     NdNormUpdate,
 )
-from services.test_object import get_test_object_names
+from services.test_object import get_test_object_by_id, require_live_test_object_for_write
 from services.visibility import validate_lab_and_department
 
 
@@ -23,17 +23,14 @@ def _normalize_method_data(
     return [{"method_id": item.method_id, "value": item.value} for item in method_data]
 
 
-async def _validate_test_object(
+async def _require_live_nd_norm_test_object(
     db: AsyncSession,
-    test_object: str,
+    test_object_id: int,
     laboratory_id: int,
     department_id: int | None,
-) -> None:
-    """Проверить, что объект испытаний есть в справочнике области."""
-    names = await get_test_object_names(db, laboratory_id, department_id)
-    normalized = test_object.strip().lower()
-    if not any(name.lower() == normalized for name in names):
-        raise DomainValidationError("Объект испытаний не найден в справочнике")
+):
+    """Вернуть живой объект испытаний, доступный в области нормы НД."""
+    return await require_live_test_object_for_write(db, test_object_id, laboratory_id, department_id)
 
 
 async def _validate_method_data(
@@ -110,12 +107,15 @@ async def get_nd_norms(
 async def create_nd_norm(db: AsyncSession, data: NdNormCreate) -> NdNorm:
     """Создать норму НД."""
     await validate_lab_and_department(db, data.laboratory_id, data.department_id)
-    await _validate_test_object(db, data.test_object, data.laboratory_id, data.department_id)
+    test_object = await _require_live_nd_norm_test_object(
+        db, data.test_object_id, data.laboratory_id, data.department_id
+    )
     await _validate_method_data(db, data.method_data, data.laboratory_id, data.department_id)
 
     nd_norm = NdNorm(
         name=data.name,
-        test_object=data.test_object,
+        test_object_id=test_object.id,
+        test_object=test_object.name,
         laboratory_id=data.laboratory_id,
         department_id=data.department_id,
         method_data=_normalize_method_data(data.method_data),
@@ -135,6 +135,7 @@ async def update_nd_norm(
     laboratory_id = update_data.get("laboratory_id", nd_norm.laboratory_id)
     department_id = update_data.get("department_id", nd_norm.department_id)
     scope_changed = "laboratory_id" in update_data or "department_id" in update_data
+    object_id_changed = "test_object_id" in data.model_fields_set
 
     if scope_changed:
         await validate_lab_and_department(db, laboratory_id, department_id)
@@ -144,9 +145,22 @@ async def update_nd_norm(
         await _validate_method_data(db, method_items, laboratory_id, department_id)
         nd_norm.method_data = _normalize_method_data(method_items)
 
-    if "test_object" in update_data and update_data["test_object"] is not None:
-        await _validate_test_object(db, update_data["test_object"], laboratory_id, department_id)
-        nd_norm.test_object = update_data["test_object"]
+    if object_id_changed:
+        new_test_object_id = update_data.get("test_object_id")
+        if new_test_object_id is None:
+            raise DomainValidationError("Объект испытаний обязателен")
+        if new_test_object_id != nd_norm.test_object_id:
+            test_object = await _require_live_nd_norm_test_object(db, new_test_object_id, laboratory_id, department_id)
+            nd_norm.test_object_id = test_object.id
+            nd_norm.test_object = test_object.name
+        elif scope_changed:
+            current_object = await get_test_object_by_id(db, nd_norm.test_object_id, include_deleted=True)
+            if current_object is not None and current_object.deleted_at is None:
+                await _require_live_nd_norm_test_object(db, nd_norm.test_object_id, laboratory_id, department_id)
+    elif scope_changed:
+        current_object = await get_test_object_by_id(db, nd_norm.test_object_id, include_deleted=True)
+        if current_object is not None and current_object.deleted_at is None:
+            await _require_live_nd_norm_test_object(db, nd_norm.test_object_id, laboratory_id, department_id)
 
     if "name" in update_data and update_data["name"] is not None:
         nd_norm.name = update_data["name"]
@@ -189,6 +203,7 @@ async def remap_nd_norm_method_ids(
             db,
             NdNorm(
                 name=norm.name,
+                test_object_id=norm.test_object_id,
                 test_object=norm.test_object,
                 laboratory_id=norm.laboratory_id,
                 department_id=norm.department_id,

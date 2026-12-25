@@ -65,6 +65,11 @@ class Protocol(BaseModel):
         default=list,
         comment="Массив ID проб, привязанных к протоколу",
     )
+    protocol_abbreviation: Mapped[str | None] = mapped_column(
+        String(8),
+        nullable=True,
+        comment="Снимок аббревиатуры объекта испытаний для номера протокола",
+    )
 
     laboratory: Mapped["Laboratory"] = relationship(back_populates="protocols")
     department: Mapped["Department | None"] = relationship(back_populates="protocols")

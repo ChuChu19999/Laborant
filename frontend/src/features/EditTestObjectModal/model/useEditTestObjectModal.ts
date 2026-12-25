@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useLaboratoriesWithDepartments } from '@/entities/Laboratory';
 import {
+  ILNINM_TEST_OBJECT_NAME_WARNING,
+  isTestObjectVisibleToIlninm,
+  testObjectNameMatchesIlninmReport,
   useUpdateTestObject,
   type TestObjectCatalogItem,
   type TestObjectFormValues,
@@ -31,6 +35,7 @@ export const useEditTestObjectModal = ({
   testObject,
 }: UseEditTestObjectModalParams) => {
   const updateMutation = useUpdateTestObject();
+  const { labsWithDepartments } = useLaboratoriesWithDepartments(open);
   const [formData, setFormData] = useState<TestObjectFormValues>({
     name: '',
     tag: '',
@@ -85,11 +90,12 @@ export const useEditTestObjectModal = ({
       return;
     }
 
+    const identityLocked = Boolean(testObject.identity_locked);
     await updateMutation.mutateAsync({
       id: testObject.id,
       data: {
-        name: formData.name.trim(),
-        tag: formData.tag.trim(),
+        name: identityLocked ? testObject.name : formData.name.trim(),
+        tag: identityLocked ? testObject.tag : formData.tag.trim(),
         protocol_abbreviation: formData.protocol_abbreviation.trim() || null,
         visibility_scope: {
           laboratory_ids: formData.visibility_scope.laboratory_ids,
@@ -108,9 +114,18 @@ export const useEditTestObjectModal = ({
     onClose();
   };
 
+  const ilninmNameWarning =
+    !testObject?.identity_locked &&
+    testObjectNameMatchesIlninmReport(formData.name) &&
+    isTestObjectVisibleToIlninm(formData.visibility_scope, labsWithDepartments)
+      ? ILNINM_TEST_OBJECT_NAME_WARNING
+      : null;
+
   return {
     formData,
     errors,
+    identityLocked: Boolean(testObject?.identity_locked),
+    ilninmNameWarning,
     handleChange,
     handleSave,
     handleCancel,

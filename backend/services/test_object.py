@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Literal
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 from core.exceptions import ConflictError, DomainValidationError, NotFoundError
@@ -6,6 +7,9 @@ from models.test_object import TestObject
 from repositories import (
     branch as branch_repo,
     branch_test_object as branch_test_object_repo,
+    nd_norm as nd_norm_repo,
+    research as research_repo,
+    sample as sample_repo,
     test_object as test_object_repo,
 )
 from repositories.base import flush_entity, refresh_entity
@@ -23,6 +27,11 @@ from services.visibility import (
     visibility_scope_to_dict,
 )
 from utils.visibility_scope import is_visible_in_scope, normalize_visibility_scope
+
+RESERVED_IDENTITY_MESSAGE = (
+    "Такое наименование или тег уже были у объекта, который используется в старых пробах. Укажите другие значения."
+)
+IDENTITY_LOCKED_MESSAGE = "Наименование и тег нельзя изменить: объект уже используется в пробах, нормах НД или методах."
 
 
 async def _attach_visibility_scope_labels(db: AsyncSession, item: TestObject) -> TestObject:
@@ -79,15 +88,58 @@ async def get_test_object_tags(db: AsyncSession) -> set[str]:
     return await test_object_repo.get_test_object_tags(db)
 
 
+async def is_test_object_used(db: AsyncSession, item: TestObject) -> bool:
+    """Проверить, использовался ли объект в пробах, нормах НД или методах."""
+    if await sample_repo.exists_sample_by_test_object_id(db, item.id):
+        return True
+    if await nd_norm_repo.exists_nd_norm_by_test_object_id(db, item.id):
+        return True
+    return await research_repo.exists_research_method_by_sample_type_tag(db, item.tag)
+
+
+async def get_identity_locked_ids(db: AsyncSession, items: list[TestObject]) -> set[int]:
+    """Вернуть id использованных объектов испытаний."""
+    if not items:
+        return set()
+    ids = [item.id for item in items]
+    used_ids = await sample_repo.get_sample_test_object_ids_in_use(db, ids)
+    used_ids.update(await nd_norm_repo.get_nd_norm_test_object_ids_in_use(db, ids))
+    method_tags = await research_repo.get_research_method_sample_type_tags(db)
+    used_ids.update(item.id for item in items if item.tag in method_tags)
+    return used_ids
+
+
+async def _ensure_reserved_identity_available(
+    db: AsyncSession,
+    *,
+    name: str | None = None,
+    tag: str | None = None,
+    exclude_id: int | None = None,
+) -> None:
+    """Запретить имя или тег удалённого использованного объекта."""
+    deleted_items = await test_object_repo.get_deleted_test_objects_by_name_or_tag(
+        db,
+        name=name,
+        tag=tag,
+        exclude_id=exclude_id,
+    )
+    for deleted_item in deleted_items:
+        if await is_test_object_used(db, deleted_item):
+            raise ConflictError(RESERVED_IDENTITY_MESSAGE)
+
+
 async def validate_research_method_sample_types(
     db: AsyncSession,
     sample_types: list[str],
+    allowed_existing_tags: set[str] | None = None,
 ) -> None:
     """Проверить, что типы проб совпадают с тегами справочника объектов испытаний."""
     if not sample_types:
         raise DomainValidationError("Не указаны объекты испытаний")
 
     valid_tags = await get_test_object_tags(db)
+    if allowed_existing_tags:
+        valid_tags = valid_tags | allowed_existing_tags
     if not valid_tags:
         raise DomainValidationError("Справочник объектов испытаний пуст. Сначала добавьте объекты испытаний.")
 
@@ -119,6 +171,24 @@ async def require_test_object_by_id(
     item = await get_test_object_by_id(db, test_object_id, include_deleted)
     if not item:
         raise NotFoundError("Объект испытаний не найден")
+    return item
+
+
+async def require_live_test_object_for_write(
+    db: AsyncSession,
+    test_object_id: int,
+    laboratory_id: int,
+    department_id: int | None,
+    branch_id: int | None = None,
+) -> TestObject:
+    """Вернуть живой объект испытаний, доступный в области и филиале."""
+    item = await require_test_object_by_id(db, test_object_id, include_deleted=False)
+    if not is_visible_in_scope(item.visibility_scope, laboratory_id, department_id):
+        raise DomainValidationError("Объект испытаний недоступен в выбранной лаборатории или подразделении")
+    if branch_id is not None:
+        linked = await branch_test_object_repo.get_test_objects_linked_to_branch(db, branch_id)
+        if item.id not in {linked_item.id for linked_item in linked}:
+            raise DomainValidationError("Объект испытаний не привязан к выбранному филиалу")
     return item
 
 
@@ -154,8 +224,10 @@ async def get_test_object_names(
     laboratory_id: int | None = None,
     department_id: int | None = None,
     branch_id: int | None = None,
+    include_historical: bool = False,
+    historical_source: Literal["samples", "nd_norms"] | None = None,
 ) -> list[str]:
-    """Получить наименования объектов испытаний для селектов."""
+    """Получить наименования объектов испытаний для селектов и фильтров."""
     items, _ = await get_test_objects_list(
         db,
         laboratory_id=laboratory_id,
@@ -163,7 +235,20 @@ async def get_test_object_names(
         for_select=True,
         branch_id=branch_id,
     )
-    return [item.name for item in items]
+    names = [item.name for item in items]
+    if not include_historical:
+        return names
+
+    live_names = {name.lower() for name in names}
+    historical_names: list[str] = []
+    if historical_source == "nd_norms":
+        historical_names = await nd_norm_repo.get_nd_norm_test_object_names(db, laboratory_id, department_id)
+    else:
+        historical_names = await sample_repo.get_sample_test_object_names(db, laboratory_id, department_id)
+
+    extra = [name for name in historical_names if name.lower() not in live_names]
+    extra.sort(key=str.lower)
+    return names + extra
 
 
 async def get_test_objects_for_select(
@@ -183,45 +268,42 @@ async def get_test_objects_for_select(
     return [TestObjectSelectItem(id=item.id, name=item.name, tag=item.tag) for item in items]
 
 
-async def resolve_tag_by_name(
+async def resolve_tag_by_id(
     db: AsyncSession,
-    test_object_name: str | None,
+    test_object_id: int | None,
 ) -> str | None:
-    """Найти тег справочника по наименованию объекта испытаний."""
-    if not test_object_name or not test_object_name.strip():
+    """Найти тег объекта испытаний по ID, включая удалённые записи."""
+    if test_object_id is None:
         return None
+    return await test_object_repo.resolve_tag_by_id(db, test_object_id)
 
-    return await test_object_repo.resolve_tag_by_name(db, test_object_name)
 
-
-async def get_protocol_abbreviations_by_names(
+async def resolve_protocol_abbreviation_snapshot(
     db: AsyncSession,
-    names: list[str],
-) -> dict[str, str]:
-    """Получить аббревиатуры протокола по наименованиям объектов испытаний."""
-    return await test_object_repo.get_protocol_abbreviations_by_names(db, names)
+    samples: list,
+) -> str | None:
+    """Снять актуальную аббревиатуру объекта первой пробы, включая удалённый объект."""
+    if not samples:
+        return None
+    first_sample = samples[0]
+    item = await get_test_object_by_id(db, first_sample.test_object_id, include_deleted=True)
+    if item is None or not item.protocol_abbreviation:
+        return None
+    abbreviation = item.protocol_abbreviation.strip()
+    return abbreviation or None
 
 
-def pick_protocol_abbreviation(
-    abbreviations_by_name: dict[str, str],
-    test_object_name: str | None,
+async def resolve_protocol_display_abbreviation(
+    db: AsyncSession,
+    protocol_abbreviation: str | None,
+    samples: list,
 ) -> str:
-    """Взять аббревиатуру из заранее загруженного словаря по имени объекта."""
-    if not test_object_name or not test_object_name.strip():
-        return ""
-    return abbreviations_by_name.get(test_object_name.strip().lower(), "")
-
-
-def pick_first_protocol_abbreviation(
-    abbreviations_by_name: dict[str, str],
-    test_object_names: list[str | None],
-) -> str:
-    """Взять первую непустую аббревиатуру по списку наименований."""
-    for name in test_object_names:
-        abbreviation = pick_protocol_abbreviation(abbreviations_by_name, name)
-        if abbreviation:
-            return abbreviation
-    return ""
+    """Вернуть аббревиатуру протокола: снимок, иначе справочник по ключу пробы."""
+    stored = (protocol_abbreviation or "").strip()
+    if stored:
+        return stored
+    snapshot = await resolve_protocol_abbreviation_snapshot(db, samples)
+    return snapshot or ""
 
 
 async def get_test_object_for_response(
@@ -232,18 +314,19 @@ async def get_test_object_for_response(
     """Получить объект испытаний для ответа API с названиями в области видимости."""
     item = await require_test_object_by_id(db, test_object_id, include_deleted)
     item = await _attach_visibility_scope_labels(db, item)
-    return build_test_object_response(item)
+    return build_test_object_response(item, identity_locked=await is_test_object_used(db, item))
 
 
-def build_test_object_response(item: TestObject) -> TestObjectResponse:
+def build_test_object_response(item: TestObject, *, identity_locked: bool = False) -> TestObjectResponse:
     """Собрать TestObjectResponse из ORM-объекта испытаний."""
-    return TestObjectResponse.model_validate(item)
+    response = TestObjectResponse.model_validate(item)
+    return response.model_copy(update={"identity_locked": identity_locked})
 
 
 async def create_test_object_for_response(db: AsyncSession, data: TestObjectCreate) -> TestObjectResponse:
     """Создать объект испытаний и вернуть ответ API."""
     item = await create_test_object(db, data)
-    return build_test_object_response(item)
+    return build_test_object_response(item, identity_locked=False)
 
 
 async def update_test_object_for_response(
@@ -253,7 +336,7 @@ async def update_test_object_for_response(
 ) -> TestObjectResponse:
     """Обновить объект испытаний и вернуть ответ API."""
     item = await update_test_object(db, test_object_id, data)
-    return build_test_object_response(item)
+    return build_test_object_response(item, identity_locked=await is_test_object_used(db, item))
 
 
 async def get_test_objects_for_response(
@@ -265,7 +348,7 @@ async def get_test_objects_for_response(
     sort_order: str | None = None,
     laboratory_id: int | None = None,
     department_id: int | None = None,
-) -> tuple[list[TestObject], int]:
+) -> tuple[list[TestObjectResponse], int]:
     """Получить список объектов испытаний с названиями в области видимости."""
     items, total = await get_test_objects_list(
         db,
@@ -278,7 +361,11 @@ async def get_test_objects_for_response(
         department_id=department_id,
     )
     labeled = await attach_visibility_scope_labels_batch(db, items)
-    return labeled, total
+    locked_ids = await get_identity_locked_ids(db, labeled)
+    return (
+        [build_test_object_response(item, identity_locked=item.id in locked_ids) for item in labeled],
+        total,
+    )
 
 
 async def create_test_object(
@@ -288,6 +375,9 @@ async def create_test_object(
     """Создать объект испытаний в справочнике."""
     if await test_object_repo.exists_test_object_by_name(db, data.name):
         raise ConflictError("Объект испытаний с таким наименованием уже существует")
+    if await test_object_repo.exists_test_object_by_tag(db, data.tag):
+        raise ConflictError("Объект испытаний с таким тегом уже существует")
+    await _ensure_reserved_identity_available(db, name=data.name, tag=data.tag)
 
     scope = visibility_scope_to_dict(data.visibility_scope)
     await validate_visibility_scope_ids(db, scope)
@@ -309,13 +399,25 @@ async def update_test_object(
 ) -> TestObject:
     """Обновить объект испытаний в справочнике."""
     item = await require_test_object_by_id(db, test_object_id)
+    identity_locked = await is_test_object_used(db, item)
 
-    if data.name is not None and data.name != item.name and data.name.lower() != item.name.lower():
-        if await test_object_repo.exists_test_object_by_name(db, data.name, exclude_id=test_object_id):
+    name_changed = data.name is not None and data.name != item.name
+    tag_changed = data.tag is not None and data.tag != item.tag
+    if identity_locked and (name_changed or tag_changed):
+        raise DomainValidationError(IDENTITY_LOCKED_MESSAGE)
+
+    if name_changed and data.name is not None:
+        if data.name.lower() != item.name.lower() and await test_object_repo.exists_test_object_by_name(
+            db, data.name, exclude_id=test_object_id
+        ):
             raise ConflictError("Объект испытаний с таким наименованием уже существует")
+        await _ensure_reserved_identity_available(db, name=data.name, exclude_id=test_object_id)
         item.name = data.name
 
-    if data.tag is not None:
+    if tag_changed and data.tag is not None:
+        if await test_object_repo.exists_test_object_by_tag(db, data.tag, exclude_id=test_object_id):
+            raise ConflictError("Объект испытаний с таким тегом уже существует")
+        await _ensure_reserved_identity_available(db, tag=data.tag, exclude_id=test_object_id)
         item.tag = data.tag
 
     update_data = data.model_dump(exclude_unset=True)

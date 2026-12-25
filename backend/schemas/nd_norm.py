@@ -30,7 +30,7 @@ class NdNormBase(BaseModel):
     """Общие поля нормы НД."""
 
     name: Annotated[NonEmptyStr, Field(max_length=255)] = Field(..., description="Наименование нормы")
-    test_object: Annotated[NonEmptyStr, Field(max_length=255)] = Field(..., description="Объект испытаний")
+    test_object_id: int = Field(..., description="ID объекта испытаний")
     laboratory_id: int = Field(..., description="ID лаборатории")
     department_id: int | None = Field(None, description="ID подразделения")
     method_data: list[NdNormMethodDataItem] = Field(
@@ -47,7 +47,7 @@ class NdNormUpdate(BaseModel):
     """Частичное обновление нормы НД."""
 
     name: OptionalNonEmptyStr = Field(None, max_length=255)
-    test_object: OptionalNonEmptyStr = Field(None, max_length=255)
+    test_object_id: int | None = None
     laboratory_id: int | None = None
     department_id: int | None = None
     method_data: list[NdNormMethodDataItem] | None = None
@@ -59,6 +59,7 @@ class NdNormResponse(NdNormBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    test_object: str
     laboratory: Any = Field(default=None, exclude=True)
     department: Any = Field(default=None, exclude=True)
     created_at: datetime

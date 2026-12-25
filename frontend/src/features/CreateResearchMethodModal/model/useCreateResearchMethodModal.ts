@@ -63,26 +63,34 @@ export const useCreateResearchMethodModal = ({
     createEmptyResearchMethodFormData
   );
 
-  const sampleTypeOptions = catalogSampleTypeOptions;
-
   const catalogTagSet = useMemo(
     () => new Set(catalogSampleTypeOptions.map(option => option.value)),
     [catalogSampleTypeOptions]
   );
 
-  useEffect(() => {
-    if (!open || isSampleTypeOptionsLoading) {
-      return;
+  const historicalSampleTypeTags = useMemo(() => {
+    if (!isEditMode || !loadedMethod) {
+      return [];
     }
+    return loadedMethod.sample_type.filter(tag => !catalogTagSet.has(tag));
+  }, [isEditMode, loadedMethod, catalogTagSet]);
 
-    setFormData(prev => {
-      const filteredSampleTypes = prev.sample_type.filter(tag => catalogTagSet.has(tag));
-      if (filteredSampleTypes.length === prev.sample_type.length) {
-        return prev;
-      }
-      return { ...prev, sample_type: filteredSampleTypes };
-    });
-  }, [open, isSampleTypeOptionsLoading, catalogTagSet]);
+  const sampleTypeOptions = useMemo(
+    () => [
+      ...catalogSampleTypeOptions,
+      ...historicalSampleTypeTags.map(tag => ({
+        value: tag,
+        label: `${tag} (удалён из справочника)`,
+      })),
+    ],
+    [catalogSampleTypeOptions, historicalSampleTypeTags]
+  );
+
+  const allowedTagSet = useMemo(() => {
+    const tags = new Set(catalogTagSet);
+    historicalSampleTypeTags.forEach(tag => tags.add(tag));
+    return tags;
+  }, [catalogTagSet, historicalSampleTypeTags]);
 
   const [groupData, setGroupData] = useState<{
     name: string;
@@ -512,7 +520,7 @@ export const useCreateResearchMethodModal = ({
   };
 
   const buildCreatePayload = (): ResearchMethodCreate =>
-    buildResearchMethodCreatePayload(formData, catalogTagSet, laboratoryId, departmentId);
+    buildResearchMethodCreatePayload(formData, allowedTagSet, laboratoryId, departmentId);
 
   const handleSubmit = async () => {
     try {
